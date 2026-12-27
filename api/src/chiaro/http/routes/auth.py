@@ -5,17 +5,37 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from chiaro.application.auth_use_cases import GetProfile, LoginUser, RegisterUser, UpdateProfile
+from chiaro.application.auth_use_cases import (
+    DeleteAccount,
+    GetProfile,
+    LoginUser,
+    PurgeInactiveAccounts,
+    RegisterUser,
+    UpdateProfile,
+)
+from chiaro.domain.entities import utc_now
 from chiaro.http.dependencies import (
     get_app_settings,
     get_current_user_id,
     get_password_hasher,
+    get_task_repository,
     get_token_service,
     get_user_repository,
 )
-from chiaro.http.schemas import LoginRequest, RegisterRequest, UpdateProfileRequest, UserResponse
+from chiaro.http.schemas import (
+    DeleteAccountRequest,
+    ExportResponse,
+    LoginRequest,
+    RegisterRequest,
+    TaskResponse,
+    UpdateProfileRequest,
+    UserResponse,
+)
 from chiaro.infrastructure.config import Settings
-from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
+from chiaro.infrastructure.repositories import (
+    SqlAlchemyTaskRepository,
+    SqlAlchemyUserRepository,
+)
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -52,7 +72,9 @@ def register(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> UserResponse:
     request.app.state.register_limiter.hit(_client_ip(request, settings))
-    use_case = RegisterUser(users=users, hasher=hasher, tokens=tokens)
+    # Frees places held by abandoned accounts before checking the cap.
+    PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
+    use_case = RegisterUser(users=users, hasher=hasher, tokens=tokens, max_users=settings.max_users)
     result = use_case.execute(name=body.name, email=str(body.email), password=body.password)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
@@ -95,6 +117,7 @@ def me(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
 ) -> UserResponse:
     user = GetProfile(users=users).execute(user_id=user_id)
+    users.mark_seen(user_id, utc_now())
     return UserResponse.from_domain(user)
 
 
@@ -106,3 +129,33 @@ def update_me(
 ) -> UserResponse:
     user = UpdateProfile(users=users).execute(user_id=user_id, name=body.name)
     return UserResponse.from_domain(user)
+
+
+@router.get("/me/export", response_model=ExportResponse)
+def export_me(
+    user_id: Annotated[UUID, Depends(get_current_user_id)],
+    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
+    tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+) -> ExportResponse:
+    user = GetProfile(users=users).execute(user_id=user_id)
+    return ExportResponse(
+        profile=UserResponse.from_domain(user),
+        tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
+    )
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(
+    body: DeleteAccountRequest,
+    request: Request,
+    response: Response,
+    user_id: Annotated[UUID, Depends(get_current_user_id)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
+    hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
+) -> None:
+    key = f"delete|{user_id}"
+    request.app.state.login_account_limiter.hit(key)
+    DeleteAccount(users=users, hasher=hasher).execute(user_id=user_id, password=body.password)
+    request.app.state.login_account_limiter.reset(key)
+    response.delete_cookie(key=settings.cookie_name, path="/")

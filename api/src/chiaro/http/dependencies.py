@@ -50,8 +50,13 @@ def get_current_user_id(
     request: Request,
     settings: Annotated[Settings, Depends(get_app_settings)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
+    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
 ) -> UUID:
     cookie_token = request.cookies.get(settings.cookie_name)
     if not cookie_token:
         raise UnauthorizedError("Authentication required.", code="auth_required")
-    return tokens.verify_token(cookie_token)
+    user_id = tokens.verify_token(cookie_token)
+    # A deleted account must not keep working on other devices.
+    if users.get_by_id(user_id) is None:
+        raise UnauthorizedError("Session expired or invalid.", code="session_invalid")
+    return user_id

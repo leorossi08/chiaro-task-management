@@ -14,6 +14,7 @@ _MIN_DATETIME = datetime(1, 1, 1, tzinfo=UTC)
 class InMemoryUserRepository:
     def __init__(self) -> None:
         self._users: dict[UUID, User] = {}
+        self._seen: dict[UUID, datetime] = {}
 
     def get_by_id(self, user_id: UUID) -> User | None:
         user = self._users.get(user_id)
@@ -29,6 +30,7 @@ class InMemoryUserRepository:
     def add(self, user: User) -> User:
         stored = deepcopy(user)
         self._users[stored.id] = stored
+        self._seen[stored.id] = stored.created_at
         return deepcopy(stored)
 
     def save(self, user: User) -> User:
@@ -36,10 +38,33 @@ class InMemoryUserRepository:
         self._users[stored.id] = stored
         return deepcopy(stored)
 
+    def lock_and_count(self) -> int:
+        return len(self._users)
+
+    def mark_seen(self, user_id: UUID, now: datetime) -> None:
+        if user_id in self._users:
+            self._seen[user_id] = now
+
+    def delete(self, user_id: UUID) -> None:
+        self._users.pop(user_id, None)
+        self._seen.pop(user_id, None)
+
+    def delete_inactive(self, *, before: datetime) -> int:
+        stale = [user_id for user_id, seen in self._seen.items() if seen < before]
+        for user_id in stale:
+            self.delete(user_id)
+        return len(stale)
+
 
 class InMemoryTaskRepository:
     def __init__(self) -> None:
         self._tasks: dict[UUID, Task] = {}
+
+    def list_all(self, *, owner_id: UUID) -> list[Task]:
+        return [deepcopy(t) for t in self._tasks.values() if t.owner_id == owner_id]
+
+    def lock_and_count(self, *, owner_id: UUID) -> int:
+        return len(self.list_all(owner_id=owner_id))
 
     def get_by_id(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
         task = self._tasks.get(task_id)

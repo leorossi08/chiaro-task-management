@@ -149,3 +149,28 @@ def test_login_is_blocked_after_repeated_wrong_passwords(api_client: TestClient)
     blocked = api_client.post("/auth/login", json=wrong)
     assert blocked.status_code == 429
     assert blocked.json()["error"] == "too_many_attempts"
+
+
+def test_export_and_delete_account(api_client: TestClient) -> None:
+    _register(api_client, "Usuário A", "a@chiaro.app")
+    api_client.post("/tasks", json={"title": "Minha tarefa"})
+
+    exported = api_client.get("/auth/me/export").json()
+    assert exported["profile"]["email"] == "a@chiaro.app"
+    assert [t["title"] for t in exported["tasks"]] == ["Minha tarefa"]
+    assert "password_hash" not in exported["profile"]
+
+    wrong = api_client.request("DELETE", "/auth/me", json={"password": "errada123"})
+    assert wrong.status_code == 422
+    assert wrong.json()["error"] == "wrong_password"
+
+    cookie = api_client.cookies.get("chiaro_session")
+    assert cookie
+    ok = api_client.request("DELETE", "/auth/me", json={"password": "secret1234"})
+    assert ok.status_code == 204
+
+    # The old cookie, as kept by another device, stops working.
+    api_client.cookies.set("chiaro_session", cookie)
+    assert api_client.get("/tasks").status_code == 401
+    login = api_client.post("/auth/login", json={"email": "a@chiaro.app", "password": "secret1234"})
+    assert login.status_code == 401

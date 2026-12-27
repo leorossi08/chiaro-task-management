@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     log_level: str = "INFO"
 
+    # Limits that keep the demo inside free hosting tiers.
+    max_users: int = 50
+    max_tasks_per_user: int = 100
+    inactive_account_days: int = 90
+    # Protects the scheduled clean-up endpoint. Vercel sends it in the Authorization header.
+    cron_secret: str | None = None
+
     # Only true behind a proxy that overwrites X-Forwarded-For. Vercel sets VERCEL=1.
     vercel: bool = False
 

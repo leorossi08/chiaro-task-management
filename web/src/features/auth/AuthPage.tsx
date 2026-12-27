@@ -7,6 +7,7 @@ import { Footer } from "../../shared/layout/Footer";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { useAuth } from "./AuthContext";
+import { PrivacyModal } from "./PrivacyModal";
 
 export function AuthPage() {
   const { login, register } = useAuth();
@@ -17,6 +18,7 @@ export function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -121,6 +123,10 @@ export function AuthPage() {
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
               />
 
+              {mode === "register" ? (
+                <p className="text-xs text-[#a1a1aa]">{t("privacy.signupNotice")}</p>
+              ) : null}
+
               {error ? (
                 <p
                   role="alert"
@@ -138,11 +144,20 @@ export function AuthPage() {
                     : t("auth.register.submit")}
               </Button>
             </form>
+
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="mt-4 w-full cursor-pointer text-center text-xs text-[#a1a1aa] underline hover:text-[#fafafa]"
+            >
+              {t("privacy.title")}
+            </button>
           </div>
         </div>
       </main>
 
       <Footer minimal />
+      <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 }

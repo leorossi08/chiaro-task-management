@@ -9,13 +9,14 @@ from sqlalchemy import Engine
 from chiaro.domain.errors import (
     ConflictError,
     DomainError,
+    ForbiddenError,
     NotFoundError,
     TooManyAttemptsError,
     UnauthorizedError,
     ValidationError,
 )
 from chiaro.http.middleware import RequestContextMiddleware
-from chiaro.http.routes import auth, health, tasks
+from chiaro.http.routes import auth, health, maintenance, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
 from chiaro.infrastructure.logging import configure_logging, request_id_ctx
@@ -27,6 +28,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
+    ForbiddenError: status.HTTP_403_FORBIDDEN,
     TooManyAttemptsError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
@@ -103,4 +105,5 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(tasks.router)
+    app.include_router(maintenance.router)
     return app

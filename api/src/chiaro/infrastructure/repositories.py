@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
@@ -130,6 +130,31 @@ class SqlAlchemyUserRepository:
         self._session.commit()
         return _to_user(model)
 
+    def lock_and_count(self) -> int:
+        self._session.execute(text("SELECT pg_advisory_xact_lock(hashtext('signup'))"))
+        return self._session.scalar(select(func.count()).select_from(UserModel)) or 0
+
+    def mark_seen(self, user_id: UUID, now: datetime) -> None:
+        # At most one write per day.
+        self._session.execute(
+            update(UserModel)
+            .where(UserModel.id == user_id, UserModel.last_seen_at < now - timedelta(days=1))
+            .values(last_seen_at=now)
+        )
+        self._session.commit()
+
+    def delete(self, user_id: UUID) -> None:
+        # Tasks go with the account through ON DELETE CASCADE.
+        self._session.execute(delete(UserModel).where(UserModel.id == user_id))
+        self._session.commit()
+
+    def delete_inactive(self, *, before: datetime) -> int:
+        removed = self._session.scalars(
+            delete(UserModel).where(UserModel.last_seen_at < before).returning(UserModel.id)
+        ).all()
+        self._session.commit()
+        return len(removed)
+
 
 class SqlAlchemyTaskRepository:
     def __init__(self, session: Session) -> None:
@@ -185,6 +210,21 @@ class SqlAlchemyTaskRepository:
         for row_tags in self._session.scalars(stmt).all():
             all_tags.update(row_tags)
         return sorted(all_tags)
+
+    def list_all(self, *, owner_id: UUID) -> list[Task]:
+        stmt = (
+            select(TaskModel)
+            .where(TaskModel.owner_id == owner_id)
+            .order_by(TaskModel.created_at.asc())
+        )
+        return [_to_task(row) for row in self._session.scalars(stmt).all()]
+
+    def lock_and_count(self, *, owner_id: UUID) -> int:
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"tasks|{owner_id}"}
+        )
+        stmt = select(func.count()).select_from(TaskModel).where(TaskModel.owner_id == owner_id)
+        return self._session.scalar(stmt) or 0
 
     def add(self, task: Task) -> Task:
         model = TaskModel(

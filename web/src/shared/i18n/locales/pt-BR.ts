@@ -76,6 +76,43 @@ export const ptBR = {
       updatedToast: "Perfil atualizado.",
     },
   },
+  privacy: {
+    title: "Aviso de privacidade",
+    signupNotice:
+      "Projeto de demonstração: não coloque dados sensíveis. Contas sem uso por 90 dias são apagadas. Ao criar a conta, você declara ter lido o aviso de privacidade.",
+    yourData: "Seus dados",
+    export: "Baixar meus dados",
+    deleteAccount: "Excluir conta",
+    deleteWarning: "Isto apaga sua conta e todas as tarefas. Não dá para desfazer.",
+    deleteConfirm: "Excluir definitivamente",
+    updatedAt: "Atualizado em dezembro de 2026.",
+    sections: {
+      who: {
+        title: "Quem cuida dos dados",
+        body: "Léo Rossi, responsável por este projeto de portfólio. Contato: {{email}}.",
+      },
+      data: {
+        title: "O que guardamos",
+        body: "Nome, e-mail, hash da senha (nunca a senha), suas tarefas e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma e o estado do menu. Não há anúncios nem rastreadores.",
+      },
+      why: {
+        title: "Para quê",
+        body: "Para o quadro de tarefas funcionar (execução do serviço que você pediu, art. 7º, V, da LGPD) e para proteger as contas (legítimo interesse, art. 7º, IX). Não vendemos nem compartilhamos dados para publicidade.",
+      },
+      where: {
+        title: "Onde ficam",
+        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas estrangeiras, então pode haver transferência internacional de dados.",
+      },
+      retention: {
+        title: "Por quanto tempo",
+        body: "Até você excluir a conta ou ficar 90 dias sem usar. O controle de tentativas é apagado em cerca de um dia. Cópias de segurança e registros dos provedores podem durar um pouco mais.",
+      },
+      rights: {
+        title: "Seus direitos",
+        body: "Você pode acessar, baixar, corrigir e excluir seus dados pelo menu de perfil. Para o restante dos direitos do art. 18 da LGPD, escreva para {{email}}. Você também pode procurar a ANPD.",
+      },
+    },
+  },
   tasks: {
     loadingBoard: "Carregando tarefas",
     newTask: "Nova tarefa",
@@ -184,6 +221,9 @@ export const ptBR = {
     email_already_registered: "Já existe uma conta cadastrada com este e-mail.",
     invalid_credentials: "E-mail ou senha inválidos.",
     too_many_attempts: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+    signups_closed: "Esta demonstração atingiu o limite de contas. Tente outro dia.",
+    task_limit_reached: "Limite de 100 tarefas atingido (a lixeira também conta).",
+    wrong_password: "Senha incorreta.",
     user_not_found: "Usuário não encontrado.",
     auth_required: "Autenticação necessária.",
     session_invalid: "Sessão expirada ou inválida.",

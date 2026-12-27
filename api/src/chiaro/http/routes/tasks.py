@@ -18,7 +18,11 @@ from chiaro.application.task_use_cases import (
     UpdateTask,
 )
 from chiaro.domain.entities import TaskSort, TaskStatus
-from chiaro.http.dependencies import get_current_user_id, get_task_repository
+from chiaro.http.dependencies import (
+    get_app_settings,
+    get_current_user_id,
+    get_task_repository,
+)
 from chiaro.http.schemas import (
     CreateTaskRequest,
     MoveTaskRequest,
@@ -27,6 +31,7 @@ from chiaro.http.schemas import (
     TaskResponse,
     UpdateTaskRequest,
 )
+from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -79,8 +84,9 @@ def create_task(
     body: CreateTaskRequest,
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     repo: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> TaskResponse:
-    task = CreateTask(reader=repo, writer=repo).execute(
+    task = CreateTask(reader=repo, writer=repo, max_tasks=settings.max_tasks_per_user).execute(
         owner_id=user_id,
         title=body.title,
         description=body.description,
@@ -144,8 +150,11 @@ def duplicate_task(
     task_id: UUID,
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     repo: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> TaskResponse:
-    task = DuplicateTask(reader=repo, writer=repo).execute(owner_id=user_id, task_id=task_id)
+    task = DuplicateTask(reader=repo, writer=repo, max_tasks=settings.max_tasks_per_user).execute(
+        owner_id=user_id, task_id=task_id
+    )
     return TaskResponse.from_domain(task)
 
 

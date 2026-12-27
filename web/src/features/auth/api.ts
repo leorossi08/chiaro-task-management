@@ -24,6 +24,14 @@ export function login(payload: { email: string; password: string }): Promise<Use
   return apiRequest<User>("/auth/login", { method: "POST", body: payload });
 }
 
+export function exportData(): Promise<unknown> {
+  return apiRequest<unknown>("/auth/me/export");
+}
+
+export function deleteAccount(payload: { password: string }): Promise<void> {
+  return apiRequest<void>("/auth/me", { method: "DELETE", body: payload });
+}
+
 export function logout(): Promise<void> {
   return apiRequest<void>("/auth/logout", { method: "POST" });
 }

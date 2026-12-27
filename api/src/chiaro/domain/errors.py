@@ -31,3 +31,7 @@ class NotFoundError(DomainError):
 
 class TooManyAttemptsError(DomainError):
     """Raised when a client exceeds the allowed number of attempts."""
+
+
+class ForbiddenError(DomainError):
+    """Raised when an action is not allowed right now."""
