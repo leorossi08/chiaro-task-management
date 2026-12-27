@@ -245,13 +245,14 @@ export function useTasks(filters: TaskFilters) {
       }
       if (!moving || !sourceStatus) return;
 
+      const fromStatus = sourceStatus;
       const updatedMoving: Task = { ...moving, status: targetStatus, position: targetPosition };
       setColumns((prev) => {
-        const sourceItems = prev[sourceStatus].items
+        const sourceItems = prev[fromStatus].items
           .filter((t) => t.id !== taskId)
           .map((t, idx) => ({ ...t, position: idx }));
         const targetBase =
-          sourceStatus === targetStatus
+          fromStatus === targetStatus
             ? sourceItems
             : prev[targetStatus].items.filter((t) => t.id !== taskId);
         const clamped = Math.min(Math.max(0, targetPosition), targetBase.length);
@@ -259,7 +260,7 @@ export function useTasks(filters: TaskFilters) {
         nextTarget.splice(clamped, 0, updatedMoving);
         const reindexedTarget = nextTarget.map((t, idx) => ({ ...t, position: idx }));
 
-        if (sourceStatus === targetStatus) {
+        if (fromStatus === targetStatus) {
           return {
             ...prev,
             [targetStatus]: { ...prev[targetStatus], items: reindexedTarget },
@@ -267,10 +268,10 @@ export function useTasks(filters: TaskFilters) {
         }
         return {
           ...prev,
-          [sourceStatus]: {
-            ...prev[sourceStatus],
+          [fromStatus]: {
+            ...prev[fromStatus],
             items: sourceItems,
-            total: Math.max(0, prev[sourceStatus].total - 1),
+            total: Math.max(0, prev[fromStatus].total - 1),
           },
           [targetStatus]: {
             ...prev[targetStatus],

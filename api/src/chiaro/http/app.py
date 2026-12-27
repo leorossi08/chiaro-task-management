@@ -59,7 +59,9 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)
 
     @app.exception_handler(DomainError)
-    async def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+    async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse:
+        if not isinstance(exc, DomainError):
+            raise exc
         status_code = _STATUS_BY_ERROR.get(type(exc), status.HTTP_400_BAD_REQUEST)
         return JSONResponse(
             status_code=status_code,

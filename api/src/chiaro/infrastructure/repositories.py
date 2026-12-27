@@ -5,7 +5,7 @@ from datetime import UTC
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, String, and_, cast, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
@@ -45,7 +45,7 @@ def _translate_search(rule: SearchTextRule) -> ColumnElement[bool]:
 
 def _translate_tag(rule: TagRule) -> ColumnElement[bool]:
     tag = rule.tag.strip().lower()
-    return TaskModel.tags.any(cast(tag, String))
+    return func.array_position(TaskModel.tags, tag).is_not(None)
 
 
 def _translate_overdue(rule: OverdueRule) -> ColumnElement[bool]:
