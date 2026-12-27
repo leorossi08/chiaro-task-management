@@ -1,12 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("fluxo completo: cadastro, criar, editar, duplicar, filtrar, lixeira e restaurar", async ({
+test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), filtrar, lixeira e restaurar", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const uniqueEmail = `leo.${Date.now()}@chiaro.app`;
 
   await page.goto("/");
+
+  // Switch to PT-BR explicitly via LanguageToggle and verify <html lang>
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Léo Rossi");
   await page.getByLabel("E-mail").fill(uniqueEmail);
@@ -14,6 +19,14 @@ test("fluxo completo: cadastro, criar, editar, duplicar, filtrar, lixeira e rest
   await page.getByRole("button", { name: "Criar conta" }).last().click();
 
   await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible();
+
+  // Desktop sidebar accordion collapse & expand
+  const desktopSidebar = page.getByTestId("desktop-sidebar");
+  await expect(desktopSidebar).toHaveAttribute("data-collapsed", "false");
+  await page.getByRole("button", { name: "Recolher menu lateral" }).first().click();
+  await expect(desktopSidebar).toHaveAttribute("data-collapsed", "true");
+  await page.getByRole("button", { name: "Expandir menu lateral" }).first().click();
+  await expect(desktopSidebar).toHaveAttribute("data-collapsed", "false");
 
   // Create task
   await page.getByRole("button", { name: "Nova tarefa" }).click();
@@ -30,21 +43,34 @@ test("fluxo completo: cadastro, criar, editar, duplicar, filtrar, lixeira e rest
   await expect(page.getByText("Escrever o README", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar" }).first().click();
 
-  // Duplicate task
+  // Duplicate task with neutral (2) suffix
   await page.getByRole("button", { name: "Duplicar Escrever o README" }).click();
-  await expect(page.getByText("Escrever o README (cópia)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Escrever o README (2)", { exact: true })).toBeVisible();
 
-  // Soft delete and restore from trash
-  await page.getByRole("button", { name: "Excluir Escrever o README (cópia)" }).click();
+  // Soft delete and restore from trash via Sidebar
+  await page.getByRole("button", { name: "Excluir Escrever o README (2)" }).click();
   await expect(page.getByText("movida para a lixeira")).toBeVisible();
 
-  await page.getByRole("button", { name: "Lixeira" }).click();
+  await page.getByTestId("desktop-sidebar").getByRole("button", { name: "Lixeira" }).click();
   await expect(page).toHaveURL(/view=trash/);
-  await expect(page.getByText("Escrever o README (cópia)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Escrever o README (2)", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Restaurar" }).click();
-  await page.getByRole("button", { name: /Voltar ao quadro|Quadro/ }).click();
-  await expect(page.getByText("Escrever o README (cópia)", { exact: true })).toBeVisible();
+  await page.getByTestId("desktop-sidebar").getByRole("button", { name: "Quadro" }).click();
+  await expect(page.getByText("Escrever o README (2)", { exact: true })).toBeVisible();
+
+  // Switch to EN live without reload using keyboard, then verify persistence across reload
+  const enBtn = page.getByRole("button", { name: /Inglês|English/i });
+  await enBtn.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await expect(page.getByRole("button", { name: "New task" })).toBeVisible();
+  // User-created task content remains untouched
+  await expect(page.getByText("Escrever o README", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await expect(page.getByRole("button", { name: "New task" })).toBeVisible();
 });
 
 test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem overflow", async ({
@@ -54,6 +80,7 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   const uniqueEmail = `resp.${Date.now()}@chiaro.app`;
 
   await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Léo Rossi");
   await page.getByLabel("E-mail").fill(uniqueEmail);
@@ -78,8 +105,16 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
     expect(hasPageOverflow, `Overflow horizontal inesperado em ${vp.name}`).toBe(false);
   }
 
-  // Mobile-specific interactions on iPhone / S26 Ultra (< 640px)
+  // Mobile-specific interactions on iPhone (393x852)
   await page.setViewportSize({ width: 393, height: 852 });
+
+  // Open and close mobile slide-over sidebar drawer
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByTestId("mobile-sidebar")).toBeVisible();
+  await page.getByRole("button", { name: "Fechar menu" }).click();
+  await expect(page.getByTestId("mobile-sidebar")).not.toBeVisible();
+
+  // Mobile tabs
   const tablist = page.getByRole("tablist", { name: "Colunas do quadro" });
   await expect(tablist).toBeVisible();
   await page.getByRole("tab", { name: /FAZENDO/ }).click();
