@@ -30,11 +30,14 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v5
-        with:
-          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
+      - name: Checkout
+        working-directory: .
+        env:
+          # Em variável, o nome da branch é tratado como texto e nunca como comando.
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          # Não usar actions/checkout: ele falha em repositórios SHA-256.
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -64,11 +67,14 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
-        with:
-          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
+      - name: Checkout
+        working-directory: .
+        env:
+          # Em variável, o nome da branch é tratado como texto e nunca como comando.
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          # Não usar actions/checkout: ele falha em repositórios SHA-256.
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
 
       - uses: actions/setup-node@v5
         with:
@@ -107,11 +113,13 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
-        with:
-          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
+      - name: Checkout
+        env:
+          # Em variável, o nome da branch é tratado como texto e nunca como comando.
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          # Não usar actions/checkout: ele falha em repositórios SHA-256.
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
 
       - uses: astral-sh/setup-uv@v5
         with:
