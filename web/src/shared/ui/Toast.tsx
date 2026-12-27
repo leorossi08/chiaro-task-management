@@ -27,8 +27,8 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       aria-live="polite"
       className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-24 sm:bottom-12 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
         isError
-          ? "border-[#7f1d1d] bg-[#0a0a0a] text-[#f87171]"
-          : "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"
+          ? "border-danger-line bg-surface text-danger"
+          : "border-line bg-surface text-fg"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{toast.text}</span>
@@ -40,7 +40,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
               toast.onAction?.();
               onDismiss();
             }}
-            className="font-mono text-xs uppercase tracking-wider text-[#fafafa] underline underline-offset-4 hover:text-[#d4d4d8] cursor-pointer py-1"
+            className="font-mono text-xs uppercase tracking-wider text-fg underline underline-offset-4 hover:text-fg-hover cursor-pointer py-1"
           >
             {toast.actionLabel}
           </button>
@@ -49,7 +49,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
           type="button"
           onClick={onDismiss}
           aria-label={t("common.dismissNotice")}
-          className="inline-flex h-7 w-7 items-center justify-center text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
+          className="inline-flex h-7 w-7 items-center justify-center text-muted hover:text-fg cursor-pointer"
         >
           <X className="h-3.5 w-3.5" />
         </button>

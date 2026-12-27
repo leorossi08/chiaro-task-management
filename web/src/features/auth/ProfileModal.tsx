@@ -64,17 +64,17 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
             label={t("auth.fields.email")}
             value={user.email}
             disabled
-            className="cursor-not-allowed border-dashed !text-[#71717a]"
+            className="cursor-not-allowed border-dashed !text-subtle"
           />
-          <p className="flex items-center gap-1.5 text-xs text-[#71717a]">
+          <p className="flex items-center gap-1.5 text-xs text-subtle">
             <Lock className="h-3 w-3" />
             {t("auth.profile.emailLocked")}
           </p>
         </div>
 
-        {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
+        {error ? <p className="text-xs text-danger">{error}</p> : null}
 
-        <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#262626] pt-4">
+        <div className="mt-2 flex items-center justify-end gap-2 border-t border-line pt-4">
           <Button variant="secondary" size="sm" onClick={onClose}>
             {t("common.cancel")}
           </Button>
@@ -84,7 +84,7 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
         </div>
       </form>
       <AccountData />
-      <div className="mt-4 border-t border-[#262626] pt-4">
+      <div className="mt-4 border-t border-line pt-4">
         <Button
           variant="danger"
           size="sm"

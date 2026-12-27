@@ -2,6 +2,7 @@ import { Logo } from "../ui/Logo";
 import { Menu, PanelLeftClose, PanelLeftOpen, Plus, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "../i18n/LanguageToggle";
+import { ThemeToggle } from "../theme/ThemeToggle";
 import { Button } from "../ui/Button";
 
 interface HeaderProps {
@@ -30,7 +31,7 @@ export function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-[#262626] bg-black/95 pt-safe backdrop-blur-sm">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm">
       <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2">
           {/* Mobile / Tablet drawer trigger (< 1024px) */}
@@ -40,7 +41,7 @@ export function Header({
             aria-expanded={mobileMenuOpen}
             aria-controls="chiaro-mobile-sidebar"
             aria-label={mobileMenuOpen ? t("navigation.closeMenu") : t("navigation.openMenu")}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#262626] text-[#a1a1aa] hover:border-[#52525b] hover:text-[#fafafa] cursor-pointer touch-manipulation lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-line text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation lg:hidden"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -57,7 +58,7 @@ export function Header({
             title={
               sidebarCollapsed ? t("navigation.expandSidebar") : t("navigation.collapseSidebar")
             }
-            className="hidden h-8 w-8 items-center justify-center rounded-[8px] border border-[#262626] text-[#a1a1aa] hover:border-[#52525b] hover:text-[#fafafa] cursor-pointer lg:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-[8px] border border-line text-muted hover:border-faint hover:text-fg cursor-pointer lg:inline-flex"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -71,17 +72,20 @@ export function Header({
             onClick={onBrandClick}
             className="cursor-pointer"
           >
-            <Logo className="h-5 w-auto" />
+            <Logo />
           </button>
 
-          <span className="hidden font-mono text-xs text-[#52525b] sm:inline">/</span>
-          <span className="hidden truncate font-mono text-xs text-[#a1a1aa] sm:inline">
+          <span className="hidden font-mono text-xs text-faint sm:inline">/</span>
+          <span className="hidden truncate font-mono text-xs text-muted sm:inline">
             {sectionLabel}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <LanguageToggle />
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
 
           <Button
             variant="secondary"

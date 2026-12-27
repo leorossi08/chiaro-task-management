@@ -50,7 +50,7 @@ export function FilterBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1 lg:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 sm:h-3.5 sm:w-3.5 -translate-y-1/2 text-[#71717a]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 sm:h-3.5 sm:w-3.5 -translate-y-1/2 text-subtle" />
             <input
               ref={searchInputRef}
               type="search"
@@ -58,7 +58,7 @@ export function FilterBar({
               onChange={(e) => onChange({ search: e.target.value })}
               placeholder={t("tasks.filters.searchPlaceholder")}
               aria-label={t("tasks.filters.searchLabel")}
-              className="h-10 sm:h-8 w-full rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-9 sm:pl-8 pr-3 text-base sm:text-xs text-[#fafafa] placeholder:text-[#71717a] focus:border-[#fafafa] focus:outline-none"
+              className="h-10 sm:h-8 w-full rounded-[8px] border border-line bg-surface pl-9 sm:pl-8 pr-3 text-base sm:text-xs text-fg placeholder:text-subtle focus:border-fg focus:outline-none"
             />
           </div>
 
@@ -88,12 +88,12 @@ export function FilterBar({
 
           <div className="hidden lg:flex lg:items-center lg:gap-2">
             <div className="relative inline-flex items-center">
-              <Tag className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#71717a]" />
+              <Tag className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-subtle" />
               <select
                 aria-label={t("tasks.filters.tagLabel")}
                 value={filters.tag}
                 onChange={(e) => onChange({ tag: e.target.value })}
-                className="h-8 rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 font-mono text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+                className="h-8 rounded-[8px] border border-line bg-surface pl-8 pr-6 font-mono text-xs text-fg focus:border-fg focus:outline-none"
               >
                 <option value="">{t("tasks.filters.allTags")}</option>
                 {tags.map((tag) => (
@@ -111,7 +111,7 @@ export function FilterBar({
                 onClick={() => onChange({ overdue: !filters.overdue })}
                 className={
                   filters.overdue
-                    ? "border-[#7f1d1d] bg-[#140707] text-[#f87171] hover:border-[#ef4444]"
+                    ? "border-danger-line bg-danger-bg text-danger hover:border-danger-strong"
                     : ""
                 }
               >
@@ -121,12 +121,12 @@ export function FilterBar({
             ) : null}
 
             <div className="relative inline-flex items-center">
-              <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#71717a]" />
+              <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-subtle" />
               <select
                 aria-label={t("tasks.sort.ariaLabel")}
                 value={filters.sort}
                 onChange={(e) => onChange({ sort: e.target.value as TaskSort })}
-                className="h-8 rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+                className="h-8 rounded-[8px] border border-line bg-surface pl-8 pr-6 text-xs text-fg focus:border-fg focus:outline-none"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -180,12 +180,12 @@ export function FilterBar({
         } grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:hidden`}
       >
         <div className="relative flex items-center">
-          <Tag className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-[#71717a]" />
+          <Tag className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-subtle" />
           <select
             aria-label={t("tasks.filters.tagLabel")}
             value={filters.tag}
             onChange={(e) => onChange({ tag: e.target.value })}
-            className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 font-mono text-base sm:text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+            className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-line bg-surface pl-8 pr-6 font-mono text-base sm:text-xs text-fg focus:border-fg focus:outline-none"
           >
             <option value="">{t("tasks.filters.allTags")}</option>
             {tags.map((tag) => (
@@ -197,12 +197,12 @@ export function FilterBar({
         </div>
 
         <div className="relative flex items-center">
-          <ArrowUpDown className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-[#71717a]" />
+          <ArrowUpDown className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-subtle" />
           <select
             aria-label={t("tasks.sort.ariaLabel")}
             value={filters.sort}
             onChange={(e) => onChange({ sort: e.target.value as TaskSort })}
-            className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 text-base sm:text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+            className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-line bg-surface pl-8 pr-6 text-base sm:text-xs text-fg focus:border-fg focus:outline-none"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -219,7 +219,7 @@ export function FilterBar({
             onClick={() => onChange({ overdue: !filters.overdue })}
             className={`col-span-2 sm:col-span-1 ${
               filters.overdue
-                ? "border-[#7f1d1d] bg-[#140707] text-[#f87171] hover:border-[#ef4444]"
+                ? "border-danger-line bg-danger-bg text-danger hover:border-danger-strong"
                 : ""
             }`}
           >

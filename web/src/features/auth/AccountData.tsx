@@ -46,8 +46,8 @@ export function AccountData() {
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3 border-t border-[#262626] pt-4">
-      <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
+    <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+      <p className="font-mono text-xs uppercase tracking-wider text-muted">
         {t("privacy.yourData")}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -64,7 +64,7 @@ export function AccountData() {
 
       {confirming ? (
         <form onSubmit={handleDelete} className="flex flex-col gap-3">
-          <p className="text-xs text-[#f87171]">{t("privacy.deleteWarning")}</p>
+          <p className="text-xs text-danger">{t("privacy.deleteWarning")}</p>
           <Input
             id="delete-password"
             label={t("auth.fields.password")}
@@ -81,7 +81,7 @@ export function AccountData() {
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-[#f87171]">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       ) : null}

@@ -6,13 +6,26 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <script>
+      // Applies the saved theme before the first paint, to avoid a flash.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("chiaro.theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <title>Chiaro — Quadro de tarefas</title>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon-180.png" />
     <meta name="theme-color" content="#000000" />
   </head>
-  <body class="bg-black text-[#fafafa] antialiased selection:bg-white selection:text-black">
+  <body class="bg-bg text-fg antialiased selection:bg-fg selection:text-bg">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

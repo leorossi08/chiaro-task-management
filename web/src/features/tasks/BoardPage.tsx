@@ -238,7 +238,7 @@ export function BoardPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden">
       <Header
         sectionLabel={sectionLabel}
         userName={user?.name}
@@ -288,7 +288,7 @@ export function BoardPage() {
             <div
               role="tablist"
               aria-label={t("tasks.columns.tablistLabel")}
-              className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-1 sm:hidden"
+              className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-line bg-surface p-1 sm:hidden"
             >
               {COLUMNS.map((col) => {
                 const selected = activeColumn === col.status;
@@ -301,12 +301,12 @@ export function BoardPage() {
                     onClick={() => selectMobileColumn(col.status)}
                     className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
                       selected
-                        ? "bg-[#fafafa] font-medium text-black"
-                        : "text-[#a1a1aa] hover:text-[#fafafa]"
+                        ? "bg-fg font-medium text-bg"
+                        : "text-muted hover:text-fg"
                     }`}
                   >
                     <span>{t(col.labelKey)}</span>
-                    <span className="text-[#52525b]">
+                    <span className="text-faint">
                       {formatNumber(columns[col.status].total, locale)}
                     </span>
                   </button>
@@ -318,7 +318,7 @@ export function BoardPage() {
           {error ? (
             <div
               role="alert"
-              className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#7f1d1d] bg-[#0a0a0a] px-4 py-3 text-sm text-[#f87171]"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-danger-line bg-surface px-4 py-3 text-sm text-danger"
             >
               <span className="inline-flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
@@ -390,7 +390,7 @@ export function BoardPage() {
           type="button"
           onClick={() => openCreateModal(activeColumn)}
           aria-label={t("tasks.quickCreateLabel")}
-          className="fixed right-4 bottom-[max(3.5rem,calc(env(safe-area-inset-bottom)+2.75rem))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#fafafa] bg-[#fafafa] text-black transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
+          className="fixed right-4 bottom-[max(3.5rem,calc(env(safe-area-inset-bottom)+2.75rem))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-fg bg-fg text-bg transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
         >
           <Plus className="h-5 w-5" />
         </button>

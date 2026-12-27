@@ -96,7 +96,7 @@ export const enUS = {
       },
       data: {
         title: "What we store",
-        body: "Name, e-mail, password hash (never the password), your tasks and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language, menu state and pomodoro in the browser. No ads or trackers.",
+        body: "Name, e-mail, password hash (never the password), your tasks and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language, menu state, theme and pomodoro in the browser. No ads or trackers.",
       },
       why: {
         title: "Why",
@@ -130,6 +130,10 @@ export const enUS = {
       shortBreak: "Short break",
       longBreak: "Long break",
     },
+  },
+  theme: {
+    useLight: "Use light theme",
+    useDark: "Use dark theme",
   },
   tasks: {
     loadingBoard: "Loading tasks",

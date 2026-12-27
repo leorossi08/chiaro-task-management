@@ -36,6 +36,12 @@ const NEXT_STATUS: Record<
   done: { status: "todo", titleKey: "tasks.columns.todoTitle" },
 };
 
+const COLUMN_BORDER: Record<TaskStatus, string> = {
+  todo: "border-todo/70 hover:border-todo",
+  doing: "border-doing/70 hover:border-doing",
+  done: "border-done/70 hover:border-done",
+};
+
 function stopDragPropagation(event: PointerEvent | MouseEvent) {
   event.stopPropagation();
 }
@@ -51,44 +57,44 @@ export function TaskCardOverlay({ task }: { task: Task }) {
   return (
     <article
       data-testid="task-card-overlay"
-      className={`rounded-[8px] border bg-[#0a0a0a] p-4 cursor-grabbing select-none rotate-[1deg] ${
-        task.is_overdue ? "border-[#ef4444]" : "border-[#fafafa]"
+      className={`rounded-[8px] border bg-surface p-4 cursor-grabbing select-none rotate-[1deg] ${
+        task.is_overdue ? "border-danger-strong" : COLUMN_BORDER[task.status]
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="flex-1 py-0.5 text-left text-sm font-medium leading-snug text-[#fafafa]">
+        <span className="flex-1 py-0.5 text-left text-sm font-medium leading-snug text-fg">
           {task.title}
         </span>
-        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-[#fafafa]">
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-fg">
           <GripVertical className="h-3.5 w-3.5" />
         </span>
       </div>
 
       {task.description ? (
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#a1a1aa]">
+        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
           {task.description}
         </p>
       ) : null}
 
       {task.tags.length > 0 || formattedDue ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-[#a1a1aa]">
+        <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
           {task.tags.length > 0 ? (
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3 w-3 text-[#71717a]" />
+              <Tag className="h-3 w-3 text-subtle" />
               {task.tags.join(" · ")}
             </span>
           ) : null}
-          {task.tags.length > 0 && formattedDue ? <span className="text-[#52525b]">·</span> : null}
+          {task.tags.length > 0 && formattedDue ? <span className="text-faint">·</span> : null}
           {formattedDue ? (
             <span
               className={`inline-flex items-center gap-1 ${
-                task.is_overdue ? "text-[#f87171]" : "text-[#a1a1aa]"
+                task.is_overdue ? "text-danger" : "text-muted"
               }`}
             >
               {task.is_overdue ? (
                 <AlertCircle className="h-3 w-3" />
               ) : (
-                <Calendar className="h-3 w-3 text-[#71717a]" />
+                <Calendar className="h-3 w-3 text-subtle" />
               )}
               {formattedDue}
             </span>
@@ -136,10 +142,10 @@ export function TaskCard({
       data-task-id={task.id}
       className={`group rounded-[8px] border p-4 transition-colors cursor-grab active:cursor-grabbing select-none ${
         isDragging
-          ? "border-dashed border-[#3f3f46] bg-[#050505] opacity-40"
+          ? "border-dashed border-line-strong bg-sunken opacity-40"
           : task.is_overdue
-            ? "border-[#7f1d1d] bg-[#0a0a0a] hover:border-[#ef4444]"
-            : "border-[#262626] bg-[#0a0a0a] hover:border-[#3f3f46]"
+            ? "border-danger-line bg-surface hover:border-danger-strong"
+            : `bg-surface ${COLUMN_BORDER[task.status]}`
       }`}
       {...listeners}
     >
@@ -147,7 +153,7 @@ export function TaskCard({
         <button
           type="button"
           onClick={() => onEdit(task)}
-          className="flex-1 py-0.5 text-left text-sm font-medium leading-snug text-[#fafafa] hover:underline underline-offset-4 cursor-pointer"
+          className="flex-1 py-0.5 text-left text-sm font-medium leading-snug text-fg hover:underline underline-offset-4 cursor-pointer"
         >
           {task.title}
         </button>
@@ -156,7 +162,7 @@ export function TaskCard({
           type="button"
           aria-label={t("tasks.card.dragLabel", { title: task.title })}
           title={t("tasks.card.currentColumnTitle", { column: currentColLabel })}
-          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-[#71717a] group-hover:text-[#fafafa] cursor-grab active:cursor-grabbing touch-none"
+          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-subtle group-hover:text-fg cursor-grab active:cursor-grabbing touch-none"
           {...attributes}
         >
           <GripVertical className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -164,32 +170,32 @@ export function TaskCard({
       </div>
 
       {task.description ? (
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#a1a1aa]">
+        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
           {task.description}
         </p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#a1a1aa]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
           {task.tags.length > 0 ? (
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3 w-3 text-[#71717a]" />
+              <Tag className="h-3 w-3 text-subtle" />
               {task.tags.join(" · ")}
             </span>
           ) : null}
 
-          {task.tags.length > 0 && formattedDue ? <span className="text-[#52525b]">·</span> : null}
+          {task.tags.length > 0 && formattedDue ? <span className="text-faint">·</span> : null}
 
           {formattedDue ? (
             <span
               className={`inline-flex items-center gap-1 ${
-                task.is_overdue ? "text-[#f87171]" : "text-[#a1a1aa]"
+                task.is_overdue ? "text-danger" : "text-muted"
               }`}
             >
               {task.is_overdue ? (
                 <AlertCircle className="h-3 w-3" />
               ) : (
-                <Calendar className="h-3 w-3 text-[#71717a]" />
+                <Calendar className="h-3 w-3 text-subtle" />
               )}
               {formattedDue}
             </span>
@@ -209,7 +215,7 @@ export function TaskCard({
               column: nextColLabel,
             })}
             title={t("tasks.card.quickMoveTitle", { column: nextColLabel })}
-            className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#262626] px-2 font-mono text-[11px] text-[#a1a1aa] hover:border-[#52525b] hover:text-[#fafafa] cursor-pointer touch-manipulation"
+            className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-line px-2 font-mono text-[11px] text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation"
           >
             <ArrowRight className="h-3 w-3" />
             <span>{nextColLabel}</span>
@@ -220,7 +226,7 @@ export function TaskCard({
             onClick={() => onEdit(task)}
             aria-label={t("tasks.card.editLabel", { title: task.title })}
             title={t("tasks.card.editTitle")}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[#a1a1aa] hover:bg-[#141414] hover:text-[#fafafa] cursor-pointer touch-manipulation"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-fg cursor-pointer touch-manipulation"
           >
             <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
@@ -229,7 +235,7 @@ export function TaskCard({
             onClick={() => onDuplicate(task.id)}
             aria-label={t("tasks.card.duplicateLabel", { title: task.title })}
             title={t("tasks.card.duplicateTitle")}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[#a1a1aa] hover:bg-[#141414] hover:text-[#fafafa] cursor-pointer touch-manipulation"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-fg cursor-pointer touch-manipulation"
           >
             <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
@@ -238,7 +244,7 @@ export function TaskCard({
             onClick={() => onDelete(task)}
             aria-label={t("tasks.card.deleteLabel", { title: task.title })}
             title={t("tasks.card.deleteTitle")}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[#a1a1aa] hover:bg-[#1f0a0a] hover:text-[#f87171] cursor-pointer touch-manipulation"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-muted hover:bg-danger-bg hover:text-danger cursor-pointer touch-manipulation"
           >
             <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>

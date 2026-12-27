@@ -22,6 +22,12 @@ interface TaskColumnProps {
   onLoadMore: (status: TaskStatus) => void;
 }
 
+const COLUMN_DOT: Record<TaskStatus, string> = {
+  todo: "bg-todo",
+  doing: "bg-doing",
+  done: "bg-done",
+};
+
 export function TaskColumn({
   status,
   label,
@@ -55,16 +61,17 @@ export function TaskColumn({
       data-status={status}
       aria-label={label}
       className={`flex w-full shrink-0 snap-center flex-col rounded-[8px] transition-colors sm:w-[330px] sm:snap-start md:w-[350px] lg:h-full lg:min-h-0 lg:w-auto lg:shrink ${
-        highlighted ? "bg-[#080808] ring-1 ring-inset ring-[#52525b]" : ""
+        highlighted ? "bg-sunken ring-1 ring-inset ring-faint" : ""
       }`}
     >
       <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">
         <div className="flex items-center gap-2">
-          <h2 className="font-mono text-xs font-medium uppercase tracking-widest text-[#a1a1aa]">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${COLUMN_DOT[status]}`} />
+          <h2 className="font-mono text-xs font-medium uppercase tracking-widest text-muted">
             {label}
           </h2>
           <span
-            className="font-mono text-xs text-[#52525b]"
+            className="font-mono text-xs text-faint"
             aria-label={t("tasks.columns.count", {
               count: column.total,
               formattedCount: formattedTotal,
@@ -77,7 +84,7 @@ export function TaskColumn({
           type="button"
           onClick={() => onAddClick(status)}
           aria-label={t("tasks.columns.addInColumn", { column: label })}
-          className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[#71717a] hover:bg-[#0a0a0a] hover:text-[#fafafa] cursor-pointer touch-manipulation"
+          className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-subtle hover:bg-surface hover:text-fg cursor-pointer touch-manipulation"
         >
           <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
         </button>
@@ -93,8 +100,8 @@ export function TaskColumn({
               <div
                 className={`flex h-28 items-center justify-center rounded-[8px] border border-dashed text-xs transition-colors ${
                   highlighted
-                    ? "border-[#52525b] bg-[#0a0a0a] text-[#a1a1aa]"
-                    : "border-[#262626] text-[#52525b]"
+                    ? "border-faint bg-surface text-muted"
+                    : "border-line text-faint"
                 }`}
               >
                 {t("tasks.columns.empty")}

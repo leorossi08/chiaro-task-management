@@ -22,14 +22,14 @@ export function Footer({
       : getActiveLanguage();
 
   return (
-    <footer className="shrink-0 border-t border-[#262626] bg-black text-xs text-[#71717a] pb-safe">
+    <footer className="shrink-0 border-t border-line bg-bg text-xs text-subtle pb-safe">
       <div className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
         <div className="flex items-center gap-2 font-mono">
-          <span className="text-[#a1a1aa]">{t("app.brand")}</span>
-          <span className="text-[#52525b]">·</span>
+          <span className="text-muted">{t("app.brand")}</span>
+          <span className="text-faint">·</span>
           <span>{t("app.version")}</span>
-          <span className="hidden text-[#52525b] md:inline">·</span>
-          <span className="hidden font-sans text-[#71717a] md:inline">{t("app.tagline")}</span>
+          <span className="hidden text-faint md:inline">·</span>
+          <span className="hidden font-sans text-subtle md:inline">{t("app.tagline")}</span>
         </div>
 
         {!minimal ? (
@@ -42,8 +42,8 @@ export function Footer({
             </span>
             {overdueTasksCount > 0 ? (
               <>
-                <span className="text-[#52525b]">·</span>
-                <span className="text-[#f87171]">
+                <span className="text-faint">·</span>
+                <span className="text-danger">
                   {t("footer.overdueSummary", {
                     count: overdueTasksCount,
                     formattedCount: formatNumber(overdueTasksCount, locale),
@@ -53,11 +53,11 @@ export function Footer({
             ) : null}
             {onOpenShortcuts ? (
               <>
-                <span className="fine-pointer-only hidden text-[#52525b] sm:inline">·</span>
+                <span className="fine-pointer-only hidden text-faint sm:inline">·</span>
                 <button
                   type="button"
                   onClick={onOpenShortcuts}
-                  className="fine-pointer-only hidden text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer sm:inline"
+                  className="fine-pointer-only hidden text-muted hover:text-fg cursor-pointer sm:inline"
                 >
                   {t("footer.shortcutsHint")}
                 </button>

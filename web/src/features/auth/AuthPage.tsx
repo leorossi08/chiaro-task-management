@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../../shared/theme/ThemeToggle";
 import { Logo } from "../../shared/ui/Logo";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,25 +39,28 @@ export function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa]">
-      <header className="shrink-0 border-b border-[#262626] bg-black/95 pt-safe">
+    <div className="flex min-h-[100dvh] flex-col bg-bg text-fg">
+      <header className="shrink-0 border-b border-line bg-bg/95 pt-safe">
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
-          <Logo className="h-5 w-auto" />
-          <LanguageToggle />
+          <Logo />
+          <div className="flex items-center gap-1.5">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <div className="w-full max-w-sm">
-          <div className="mb-6 sm:mb-8">
+          <div className="mb-6 text-center sm:mb-8">
             <h1>
-              <Logo className="h-8 w-auto" />
+              <Logo variant="stacked" className="text-4xl" />
             </h1>
-            <p className="mt-1.5 text-sm text-[#a1a1aa]">{t("app.tagline")}</p>
+            <p className="mt-1.5 text-sm text-muted">{t("app.tagline")}</p>
           </div>
 
-          <div className="rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-5 sm:p-6">
-            <div className="mb-5 sm:mb-6 flex gap-2 border-b border-[#262626] pb-4">
+          <div className="rounded-[8px] border border-line bg-surface p-5 sm:p-6">
+            <div className="mb-5 sm:mb-6 flex gap-2 border-b border-line pb-4">
               <Button
                 variant={mode === "login" ? "primary" : "secondary"}
                 size="sm"
@@ -124,13 +128,13 @@ export function AuthPage() {
               />
 
               {mode === "register" ? (
-                <p className="text-xs text-[#a1a1aa]">{t("privacy.signupNotice")}</p>
+                <p className="text-xs text-muted">{t("privacy.signupNotice")}</p>
               ) : null}
 
               {error ? (
                 <p
                   role="alert"
-                  className="rounded-[8px] border border-[#7f1d1d] bg-[#140707] px-3 py-2 text-xs text-[#f87171]"
+                  className="rounded-[8px] border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger"
                 >
                   {error}
                 </p>
@@ -148,7 +152,7 @@ export function AuthPage() {
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
-              className="mt-4 w-full cursor-pointer text-center text-xs text-[#a1a1aa] underline hover:text-[#fafafa]"
+              className="mt-4 w-full cursor-pointer text-center text-xs text-muted underline hover:text-fg"
             >
               {t("privacy.title")}
             </button>
