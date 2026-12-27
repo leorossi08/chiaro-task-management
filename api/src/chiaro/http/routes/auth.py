@@ -21,7 +21,10 @@ from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _client_ip(request: Request) -> str:
+def _client_ip(request: Request, settings: Settings) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if settings.vercel and forwarded:
+        return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
 
 
@@ -48,7 +51,7 @@ def register(
     hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> UserResponse:
-    request.app.state.register_limiter.hit(_client_ip(request))
+    request.app.state.register_limiter.hit(_client_ip(request, settings))
     use_case = RegisterUser(users=users, hasher=hasher, tokens=tokens)
     result = use_case.execute(name=body.name, email=str(body.email), password=body.password)
     _set_session_cookie(response, result.token, settings)
@@ -66,7 +69,7 @@ def login(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> UserResponse:
     use_case = LoginUser(users=users, hasher=hasher, tokens=tokens)
-    ip = _client_ip(request)
+    ip = _client_ip(request, settings)
     account = f"{ip}|{str(body.email).strip().lower()}"
     # Count before checking the password so parallel requests cannot slip past the limit.
     request.app.state.login_ip_limiter.hit(ip)

@@ -7,6 +7,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from chiaro.infrastructure import models  # noqa: F401
+from chiaro.infrastructure.database_url import normalize_database_url
 from chiaro.infrastructure.db import Base
 
 config = context.config
@@ -19,7 +20,7 @@ target_metadata = Base.metadata
 
 def _get_url() -> str:
     # Migrations only need the database, not the API secrets.
-    return os.environ["DATABASE_URL"]
+    return normalize_database_url(os.environ["DATABASE_URL"])
 
 
 def run_migrations_offline() -> None:

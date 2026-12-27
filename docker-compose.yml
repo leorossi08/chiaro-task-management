@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: chiaro_admin
-      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?defina no .env ou use scripts/up.sh}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?defina no .env}
       POSTGRES_DB: chiaro
     ports:
       - "127.0.0.1:5432:5432" # só esta máquina acessa
@@ -22,8 +22,8 @@ services:
       PGHOST: /var/run/postgresql
       PGUSER: chiaro_admin
       PGDATABASE: chiaro
-      OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?defina no .env ou use scripts/up.sh}
-      APP_PASSWORD: ${DB_APP_PASSWORD:?defina no .env ou use scripts/up.sh}
+      OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?defina no .env}
+      APP_PASSWORD: ${DB_APP_PASSWORD:?defina no .env}
     volumes:
       - chiaro_pgsocket:/var/run/postgresql
       - ./db/roles.sh:/roles.sh:ro
@@ -47,7 +47,7 @@ services:
       context: ./api
     environment:
       DATABASE_URL: postgresql+psycopg://chiaro_app:${DB_APP_PASSWORD}@db:5432/chiaro
-      JWT_SECRET: ${JWT_SECRET:?defina no .env ou use scripts/up.sh}
+      JWT_SECRET: ${JWT_SECRET:?defina no .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:

@@ -19,7 +19,8 @@ export class ApiError extends Error {
 
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "") ||
-  "http://localhost:8000";
+  // In production the API lives under /api on the same domain (see vercel.json).
+  (import.meta.env.PROD ? "/api" : "http://localhost:8000");
 
 interface RequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;

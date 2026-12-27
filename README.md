@@ -44,25 +44,16 @@ Para incluir um novo idioma (por exemplo, `es-ES`), crie o arquivo `web/src/shar
 
 ### Com Docker Compose
 
-Nenhuma senha vem pronta. Escolha um dos dois caminhos.
-
-Com [Vault](https://developer.hashicorp.com/vault) (gera as senhas na primeira vez):
+Nenhuma senha vem pronta: copie o arquivo de exemplo e preencha os valores vazios (`openssl rand -hex 32` gera cada um).
 
 ```bash
-export VAULT_ADDR=... # e faça login com `vault login`
-scripts/up.sh
-```
-
-Sem Vault:
-
-```bash
-cp .env.example .env # preencha os valores vazios
+cp .env.example .env
 docker compose up --build
 ```
 
 O banco tem três usuários: `chiaro_admin` (administração), `chiaro_owner` (migrações) e `chiaro_app` (API, só lê e grava dados). Se você já tinha um volume de uma versão anterior, apague-o com `docker compose down -v` (**isso apaga os dados**).
 
-Os limites de tentativas de login ficam em memória, por processo. Atrás de um proxy, configure `--proxy-headers --forwarded-allow-ips` no uvicorn para que o IP do cliente seja o real.
+Os limites de tentativas de login e cadastro são guardados no banco. Para publicar na internet, veja [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
 - Web: `http://localhost:5173`
 - API: `http://localhost:8000`
@@ -72,7 +63,7 @@ Os limites de tentativas de login ficam em memória, por processo. Atrás de um 
 
 #### API
 
-Suba o banco com um dos caminhos acima e defina as variáveis (senhas iguais às do banco):
+Suba o banco com o Docker Compose e defina as variáveis (senhas iguais às do banco):
 
 ```bash
 export DATABASE_URL=postgresql+psycopg://chiaro_app:SENHA@localhost:5432/chiaro

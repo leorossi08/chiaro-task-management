@@ -5,6 +5,8 @@ from functools import lru_cache
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from chiaro.infrastructure.database_url import normalize_database_url
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -17,6 +19,14 @@ class Settings(BaseSettings):
     cookie_samesite: str = "lax"
     cors_origins: str = "http://localhost:5173"
     log_level: str = "INFO"
+
+    # Only true behind a proxy that overwrites X-Forwarded-For. Vercel sets VERCEL=1.
+    vercel: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, value: str) -> str:
+        return normalize_database_url(value)
 
     @field_validator("jwt_secret")
     @classmethod

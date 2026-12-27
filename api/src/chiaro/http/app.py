@@ -15,11 +15,11 @@ from chiaro.domain.errors import (
     ValidationError,
 )
 from chiaro.http.middleware import RequestContextMiddleware
-from chiaro.http.rate_limit import RateLimiter
 from chiaro.http.routes import auth, health, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
 from chiaro.infrastructure.logging import configure_logging, request_id_ctx
+from chiaro.infrastructure.rate_limit import RateLimiter
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 
 _STATUS_BY_ERROR: dict[type[DomainError], int] = {
@@ -53,9 +53,15 @@ def create_app(
     )
 
     # 5 wrong passwords per account and IP, 20 per IP, 10 sign-ups per IP.
-    app.state.login_account_limiter = RateLimiter(limit=5, window_seconds=15 * 60)
-    app.state.login_ip_limiter = RateLimiter(limit=20, window_seconds=15 * 60)
-    app.state.register_limiter = RateLimiter(limit=10, window_seconds=60 * 60)
+    app.state.login_account_limiter = RateLimiter(
+        session_factory, name="login-account", limit=5, window_seconds=15 * 60
+    )
+    app.state.login_ip_limiter = RateLimiter(
+        session_factory, name="login-ip", limit=20, window_seconds=15 * 60
+    )
+    app.state.register_limiter = RateLimiter(
+        session_factory, name="register", limit=10, window_seconds=60 * 60
+    )
 
     app.add_middleware(
         CORSMiddleware,
