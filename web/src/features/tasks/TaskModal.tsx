@@ -1,0 +1,212 @@
+import { X } from "lucide-react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ApiError } from "../../shared/lib/api";
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
+import { Button } from "../../shared/ui/Button";
+import { Input } from "../../shared/ui/Input";
+import { Modal } from "../../shared/ui/Modal";
+import { Textarea } from "../../shared/ui/Textarea";
+import { COLUMNS, type Task, type TaskStatus } from "./types";
+
+export interface TaskFormValues {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  due_at: string | null;
+  clear_due_at: boolean;
+  tags: string[];
+}
+
+interface TaskModalProps {
+  open: boolean;
+  initialStatus: TaskStatus;
+  task: Task | null;
+  onClose: () => void;
+  onSubmit: (values: TaskFormValues) => Promise<void>;
+}
+
+export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: TaskModalProps) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [status, setStatus] = useState<TaskStatus>(initialStatus);
+  const [dueLocal, setDueLocal] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    if (task) {
+      setTitle(task.title);
+      setDescription(task.description);
+      setStatus(task.status);
+      setDueLocal(toDateTimeLocalValue(task.due_at));
+      setTags(task.tags);
+    } else {
+      setTitle("");
+      setDescription("");
+      setStatus(initialStatus);
+      setDueLocal("");
+      setTags([]);
+    }
+    setTagInput("");
+    setError(null);
+  }, [open, task, initialStatus]);
+
+  function addTagFromInput() {
+    const cleaned = tagInput.trim().toLowerCase();
+    if (!cleaned) return;
+    if (tags.length >= 10) {
+      setError("Uma tarefa pode ter no máximo 10 tags.");
+      return;
+    }
+    if (!tags.includes(cleaned)) {
+      setTags((prev) => [...prev, cleaned]);
+    }
+    setTagInput("");
+  }
+
+  function handleTagKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      addTagFromInput();
+    } else if (event.key === "Backspace" && !tagInput && tags.length > 0) {
+      setTags((prev) => prev.slice(0, -1));
+    }
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSaving(true);
+
+    const pendingTag = tagInput.trim().toLowerCase();
+    const finalTags =
+      pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
+
+    const dueIso = fromDateTimeLocalValue(dueLocal);
+    const clearDue = Boolean(task?.due_at && !dueIso);
+
+    try {
+      await onSubmit({
+        title,
+        description,
+        status,
+        due_at: dueIso,
+        clear_due_at: clearDue,
+        tags: finalTags,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Erro ao salvar tarefa.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open={open} title={task ? "Editar tarefa" : "Nova tarefa"} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Input
+          id="task-title"
+          label="Título"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Ex.: Escrever o README"
+          required
+          maxLength={160}
+          autoFocus
+        />
+
+        <Textarea
+          id="task-description"
+          label="Descrição"
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Contexto ou próximos passos (opcional)"
+          maxLength={2000}
+        />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="task-status"
+              className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
+            >
+              Coluna
+            </label>
+            <select
+              id="task-status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as TaskStatus)}
+              className="h-9 rounded-[8px] border border-[#262626] bg-[#0a0a0a] px-3 text-sm text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+            >
+              {COLUMNS.map((col) => (
+                <option key={col.status} value={col.status}>
+                  {col.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Input
+            id="task-due"
+            label="Prazo"
+            type="datetime-local"
+            value={dueLocal}
+            onChange={(e) => setDueLocal(e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="task-tags"
+            className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
+          >
+            Tags
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-2 focus-within:border-[#fafafa]">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[#262626] bg-black px-2 py-0.5 font-mono text-xs text-[#fafafa]"
+              >
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+                  aria-label={`Remover tag ${tag}`}
+                  className="text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            <input
+              id="task-tags"
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={handleTagKeyDown}
+              onBlur={addTagFromInput}
+              placeholder={tags.length === 0 ? "docs, api, web (Enter)" : "Adicionar tag"}
+              className="min-w-[120px] flex-1 bg-transparent px-1 text-sm text-[#fafafa] placeholder:text-[#71717a] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
+
+        <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#262626] pt-4">
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" size="sm" disabled={saving}>
+            {saving ? "Salvando..." : task ? "Salvar alterações" : "Criar tarefa"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
