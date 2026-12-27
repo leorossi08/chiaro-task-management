@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ApiError } from "../../shared/lib/api";
+import { useTranslation } from "react-i18next";
+import { translateApiError } from "../../shared/i18n/errors";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -26,6 +27,7 @@ interface TaskModalProps {
 }
 
 export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: TaskModalProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>(initialStatus);
@@ -58,7 +60,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
     const cleaned = tagInput.trim().toLowerCase();
     if (!cleaned) return;
     if (tags.length >= 10) {
-      setError("Uma tarefa pode ter no máximo 10 tags.");
+      setError(t("tasks.form.maxTagsError"));
       return;
     }
     if (!tags.includes(cleaned)) {
@@ -99,21 +101,25 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
       });
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Erro ao salvar tarefa.");
+      setError(translateApiError(err, t));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal open={open} title={task ? "Editar tarefa" : "Nova tarefa"} onClose={onClose}>
+    <Modal
+      open={open}
+      title={task ? t("tasks.edit.title") : t("tasks.create.title")}
+      onClose={onClose}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           id="task-title"
-          label="Título"
+          label={t("tasks.form.titleLabel")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ex.: Escrever o README"
+          placeholder={t("tasks.form.titlePlaceholder")}
           required
           maxLength={160}
           autoFocus
@@ -121,11 +127,11 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
 
         <Textarea
           id="task-description"
-          label="Descrição"
+          label={t("tasks.form.descriptionLabel")}
           rows={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Contexto ou próximos passos (opcional)"
+          placeholder={t("tasks.form.descriptionPlaceholder")}
           maxLength={2000}
         />
 
@@ -135,7 +141,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
               htmlFor="task-status"
               className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
             >
-              Coluna
+              {t("tasks.form.columnLabel")}
             </label>
             <select
               id="task-status"
@@ -145,7 +151,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
             >
               {COLUMNS.map((col) => (
                 <option key={col.status} value={col.status}>
-                  {col.label}
+                  {t(col.labelKey)}
                 </option>
               ))}
             </select>
@@ -153,7 +159,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
 
           <Input
             id="task-due"
-            label="Prazo"
+            label={t("tasks.form.dueLabel")}
             type="datetime-local"
             value={dueLocal}
             onChange={(e) => setDueLocal(e.target.value)}
@@ -165,7 +171,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
             htmlFor="task-tags"
             className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
           >
-            Tags
+            {t("tasks.form.tagsLabel")}
           </label>
           <div className="flex min-h-11 sm:min-h-9 flex-wrap items-center gap-1.5 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-2 focus-within:border-[#fafafa]">
             {tags.map((tag) => (
@@ -177,7 +183,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
                 <button
                   type="button"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
-                  aria-label={`Remover tag ${tag}`}
+                  aria-label={t("tasks.form.removeTagLabel", { tag })}
                   className="inline-flex h-5 w-5 items-center justify-center text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
                 >
                   <X className="h-3 w-3" />
@@ -190,7 +196,11 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
               onChange={(e) => setTagInput(e.target.value)}
               onKeyDown={handleTagKeyDown}
               onBlur={addTagFromInput}
-              placeholder={tags.length === 0 ? "docs, api, web (Enter)" : "Adicionar tag"}
+              placeholder={
+                tags.length === 0
+                  ? t("tasks.form.tagsPlaceholderEmpty")
+                  : t("tasks.form.tagsPlaceholderMore")
+              }
               className="min-w-[120px] flex-1 bg-transparent px-1 text-base sm:text-sm text-[#fafafa] placeholder:text-[#71717a] focus:outline-none"
             />
           </div>
@@ -200,7 +210,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
 
         <div className="mt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-[#262626] pt-4">
           <Button variant="secondary" size="sm" onClick={onClose} className="w-full sm:w-auto">
-            Cancelar
+            {t("common.cancel")}
           </Button>
           <Button
             type="submit"
@@ -209,7 +219,11 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
             disabled={saving}
             className="w-full sm:w-auto"
           >
-            {saving ? "Salvando..." : task ? "Salvar alterações" : "Criar tarefa"}
+            {saving
+              ? t("common.saving")
+              : task
+                ? t("tasks.edit.submit")
+                : t("tasks.create.submit")}
           </Button>
         </div>
       </form>

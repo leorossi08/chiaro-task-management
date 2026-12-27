@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "../../shared/lib/api";
+import { useTranslation } from "react-i18next";
+import { translateApiError } from "../../shared/i18n/errors";
 import type { ToastMessage } from "../../shared/ui/Toast";
 import * as tasksApi from "./api";
 import type { CreateTaskPayload, UpdateTaskPayload } from "./api";
@@ -26,6 +27,7 @@ function emptyBoard(): ColumnsMap {
 }
 
 export function useTasks(filters: TaskFilters) {
+  const { t } = useTranslation();
   const [columns, setColumns] = useState<ColumnsMap>(emptyBoard);
   const [trash, setTrash] = useState<ColumnState>(emptyColumn);
   const [tags, setTags] = useState<string[]>([]);
@@ -130,11 +132,11 @@ export function useTasks(filters: TaskFilters) {
         setTags(tagsRes.tags);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Erro ao carregar tarefas.");
+      setError(translateApiError(err, t));
     } finally {
       setLoading(false);
     }
-  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view]);
+  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, t]);
 
   useEffect(() => {
     void fetchAll();
@@ -175,12 +177,12 @@ export function useTasks(filters: TaskFilters) {
           [status]: { ...prev[status], loadingMore: false },
         }));
         showToast({
-          text: err instanceof ApiError ? err.message : "Erro ao carregar mais tarefas.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [columns, filters.overdue, filters.search, filters.sort, filters.tag, showToast],
+    [columns, filters.overdue, filters.search, filters.sort, filters.tag, showToast, t],
   );
 
   const createTask = useCallback(
@@ -195,10 +197,10 @@ export function useTasks(filters: TaskFilters) {
         },
       }));
       void refreshTags();
-      showToast({ text: "Tarefa criada." });
+      showToast({ text: t("tasks.toast.created") });
       return created;
     },
-    [refreshTags, showToast],
+    [refreshTags, showToast, t],
   );
 
   const updateTask = useCallback(
@@ -206,9 +208,9 @@ export function useTasks(filters: TaskFilters) {
       const updated = await tasksApi.updateTask(taskId, payload);
       setColumns((prev) => {
         const next: ColumnsMap = {
-          todo: { ...prev.todo, items: prev.todo.items.filter((t) => t.id !== taskId) },
-          doing: { ...prev.doing, items: prev.doing.items.filter((t) => t.id !== taskId) },
-          done: { ...prev.done, items: prev.done.items.filter((t) => t.id !== taskId) },
+          todo: { ...prev.todo, items: prev.todo.items.filter((item) => item.id !== taskId) },
+          doing: { ...prev.doing, items: prev.doing.items.filter((item) => item.id !== taskId) },
+          done: { ...prev.done, items: prev.done.items.filter((item) => item.id !== taskId) },
         };
         for (const key of ["todo", "doing", "done"] as const) {
           if (next[key].items.length !== prev[key].items.length) {
@@ -223,10 +225,10 @@ export function useTasks(filters: TaskFilters) {
         return next;
       });
       void refreshTags();
-      showToast({ text: "Tarefa atualizada." });
+      showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
-    [refreshTags, showToast],
+    [refreshTags, showToast, t],
   );
 
   const moveTaskOptimistic = useCallback(
@@ -236,7 +238,7 @@ export function useTasks(filters: TaskFilters) {
       let sourceStatus: TaskStatus | undefined;
 
       for (const status of ["todo", "doing", "done"] as const) {
-        const found = columns[status].items.find((t) => t.id === taskId);
+        const found = columns[status].items.find((item) => item.id === taskId);
         if (found) {
           moving = found;
           sourceStatus = status;
@@ -249,16 +251,16 @@ export function useTasks(filters: TaskFilters) {
       const updatedMoving: Task = { ...moving, status: targetStatus, position: targetPosition };
       setColumns((prev) => {
         const sourceItems = prev[fromStatus].items
-          .filter((t) => t.id !== taskId)
-          .map((t, idx) => ({ ...t, position: idx }));
+          .filter((item) => item.id !== taskId)
+          .map((item, idx) => ({ ...item, position: idx }));
         const targetBase =
           fromStatus === targetStatus
             ? sourceItems
-            : prev[targetStatus].items.filter((t) => t.id !== taskId);
+            : prev[targetStatus].items.filter((item) => item.id !== taskId);
         const clamped = Math.min(Math.max(0, targetPosition), targetBase.length);
         const nextTarget = [...targetBase];
         nextTarget.splice(clamped, 0, updatedMoving);
-        const reindexedTarget = nextTarget.map((t, idx) => ({ ...t, position: idx }));
+        const reindexedTarget = nextTarget.map((item, idx) => ({ ...item, position: idx }));
 
         if (fromStatus === targetStatus) {
           return {
@@ -286,12 +288,12 @@ export function useTasks(filters: TaskFilters) {
       } catch (err) {
         setColumns(snapshot);
         showToast({
-          text: err instanceof ApiError ? err.message : "Não foi possível mover a tarefa.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [columns, showToast],
+    [columns, showToast, t],
   );
 
   const duplicateTask = useCallback(
@@ -306,15 +308,15 @@ export function useTasks(filters: TaskFilters) {
             total: prev[copy.status].total + 1,
           },
         }));
-        showToast({ text: "Tarefa duplicada." });
+        showToast({ text: t("tasks.toast.duplicated") });
       } catch (err) {
         showToast({
-          text: err instanceof ApiError ? err.message : "Erro ao duplicar tarefa.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [showToast],
+    [showToast, t],
   );
 
   const restoreTask = useCallback(
@@ -323,22 +325,22 @@ export function useTasks(filters: TaskFilters) {
         await tasksApi.restoreTask(taskId);
         setTrash((prev) => ({
           ...prev,
-          items: prev.items.filter((t) => t.id !== taskId),
+          items: prev.items.filter((item) => item.id !== taskId),
           total: Math.max(0, prev.total - 1),
         }));
         if (filters.view === "board") {
           void fetchAll();
         }
         void refreshTags();
-        showToast({ text: "Tarefa restaurada." });
+        showToast({ text: t("tasks.toast.restored") });
       } catch (err) {
         showToast({
-          text: err instanceof ApiError ? err.message : "Erro ao restaurar tarefa.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [fetchAll, filters.view, refreshTags, showToast],
+    [fetchAll, filters.view, refreshTags, showToast, t],
   );
 
   const deleteTaskOptimistic = useCallback(
@@ -348,7 +350,7 @@ export function useTasks(filters: TaskFilters) {
         ...prev,
         [task.status]: {
           ...prev[task.status],
-          items: prev[task.status].items.filter((t) => t.id !== task.id),
+          items: prev[task.status].items.filter((item) => item.id !== task.id),
           total: Math.max(0, prev[task.status].total - 1),
         },
       }));
@@ -357,8 +359,8 @@ export function useTasks(filters: TaskFilters) {
         await tasksApi.deleteTask(task.id);
         void refreshTags();
         showToast({
-          text: `"${task.title}" movida para a lixeira.`,
-          actionLabel: "Desfazer",
+          text: t("tasks.toast.movedToTrash", { title: task.title }),
+          actionLabel: t("common.undo"),
           onAction: () => {
             void restoreTask(task.id);
           },
@@ -366,12 +368,12 @@ export function useTasks(filters: TaskFilters) {
       } catch (err) {
         setColumns(snapshot);
         showToast({
-          text: err instanceof ApiError ? err.message : "Erro ao excluir tarefa.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [columns, refreshTags, restoreTask, showToast],
+    [columns, refreshTags, restoreTask, showToast, t],
   );
 
   const purgeTask = useCallback(
@@ -379,21 +381,21 @@ export function useTasks(filters: TaskFilters) {
       const snapshot = trash;
       setTrash((prev) => ({
         ...prev,
-        items: prev.items.filter((t) => t.id !== taskId),
+        items: prev.items.filter((item) => item.id !== taskId),
         total: Math.max(0, prev.total - 1),
       }));
       try {
         await tasksApi.purgeTask(taskId);
-        showToast({ text: "Tarefa excluída permanentemente." });
+        showToast({ text: t("tasks.toast.purged") });
       } catch (err) {
         setTrash(snapshot);
         showToast({
-          text: err instanceof ApiError ? err.message : "Erro ao excluir permanentemente.",
+          text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [showToast, trash],
+    [showToast, t, trash],
   );
 
   return {

@@ -1,6 +1,9 @@
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import { TaskCard } from "./TaskCard";
 import type { Task, TaskStatus } from "./types";
@@ -29,10 +32,18 @@ export function TaskColumn({
   onQuickMove,
   onLoadMore,
 }: TaskColumnProps) {
+  const { t, i18n } = useTranslation();
+  const locale =
+    i18n.language === "pt-BR" || i18n.language === "en-US"
+      ? i18n.language
+      : getActiveLanguage();
+
   const { setNodeRef, isOver } = useDroppable({
     id: `column:${status}`,
     data: { status },
   });
+
+  const formattedTotal = formatNumber(column.total, locale);
 
   return (
     <section
@@ -49,12 +60,20 @@ export function TaskColumn({
           <h2 className="font-mono text-xs font-medium uppercase tracking-widest text-[#a1a1aa]">
             {label}
           </h2>
-          <span className="font-mono text-xs text-[#52525b]">{column.total}</span>
+          <span
+            className="font-mono text-xs text-[#52525b]"
+            aria-label={t("tasks.columns.count", {
+              count: column.total,
+              formattedCount: formattedTotal,
+            })}
+          >
+            {formattedTotal}
+          </span>
         </div>
         <button
           type="button"
           onClick={() => onAddClick(status)}
-          aria-label={`Nova tarefa em ${label}`}
+          aria-label={t("tasks.columns.addInColumn", { column: label })}
           className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-[#71717a] hover:bg-[#0a0a0a] hover:text-[#fafafa] cursor-pointer touch-manipulation"
         >
           <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -63,13 +82,13 @@ export function TaskColumn({
 
       <div className="flex flex-1 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1 thin-scrollbar">
         <SortableContext
-          items={column.items.map((t) => t.id)}
+          items={column.items.map((item) => item.id)}
           strategy={verticalListSortingStrategy}
         >
           <div className="flex flex-col gap-3">
             {column.items.length === 0 ? (
               <div className="flex h-28 items-center justify-center rounded-[8px] border border-dashed border-[#262626] text-xs text-[#52525b]">
-                Sem tarefas
+                {t("tasks.columns.empty")}
               </div>
             ) : (
               column.items.map((task) => (
@@ -95,7 +114,7 @@ export function TaskColumn({
               disabled={column.loadingMore}
               onClick={() => onLoadMore(status)}
             >
-              {column.loadingMore ? "Carregando..." : "Carregar mais"}
+              {column.loadingMore ? t("common.loading") : t("tasks.columns.loadMore")}
             </Button>
           </div>
         ) : null}
