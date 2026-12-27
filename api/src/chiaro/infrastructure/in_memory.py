@@ -1,0 +1,167 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime
+from uuid import UUID
+
+from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
+from chiaro.domain.filters import TaskPage, TaskQuery
+
+_MAX_DATETIME = datetime(9999, 12, 31, tzinfo=UTC)
+_MIN_DATETIME = datetime(1, 1, 1, tzinfo=UTC)
+
+
+class InMemoryUserRepository:
+    def __init__(self) -> None:
+        self._users: dict[UUID, User] = {}
+
+    def get_by_id(self, user_id: UUID) -> User | None:
+        user = self._users.get(user_id)
+        return deepcopy(user) if user is not None else None
+
+    def get_by_email(self, email: str) -> User | None:
+        normalized = email.strip().lower()
+        for user in self._users.values():
+            if user.email == normalized:
+                return deepcopy(user)
+        return None
+
+    def add(self, user: User) -> User:
+        stored = deepcopy(user)
+        self._users[stored.id] = stored
+        return deepcopy(stored)
+
+    def save(self, user: User) -> User:
+        stored = deepcopy(user)
+        self._users[stored.id] = stored
+        return deepcopy(stored)
+
+
+class InMemoryTaskRepository:
+    def __init__(self) -> None:
+        self._tasks: dict[UUID, Task] = {}
+
+    def get_by_id(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
+        task = self._tasks.get(task_id)
+        if task is None or task.owner_id != owner_id:
+            return None
+        return deepcopy(task)
+
+    def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage:
+        matching = [
+            deepcopy(task)
+            for task in self._tasks.values()
+            if task.owner_id == owner_id and all(rule.matches(task) for rule in query.rules)
+        ]
+        matching = self._sort(matching, query.sort)
+        total = len(matching)
+        offset = (query.page - 1) * query.page_size
+        items = matching[offset : offset + query.page_size]
+        has_more = offset + len(items) < total
+        return TaskPage(
+            items=items,
+            total=total,
+            page=query.page,
+            page_size=query.page_size,
+            has_more=has_more,
+        )
+
+    def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int:
+        positions = [
+            task.position
+            for task in self._tasks.values()
+            if task.owner_id == owner_id and task.status == status and not task.is_deleted
+        ]
+        return 0 if not positions else max(positions) + 1
+
+    def list_tags(self, *, owner_id: UUID) -> list[str]:
+        tags: set[str] = set()
+        for task in self._tasks.values():
+            if task.owner_id == owner_id and not task.is_deleted:
+                tags.update(task.tags)
+        return sorted(tags)
+
+    def add(self, task: Task) -> Task:
+        stored = deepcopy(task)
+        self._tasks[stored.id] = stored
+        return deepcopy(stored)
+
+    def save(self, task: Task) -> Task:
+        stored = deepcopy(task)
+        self._tasks[stored.id] = stored
+        return deepcopy(stored)
+
+    def delete_permanently(self, *, owner_id: UUID, task_id: UUID) -> bool:
+        task = self._tasks.get(task_id)
+        if task is None or task.owner_id != owner_id:
+            return False
+        del self._tasks[task_id]
+        return True
+
+    def reorder_column(
+        self,
+        *,
+        owner_id: UUID,
+        task_id: UUID,
+        target_status: TaskStatus,
+        target_position: int,
+    ) -> Task | None:
+        moving = self._tasks.get(task_id)
+        if moving is None or moving.owner_id != owner_id or moving.is_deleted:
+            return None
+
+        source_status = moving.status
+        moving.status = target_status
+
+        target_siblings = sorted(
+            [
+                t
+                for t in self._tasks.values()
+                if t.owner_id == owner_id
+                and t.status == target_status
+                and not t.is_deleted
+                and t.id != task_id
+            ],
+            key=lambda t: (t.position, t.created_at),
+        )
+        clamped_index = min(max(0, target_position), len(target_siblings))
+        target_siblings.insert(clamped_index, moving)
+        for idx, item in enumerate(target_siblings):
+            item.position = idx
+
+        if source_status != target_status:
+            source_siblings = sorted(
+                [
+                    t
+                    for t in self._tasks.values()
+                    if t.owner_id == owner_id
+                    and t.status == source_status
+                    and not t.is_deleted
+                    and t.id != task_id
+                ],
+                key=lambda t: (t.position, t.created_at),
+            )
+            for idx, item in enumerate(source_siblings):
+                item.position = idx
+
+        return deepcopy(moving)
+
+    def _sort(self, tasks: list[Task], sort: TaskSort) -> list[Task]:
+        if sort == TaskSort.DUE_ASC:
+            return sorted(
+                tasks, key=lambda t: (t.due_at is None, t.due_at or _MAX_DATETIME, t.position)
+            )
+        if sort == TaskSort.DUE_DESC:
+            return sorted(
+                tasks,
+                key=lambda t: (
+                    t.due_at is None,
+                    -(t.due_at or _MIN_DATETIME).timestamp(),
+                    t.position,
+                ),
+            )
+        if sort == TaskSort.CREATED_DESC:
+            return sorted(tasks, key=lambda t: t.created_at, reverse=True)
+        if sort == TaskSort.TITLE_ASC:
+            return sorted(tasks, key=lambda t: (t.title.lower(), t.created_at))
+        return sorted(tasks, key=lambda t: (t.position, t.created_at))

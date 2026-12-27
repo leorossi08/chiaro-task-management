@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import Engine
+
+from chiaro.domain.errors import (
+    ConflictError,
+    DomainError,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationError,
+)
+from chiaro.http.middleware import RequestContextMiddleware
+from chiaro.http.routes import auth, health, tasks
+from chiaro.infrastructure.config import Settings, get_settings
+from chiaro.infrastructure.db import create_db_engine, create_session_factory
+from chiaro.infrastructure.logging import configure_logging, request_id_ctx
+from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
+
+_STATUS_BY_ERROR: dict[type[DomainError], int] = {
+    ValidationError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
+    NotFoundError: status.HTTP_404_NOT_FOUND,
+    ConflictError: status.HTTP_409_CONFLICT,
+}
+
+
+def create_app(
+    *,
+    settings: Settings | None = None,
+    engine: Engine | None = None,
+) -> FastAPI:
+    resolved_settings = settings or get_settings()
+    configure_logging(resolved_settings.log_level)
+
+    resolved_engine = engine or create_db_engine(resolved_settings.database_url)
+    session_factory = create_session_factory(resolved_engine)
+
+    app = FastAPI(title="Chiaro API", version="0.1.0")
+    app.state.settings = resolved_settings
+    app.state.engine = resolved_engine
+    app.state.session_factory = session_factory
+    app.state.password_hasher = Argon2PasswordHasher()
+    app.state.token_service = JwtTokenService(
+        secret=resolved_settings.jwt_secret,
+        expires_minutes=resolved_settings.jwt_expires_minutes,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["X-Request-ID"],
+    )
+    app.add_middleware(RequestContextMiddleware)
+
+    @app.exception_handler(DomainError)
+    async def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+        status_code = _STATUS_BY_ERROR.get(type(exc), status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(
+            status_code=status_code,
+            content={
+                "error": exc.code,
+                "detail": exc.message,
+                "request_id": request_id_ctx.get(),
+            },
+        )
+
+    app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(tasks.router)
+    return app

@@ -1,0 +1,312 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, String, and_, cast, func, or_, select
+from sqlalchemy.orm import Session
+
+from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
+from chiaro.domain.filters import (
+    DeletedStateRule,
+    OverdueRule,
+    SearchTextRule,
+    StatusRule,
+    TagRule,
+    TaskFilterRule,
+    TaskPage,
+    TaskQuery,
+)
+from chiaro.infrastructure.models import TaskModel, UserModel
+
+RuleTranslator = Callable[[Any], ColumnElement[bool]]
+
+
+def _translate_deleted(rule: DeletedStateRule) -> ColumnElement[bool]:
+    if rule.only_deleted:
+        return TaskModel.deleted_at.is_not(None)
+    return TaskModel.deleted_at.is_(None)
+
+
+def _translate_status(rule: StatusRule) -> ColumnElement[bool]:
+    return TaskModel.status == rule.status.value
+
+
+def _translate_search(rule: SearchTextRule) -> ColumnElement[bool]:
+    pattern = f"%{rule.query.strip()}%"
+    return or_(
+        TaskModel.title.ilike(pattern),
+        TaskModel.description.ilike(pattern),
+        func.array_to_string(TaskModel.tags, " ").ilike(pattern),
+    )
+
+
+def _translate_tag(rule: TagRule) -> ColumnElement[bool]:
+    tag = rule.tag.strip().lower()
+    return TaskModel.tags.any(cast(tag, String))
+
+
+def _translate_overdue(rule: OverdueRule) -> ColumnElement[bool]:
+    return and_(
+        TaskModel.due_at.is_not(None),
+        TaskModel.due_at < rule.reference,
+        TaskModel.status != TaskStatus.DONE.value,
+        TaskModel.deleted_at.is_(None),
+    )
+
+
+FILTER_TRANSLATORS: dict[type[Any], RuleTranslator] = {
+    DeletedStateRule: _translate_deleted,
+    StatusRule: _translate_status,
+    SearchTextRule: _translate_search,
+    TagRule: _translate_tag,
+    OverdueRule: _translate_overdue,
+}
+
+
+def _to_user(model: UserModel) -> User:
+    return User(
+        id=model.id,
+        name=model.name,
+        email=model.email,
+        password_hash=model.password_hash,
+        created_at=model.created_at.astimezone(UTC),
+        updated_at=model.updated_at.astimezone(UTC),
+    )
+
+
+def _to_task(model: TaskModel) -> Task:
+    return Task(
+        id=model.id,
+        owner_id=model.owner_id,
+        title=model.title,
+        description=model.description,
+        status=TaskStatus(model.status),
+        position=model.position,
+        due_at=model.due_at.astimezone(UTC) if model.due_at is not None else None,
+        tags=tuple(model.tags),
+        deleted_at=model.deleted_at.astimezone(UTC) if model.deleted_at is not None else None,
+        created_at=model.created_at.astimezone(UTC),
+        updated_at=model.updated_at.astimezone(UTC),
+    )
+
+
+class SqlAlchemyUserRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_id(self, user_id: UUID) -> User | None:
+        model = self._session.get(UserModel, user_id)
+        return _to_user(model) if model is not None else None
+
+    def get_by_email(self, email: str) -> User | None:
+        stmt = select(UserModel).where(UserModel.email == email.strip().lower())
+        model = self._session.scalar(stmt)
+        return _to_user(model) if model is not None else None
+
+    def add(self, user: User) -> User:
+        model = UserModel(
+            id=user.id,
+            name=user.name,
+            email=user.email,
+            password_hash=user.password_hash,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+        )
+        self._session.add(model)
+        self._session.commit()
+        return user
+
+    def save(self, user: User) -> User:
+        model = self._session.get(UserModel, user.id)
+        if model is None:
+            return self.add(user)
+        model.name = user.name
+        model.email = user.email
+        model.password_hash = user.password_hash
+        model.updated_at = user.updated_at
+        self._session.commit()
+        return _to_user(model)
+
+
+class SqlAlchemyTaskRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_id(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
+        stmt = select(TaskModel).where(
+            TaskModel.id == task_id,
+            TaskModel.owner_id == owner_id,
+        )
+        model = self._session.scalar(stmt)
+        return _to_task(model) if model is not None else None
+
+    def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage:
+        conditions: list[ColumnElement[bool]] = [TaskModel.owner_id == owner_id]
+        for rule in query.rules:
+            conditions.append(self._translate_rule(rule))
+
+        base_stmt = select(TaskModel).where(*conditions)
+        total = self._session.scalar(select(func.count()).select_from(base_stmt.subquery())) or 0
+
+        order_clauses = self._order_clauses(query.sort)
+        offset = (query.page - 1) * query.page_size
+        rows = self._session.scalars(
+            base_stmt.order_by(*order_clauses).offset(offset).limit(query.page_size)
+        ).all()
+
+        items = [_to_task(row) for row in rows]
+        has_more = offset + len(items) < total
+        return TaskPage(
+            items=items,
+            total=total,
+            page=query.page,
+            page_size=query.page_size,
+            has_more=has_more,
+        )
+
+    def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int:
+        stmt = select(func.max(TaskModel.position)).where(
+            TaskModel.owner_id == owner_id,
+            TaskModel.status == status.value,
+            TaskModel.deleted_at.is_(None),
+        )
+        current_max = self._session.scalar(stmt)
+        return 0 if current_max is None else current_max + 1
+
+    def list_tags(self, *, owner_id: UUID) -> list[str]:
+        stmt = select(TaskModel.tags).where(
+            TaskModel.owner_id == owner_id,
+            TaskModel.deleted_at.is_(None),
+        )
+        all_tags: set[str] = set()
+        for row_tags in self._session.scalars(stmt).all():
+            all_tags.update(row_tags)
+        return sorted(all_tags)
+
+    def add(self, task: Task) -> Task:
+        model = TaskModel(
+            id=task.id,
+            owner_id=task.owner_id,
+            title=task.title,
+            description=task.description,
+            status=task.status.value,
+            position=task.position,
+            due_at=task.due_at,
+            tags=list(task.tags),
+            deleted_at=task.deleted_at,
+            created_at=task.created_at,
+            updated_at=task.updated_at,
+        )
+        self._session.add(model)
+        self._session.commit()
+        return _to_task(model)
+
+    def save(self, task: Task) -> Task:
+        model = self._session.scalar(
+            select(TaskModel).where(
+                TaskModel.id == task.id,
+                TaskModel.owner_id == task.owner_id,
+            )
+        )
+        if model is None:
+            return self.add(task)
+        model.title = task.title
+        model.description = task.description
+        model.status = task.status.value
+        model.position = task.position
+        model.due_at = task.due_at
+        model.tags = list(task.tags)
+        model.deleted_at = task.deleted_at
+        model.updated_at = task.updated_at
+        self._session.commit()
+        return _to_task(model)
+
+    def delete_permanently(self, *, owner_id: UUID, task_id: UUID) -> bool:
+        model = self._session.scalar(
+            select(TaskModel).where(
+                TaskModel.id == task_id,
+                TaskModel.owner_id == owner_id,
+            )
+        )
+        if model is None:
+            return False
+        self._session.delete(model)
+        self._session.commit()
+        return True
+
+    def reorder_column(
+        self,
+        *,
+        owner_id: UUID,
+        task_id: UUID,
+        target_status: TaskStatus,
+        target_position: int,
+    ) -> Task | None:
+        moving = self._session.scalar(
+            select(TaskModel).where(
+                TaskModel.id == task_id,
+                TaskModel.owner_id == owner_id,
+                TaskModel.deleted_at.is_(None),
+            )
+        )
+        if moving is None:
+            return None
+
+        source_status = moving.status
+        moving.status = target_status.value
+
+        target_siblings = list(
+            self._session.scalars(
+                select(TaskModel)
+                .where(
+                    TaskModel.owner_id == owner_id,
+                    TaskModel.status == target_status.value,
+                    TaskModel.deleted_at.is_(None),
+                    TaskModel.id != task_id,
+                )
+                .order_by(TaskModel.position.asc(), TaskModel.created_at.asc())
+            ).all()
+        )
+        clamped_index = min(max(0, target_position), len(target_siblings))
+        target_siblings.insert(clamped_index, moving)
+        for idx, item in enumerate(target_siblings):
+            item.position = idx
+
+        if source_status != target_status.value:
+            source_siblings = list(
+                self._session.scalars(
+                    select(TaskModel)
+                    .where(
+                        TaskModel.owner_id == owner_id,
+                        TaskModel.status == source_status,
+                        TaskModel.deleted_at.is_(None),
+                        TaskModel.id != task_id,
+                    )
+                    .order_by(TaskModel.position.asc(), TaskModel.created_at.asc())
+                ).all()
+            )
+            for idx, item in enumerate(source_siblings):
+                item.position = idx
+
+        self._session.commit()
+        return _to_task(moving)
+
+    def _translate_rule(self, rule: TaskFilterRule) -> ColumnElement[bool]:
+        translator = FILTER_TRANSLATORS.get(type(rule))
+        if translator is None:
+            raise TypeError(f"Unsupported filter rule: {type(rule).__name__}")
+        return translator(rule)
+
+    def _order_clauses(self, sort: TaskSort) -> tuple[Any, ...]:
+        if sort == TaskSort.DUE_ASC:
+            return (TaskModel.due_at.asc().nulls_last(), TaskModel.position.asc())
+        if sort == TaskSort.DUE_DESC:
+            return (TaskModel.due_at.desc().nulls_last(), TaskModel.position.asc())
+        if sort == TaskSort.CREATED_DESC:
+            return (TaskModel.created_at.desc(),)
+        if sort == TaskSort.TITLE_ASC:
+            return (func.lower(TaskModel.title).asc(), TaskModel.created_at.asc())
+        return (TaskModel.position.asc(), TaskModel.created_at.asc())

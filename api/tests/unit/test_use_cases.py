@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from uuid import UUID, uuid4
+
+import pytest
+
+from chiaro.application.auth_use_cases import GetProfile, LoginUser, RegisterUser, UpdateProfile
+from chiaro.application.task_use_cases import (
+    CreateTask,
+    DeleteTask,
+    DuplicateTask,
+    GetTask,
+    ListTasks,
+    MoveTask,
+    PurgeTask,
+    RestoreTask,
+    UpdateTask,
+)
+from chiaro.domain.entities import TaskStatus
+from chiaro.domain.errors import ConflictError, NotFoundError, UnauthorizedError
+from chiaro.infrastructure.in_memory import InMemoryTaskRepository, InMemoryUserRepository
+
+
+class FakeHasher:
+    def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    def verify(self, password: str, password_hash: str) -> bool:
+        return password_hash == f"hashed:{password}"
+
+
+class FakeTokens:
+    def create_token(self, user_id: UUID) -> str:
+        return str(user_id)
+
+    def verify_token(self, token: str) -> UUID:
+        return UUID(token)
+
+
+def test_auth_use_cases_flow() -> None:
+    users = InMemoryUserRepository()
+    hasher = FakeHasher()
+    tokens = FakeTokens()
+
+    reg = RegisterUser(users, hasher, tokens).execute(
+        name="Léo Rossi",
+        email="leo@chiaro.app",
+        password="strongpassword",
+    )
+    assert reg.user.email == "leo@chiaro.app"
+    assert reg.token == str(reg.user.id)
+
+    with pytest.raises(ConflictError):
+        RegisterUser(users, hasher, tokens).execute(
+            name="Outro",
+            email="LEO@chiaro.app",
+            password="strongpassword",
+        )
+
+    logged = LoginUser(users, hasher, tokens).execute(
+        email="leo@chiaro.app",
+        password="strongpassword",
+    )
+    assert logged.user.id == reg.user.id
+
+    with pytest.raises(UnauthorizedError):
+        LoginUser(users, hasher, tokens).execute(email="leo@chiaro.app", password="wrong")
+
+    updated = UpdateProfile(users).execute(user_id=reg.user.id, name="Leonardo Rossi")
+    assert updated.name == "Leonardo Rossi"
+    assert GetProfile(users).execute(user_id=reg.user.id).name == "Leonardo Rossi"
+
+
+def test_task_use_cases_and_owner_isolation() -> None:
+    repo = InMemoryTaskRepository()
+    owner_a = uuid4()
+    owner_b = uuid4()
+
+    t1 = CreateTask(repo, repo).execute(owner_id=owner_a, title="Primeira", tags=["api"])
+    t2 = CreateTask(repo, repo).execute(owner_id=owner_a, title="Segunda", tags=["web"])
+    assert t1.position == 0
+    assert t2.position == 1
+
+    # Owner B cannot see or mutate Owner A's task
+    with pytest.raises(NotFoundError):
+        GetTask(repo).execute(owner_id=owner_b, task_id=t1.id)
+    with pytest.raises(NotFoundError):
+        UpdateTask(repo, repo).execute(owner_id=owner_b, task_id=t1.id, title="Hack")
+    with pytest.raises(NotFoundError):
+        DeleteTask(repo, repo).execute(owner_id=owner_b, task_id=t1.id)
+
+    # Move, duplicate, delete, restore, purge
+    moved = MoveTask(repo).execute(
+        owner_id=owner_a,
+        task_id=t1.id,
+        target_status=TaskStatus.DOING,
+        target_position=0,
+    )
+    assert moved.status == TaskStatus.DOING
+
+    copy = DuplicateTask(repo, repo).execute(owner_id=owner_a, task_id=t1.id)
+    assert copy.title == "Primeira (cópia)"
+    assert copy.status == TaskStatus.DOING
+
+    DeleteTask(repo, repo).execute(owner_id=owner_a, task_id=copy.id)
+    trash = ListTasks(repo).execute(owner_id=owner_a, only_deleted=True)
+    assert [t.id for t in trash.items] == [copy.id]
+
+    restored = RestoreTask(repo, repo).execute(owner_id=owner_a, task_id=copy.id)
+    assert not restored.is_deleted
+
+    PurgeTask(repo).execute(owner_id=owner_a, task_id=copy.id)
+    with pytest.raises(NotFoundError):
+        GetTask(repo).execute(owner_id=owner_a, task_id=copy.id)
