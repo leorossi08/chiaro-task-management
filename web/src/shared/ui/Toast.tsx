@@ -25,7 +25,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:bottom-12 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
+      className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-24 sm:bottom-12 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
         isError
           ? "border-[#7f1d1d] bg-[#0a0a0a] text-[#f87171]"
           : "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"

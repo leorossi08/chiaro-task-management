@@ -88,3 +88,13 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+@theme {
+  --animate-float: float 3s ease-in-out infinite;
+
+  @keyframes float {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}

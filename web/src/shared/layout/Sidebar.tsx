@@ -311,7 +311,7 @@ export function Sidebar({
             className="flex h-full w-[272px] max-w-[85vw] flex-col border-r border-[#262626] bg-[#050505] pt-safe pb-safe"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#262626] px-4">
-              <Logo className="h-6 w-auto" />
+              <Logo className="h-5 w-auto" />
               <button
                 type="button"
                 onClick={onCloseMobile}

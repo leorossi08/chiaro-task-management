@@ -28,6 +28,7 @@ import { BoardSkeleton } from "../../shared/ui/Skeleton";
 import { Toast } from "../../shared/ui/Toast";
 import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
+import { Pomodoro } from "../pomodoro/Pomodoro";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { TaskCardOverlay } from "./TaskCard";
@@ -280,7 +281,6 @@ export function BoardPage() {
               searchInputRef={searchInputRef}
               onChange={updateFilters}
               onClear={clearFilters}
-              onOpenShortcuts={() => setShortcutsOpen(true)}
             />
           </div>
 
@@ -395,6 +395,8 @@ export function BoardPage() {
           <Plus className="h-5 w-5" />
         </button>
       ) : null}
+
+      <Pomodoro />
 
       <TaskModal
         open={modalOpen}

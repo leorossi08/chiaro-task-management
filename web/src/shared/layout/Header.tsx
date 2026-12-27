@@ -71,7 +71,7 @@ export function Header({
             onClick={onBrandClick}
             className="cursor-pointer"
           >
-            <Logo className="h-6 w-auto sm:h-7" />
+            <Logo className="h-5 w-auto" />
           </button>
 
           <span className="hidden font-mono text-xs text-[#52525b] sm:inline">/</span>

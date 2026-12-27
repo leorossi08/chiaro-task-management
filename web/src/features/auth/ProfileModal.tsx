@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { Lock, LogOut } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
@@ -58,33 +58,46 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
           maxLength={80}
         />
 
-        <Input id="profile-email" label={t("auth.fields.email")} value={user.email} disabled />
+        <div className="flex flex-col gap-1.5">
+          <Input
+            id="profile-email"
+            label={t("auth.fields.email")}
+            value={user.email}
+            disabled
+            className="cursor-not-allowed border-dashed !text-[#71717a]"
+          />
+          <p className="flex items-center gap-1.5 text-xs text-[#71717a]">
+            <Lock className="h-3 w-3" />
+            {t("auth.profile.emailLocked")}
+          </p>
+        </div>
 
         {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
 
-        <div className="mt-2 flex items-center justify-between border-t border-[#262626] pt-4">
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              void logout();
-              onClose();
-            }}
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            {t("auth.profile.logout")}
+        <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#262626] pt-4">
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            {t("common.cancel")}
           </Button>
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={onClose}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={saving}>
-              {saving ? t("common.saving") : t("common.save")}
-            </Button>
-          </div>
+          <Button type="submit" variant="primary" size="sm" disabled={saving}>
+            {saving ? t("common.saving") : t("common.save")}
+          </Button>
         </div>
       </form>
       <AccountData />
+      <div className="mt-4 border-t border-[#262626] pt-4">
+        <Button
+          variant="danger"
+          size="sm"
+          className="w-full"
+          onClick={() => {
+            void logout();
+            onClose();
+          }}
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          {t("auth.profile.logout")}
+        </Button>
+      </div>
     </Modal>
   );
 }
