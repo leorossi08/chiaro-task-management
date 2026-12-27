@@ -50,12 +50,13 @@ def test_auth_use_cases_flow() -> None:
     assert reg.user.email == "leo@chiaro.app"
     assert reg.token == str(reg.user.id)
 
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError) as conflict_exc:
         RegisterUser(users, hasher, tokens).execute(
             name="Outro",
             email="LEO@chiaro.app",
             password="strongpassword",
         )
+    assert conflict_exc.value.code == "email_already_registered"
 
     logged = LoginUser(users, hasher, tokens).execute(
         email="leo@chiaro.app",
@@ -63,8 +64,9 @@ def test_auth_use_cases_flow() -> None:
     )
     assert logged.user.id == reg.user.id
 
-    with pytest.raises(UnauthorizedError):
+    with pytest.raises(UnauthorizedError) as auth_exc:
         LoginUser(users, hasher, tokens).execute(email="leo@chiaro.app", password="wrong")
+    assert auth_exc.value.code == "invalid_credentials"
 
     updated = UpdateProfile(users).execute(user_id=reg.user.id, name="Leonardo Rossi")
     assert updated.name == "Leonardo Rossi"
@@ -82,8 +84,9 @@ def test_task_use_cases_and_owner_isolation() -> None:
     assert t2.position == 1
 
     # Owner B cannot see or mutate Owner A's task
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError) as not_found_exc:
         GetTask(repo).execute(owner_id=owner_b, task_id=t1.id)
+    assert not_found_exc.value.code == "task_not_found"
     with pytest.raises(NotFoundError):
         UpdateTask(repo, repo).execute(owner_id=owner_b, task_id=t1.id, title="Hack")
     with pytest.raises(NotFoundError):
@@ -99,7 +102,7 @@ def test_task_use_cases_and_owner_isolation() -> None:
     assert moved.status == TaskStatus.DOING
 
     copy = DuplicateTask(repo, repo).execute(owner_id=owner_a, task_id=t1.id)
-    assert copy.title == "Primeira (cópia)"
+    assert copy.title == "Primeira (2)"
     assert copy.status == TaskStatus.DOING
 
     DeleteTask(repo, repo).execute(owner_id=owner_a, task_id=copy.id)

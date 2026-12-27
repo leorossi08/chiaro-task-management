@@ -53,5 +53,5 @@ def get_current_user_id(
 ) -> UUID:
     cookie_token = request.cookies.get(settings.cookie_name)
     if not cookie_token:
-        raise UnauthorizedError("Autenticação necessária.")
+        raise UnauthorizedError("Authentication required.", code="auth_required")
     return tokens.verify_token(cookie_token)
