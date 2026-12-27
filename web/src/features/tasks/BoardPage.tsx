@@ -237,7 +237,7 @@ export function BoardPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
       <Header
         sectionLabel={sectionLabel}
         userName={user?.name}

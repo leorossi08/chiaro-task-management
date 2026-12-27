@@ -54,8 +54,8 @@ export function TaskColumn({
       data-testid={`column-${status}`}
       data-status={status}
       aria-label={label}
-      className={`flex w-full shrink-0 snap-center flex-col rounded-[8px] p-1 -m-1 transition-colors sm:w-[330px] sm:snap-start md:w-[350px] lg:h-full lg:min-h-0 lg:w-auto lg:shrink ${
-        highlighted ? "bg-[#080808] ring-1 ring-[#52525b]" : ""
+      className={`flex w-full shrink-0 snap-center flex-col rounded-[8px] transition-colors sm:w-[330px] sm:snap-start md:w-[350px] lg:h-full lg:min-h-0 lg:w-auto lg:shrink ${
+        highlighted ? "bg-[#080808] ring-1 ring-inset ring-[#52525b]" : ""
       }`}
     >
       <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">

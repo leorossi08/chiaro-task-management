@@ -134,7 +134,6 @@ export function TaskCard({
       style={style}
       data-testid="task-card"
       data-task-id={task.id}
-      aria-label={t("tasks.card.dragLabel", { title: task.title })}
       className={`group rounded-[8px] border p-4 transition-colors cursor-grab active:cursor-grabbing select-none ${
         isDragging
           ? "border-dashed border-[#3f3f46] bg-[#050505] opacity-40"
@@ -142,7 +141,6 @@ export function TaskCard({
             ? "border-[#7f1d1d] bg-[#0a0a0a] hover:border-[#ef4444]"
             : "border-[#262626] bg-[#0a0a0a] hover:border-[#3f3f46]"
       }`}
-      {...attributes}
       {...listeners}
     >
       <div className="flex items-start justify-between gap-2">
@@ -154,13 +152,15 @@ export function TaskCard({
           {task.title}
         </button>
 
-        <span
+        <button
+          type="button"
+          aria-label={t("tasks.card.dragLabel", { title: task.title })}
           title={t("tasks.card.currentColumnTitle", { column: currentColLabel })}
-          aria-hidden="true"
-          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-[#71717a] group-hover:text-[#fafafa] touch-none"
+          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-[#71717a] group-hover:text-[#fafafa] cursor-grab active:cursor-grabbing touch-none"
+          {...attributes}
         >
           <GripVertical className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-        </span>
+        </button>
       </div>
 
       {task.description ? (
