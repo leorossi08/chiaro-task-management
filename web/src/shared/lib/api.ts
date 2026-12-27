@@ -3,7 +3,12 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string | null;
 
-  constructor(message: string, status: number, code = "api_error", requestId: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    code = "unknown_error",
+    requestId: string | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -22,21 +27,26 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, headers, ...rest } = options;
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    credentials: "include",
-    headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      credentials: "include",
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError("network_error", 0, "network_error", null);
+  }
 
   const requestId = response.headers.get("X-Request-ID");
 
   if (!response.ok) {
-    let detail = "Não foi possível concluir a solicitação.";
-    let code = "api_error";
+    let detail = "unknown_error";
+    let code = "unknown_error";
     try {
       const payload = (await response.json()) as {
         detail?: string | Array<{ msg?: string }>;
