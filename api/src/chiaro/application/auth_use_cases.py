@@ -10,7 +10,10 @@ from chiaro.domain.errors import ConflictError, NotFoundError, UnauthorizedError
 
 def _validate_password(password: str) -> None:
     if len(password) < 8 or len(password) > 128:
-        raise ValidationError("A senha deve ter entre 8 e 128 caracteres.")
+        raise ValidationError(
+            "Password must be between 8 and 128 characters.",
+            code="invalid_password",
+        )
 
 
 @dataclass(frozen=True)
@@ -34,7 +37,10 @@ class RegisterUser:
         normalized_email = normalize_email(email)
         _validate_password(password)
         if self._users.get_by_email(normalized_email) is not None:
-            raise ConflictError("Já existe uma conta cadastrada com este e-mail.")
+            raise ConflictError(
+                "An account with this email already exists.",
+                code="email_already_registered",
+            )
         user = User.create(
             name=name,
             email=normalized_email,
@@ -59,7 +65,7 @@ class LoginUser:
         normalized_email = email.strip().lower()
         user = self._users.get_by_email(normalized_email)
         if user is None or not self._hasher.verify(password, user.password_hash):
-            raise UnauthorizedError("E-mail ou senha inválidos.")
+            raise UnauthorizedError("Invalid email or password.", code="invalid_credentials")
         return AuthResult(user=user, token=self._tokens.create_token(user.id))
 
 
@@ -70,7 +76,7 @@ class GetProfile:
     def execute(self, *, user_id: UUID) -> User:
         user = self._users.get_by_id(user_id)
         if user is None:
-            raise NotFoundError("Usuário não encontrado.")
+            raise NotFoundError("User not found.", code="user_not_found")
         return user
 
 
@@ -81,6 +87,6 @@ class UpdateProfile:
     def execute(self, *, user_id: UUID, name: str) -> User:
         user = self._users.get_by_id(user_id)
         if user is None:
-            raise NotFoundError("Usuário não encontrado.")
+            raise NotFoundError("User not found.", code="user_not_found")
         user.rename(name)
         return self._users.save(user)

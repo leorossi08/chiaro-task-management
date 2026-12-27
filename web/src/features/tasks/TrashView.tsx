@@ -1,5 +1,7 @@
 import { RotateCcw, Trash2 } from "lucide-react";
-import { formatDueDate } from "../../shared/lib/dates";
+import { useTranslation } from "react-i18next";
+import { formatDueDate, formatNumber } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import type { Task } from "./types";
 
@@ -10,29 +12,39 @@ interface TrashViewProps {
 }
 
 export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
+  const { t, i18n } = useTranslation();
+  const locale =
+    i18n.language === "pt-BR" || i18n.language === "en-US"
+      ? i18n.language
+      : getActiveLanguage();
+
+  const formattedCount = formatNumber(items.length, locale);
+
   return (
     <section
-      aria-label="Lixeira"
+      aria-label={t("navigation.trash")}
       className="flex flex-1 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto thin-scrollbar"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-widest text-[#a1a1aa]">LIXEIRA</h2>
-          <p className="mt-1 text-xs text-[#71717a]">
-            Restaure tarefas excluídas ou remova-as definitivamente.
-          </p>
+          <h2 className="font-mono text-xs uppercase tracking-widest text-[#a1a1aa]">
+            {t("tasks.trash.title")}
+          </h2>
+          <p className="mt-1 text-xs text-[#71717a]">{t("tasks.trash.subtitle")}</p>
         </div>
-        <span className="font-mono text-xs text-[#52525b]">{items.length}</span>
+        <span className="font-mono text-xs text-[#71717a]">
+          {t("tasks.trash.count", { count: items.length, formattedCount })}
+        </span>
       </div>
 
       {items.length === 0 ? (
         <div className="flex h-36 items-center justify-center rounded-[8px] border border-dashed border-[#262626] text-sm text-[#71717a]">
-          A lixeira está vazia.
+          {t("tasks.trash.empty")}
         </div>
       ) : (
         <div className="flex flex-col gap-3 pb-6">
           {items.map((task) => {
-            const due = formatDueDate(task.due_at);
+            const due = formatDueDate(task.due_at, locale);
             return (
               <div
                 key={task.id}
@@ -55,7 +67,7 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
                     className="flex-1 sm:flex-none"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Restaurar
+                    {t("tasks.trash.restore")}
                   </Button>
                   <Button
                     variant="danger"
@@ -64,7 +76,7 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
                     className="flex-1 sm:flex-none"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Excluir de vez
+                    {t("tasks.trash.purge")}
                   </Button>
                 </div>
               </div>

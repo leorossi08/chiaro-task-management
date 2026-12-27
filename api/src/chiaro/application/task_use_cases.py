@@ -53,7 +53,7 @@ class GetTask:
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
         task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if task is None:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")
         return task
 
 
@@ -75,9 +75,12 @@ class ListTasks:
         page_size: int = 50,
     ) -> TaskPage:
         if page < 1:
-            raise ValidationError("A página deve ser maior ou igual a 1.")
+            raise ValidationError("Page must be greater than or equal to 1.", code="invalid_page")
         if page_size < 1 or page_size > 100:
-            raise ValidationError("O tamanho da página deve estar entre 1 e 100.")
+            raise ValidationError(
+                "Page size must be between 1 and 100.",
+                code="invalid_page_size",
+            )
 
         rules: list[TaskFilterRule] = [DeletedStateRule(only_deleted=only_deleted)]
         if status is not None:
@@ -125,7 +128,7 @@ class UpdateTask:
     ) -> Task:
         task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")
         previous_status = task.status
         task.update(
             title=title,
@@ -153,7 +156,7 @@ class MoveTask:
         target_position: int,
     ) -> Task:
         if target_position < 0:
-            raise ValidationError("A posição da tarefa não pode ser negativa.")
+            raise ValidationError("Task position cannot be negative.", code="invalid_position")
         moved = self._writer.reorder_column(
             owner_id=owner_id,
             task_id=task_id,
@@ -161,7 +164,7 @@ class MoveTask:
             target_position=target_position,
         )
         if moved is None:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")
         return moved
 
 
@@ -173,7 +176,7 @@ class DuplicateTask:
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
         original = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if original is None or original.is_deleted:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")
         position = self._reader.next_position(owner_id=owner_id, status=original.status)
         copy = original.duplicate(position=position)
         return self._writer.add(copy)
@@ -187,7 +190,7 @@ class DeleteTask:
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
         task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")
         task.soft_delete()
         return self._writer.save(task)
 
@@ -200,7 +203,7 @@ class RestoreTask:
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
         task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if task is None or not task.is_deleted:
-            raise NotFoundError("Tarefa não encontrada na lixeira.")
+            raise NotFoundError("Task not found in trash.", code="task_not_in_trash")
         task.restore()
         task.position = self._reader.next_position(owner_id=owner_id, status=task.status)
         return self._writer.save(task)
@@ -213,4 +216,4 @@ class PurgeTask:
     def execute(self, *, owner_id: UUID, task_id: UUID) -> None:
         deleted = self._writer.delete_permanently(owner_id=owner_id, task_id=task_id)
         if not deleted:
-            raise NotFoundError("Tarefa não encontrada.")
+            raise NotFoundError("Task not found.", code="task_not_found")

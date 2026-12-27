@@ -9,6 +9,9 @@ import {
   X,
 } from "lucide-react";
 import { useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import { SORT_OPTIONS, type TaskFilters, type TaskSort } from "./types";
 
@@ -29,7 +32,13 @@ export function FilterBar({
   onClear,
   onOpenShortcuts,
 }: FilterBarProps) {
+  const { t, i18n } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const locale =
+    i18n.language === "pt-BR" || i18n.language === "en-US"
+      ? i18n.language
+      : getActiveLanguage();
 
   const activeSecondaryCount =
     (filters.tag ? 1 : 0) +
@@ -41,7 +50,6 @@ export function FilterBar({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* Row 1: Search + Mobile filter toggle + Trash + Desktop inline controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1 lg:max-w-xs">
@@ -51,39 +59,46 @@ export function FilterBar({
               type="search"
               value={filters.search}
               onChange={(e) => onChange({ search: e.target.value })}
-              placeholder="Buscar tarefas..."
-              aria-label="Buscar tarefas"
+              placeholder={t("tasks.filters.searchPlaceholder")}
+              aria-label={t("tasks.filters.searchLabel")}
               className="h-10 sm:h-8 w-full rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-9 sm:pl-8 pr-3 text-base sm:text-xs text-[#fafafa] placeholder:text-[#71717a] focus:border-[#fafafa] focus:outline-none"
             />
           </div>
 
-          {/* Mobile-only filter drawer toggle (< 640px) */}
           <Button
             variant={showMobileDrawer ? "primary" : "secondary"}
             size="sm"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={showMobileDrawer}
-            aria-label="Filtros"
+            aria-label={
+              activeSecondaryCount > 0
+                ? t("tasks.filters.activeCount", {
+                    count: activeSecondaryCount,
+                    formattedCount: formatNumber(activeSecondaryCount, locale),
+                  })
+                : t("tasks.filters.toggleButton")
+            }
             className="shrink-0 sm:hidden"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Filtros</span>
+            <span>{t("tasks.filters.toggleButton")}</span>
             {activeSecondaryCount > 0 ? (
-              <span className="font-mono text-[11px]">({activeSecondaryCount})</span>
+              <span className="font-mono text-[11px]">
+                ({formatNumber(activeSecondaryCount, locale)})
+              </span>
             ) : null}
           </Button>
 
-          {/* Desktop (>= 1024px) inline secondary filters */}
           <div className="hidden lg:flex lg:items-center lg:gap-2">
             <div className="relative inline-flex items-center">
               <Tag className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#71717a]" />
               <select
-                aria-label="Filtrar por tag"
+                aria-label={t("tasks.filters.tagLabel")}
                 value={filters.tag}
                 onChange={(e) => onChange({ tag: e.target.value })}
                 className="h-8 rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 font-mono text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
               >
-                <option value="">Todas as tags</option>
+                <option value="">{t("tasks.filters.allTags")}</option>
                 {tags.map((tag) => (
                   <option key={tag} value={tag}>
                     {tag}
@@ -104,21 +119,21 @@ export function FilterBar({
                 }
               >
                 <AlertCircle className="h-3.5 w-3.5" />
-                Atrasadas
+                {t("tasks.filters.overdue")}
               </Button>
             ) : null}
 
             <div className="relative inline-flex items-center">
               <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#71717a]" />
               <select
-                aria-label="Ordenar tarefas"
+                aria-label={t("tasks.sort.ariaLabel")}
                 value={filters.sort}
                 onChange={(e) => onChange({ sort: e.target.value as TaskSort })}
                 className="h-8 rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(opt.labelKey)}
                   </option>
                 ))}
               </select>
@@ -127,7 +142,7 @@ export function FilterBar({
             {hasActiveFilters ? (
               <Button variant="ghost" size="sm" onClick={onClear}>
                 <X className="h-3.5 w-3.5" />
-                Limpar
+                {t("common.clear")}
               </Button>
             ) : null}
           </div>
@@ -137,7 +152,7 @@ export function FilterBar({
           {hasActiveFilters ? (
             <Button variant="ghost" size="sm" onClick={onClear} className="lg:hidden">
               <X className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Limpar</span>
+              <span className="hidden sm:inline">{t("common.clear")}</span>
             </Button>
           ) : null}
 
@@ -147,13 +162,16 @@ export function FilterBar({
             onClick={() =>
               onChange({ view: filters.view === "trash" ? "board" : "trash", overdue: false })
             }
+            className="lg:hidden"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span className="hidden xs:inline sm:inline">
-              {filters.view === "trash" ? "Voltar ao quadro" : "Lixeira"}
+            <span className="hidden sm:inline">
+              {filters.view === "trash" ? t("tasks.filters.backToBoard") : t("navigation.trash")}
             </span>
             <span className="sm:hidden">
-              {filters.view === "trash" ? "Quadro" : "Lixeira"}
+              {filters.view === "trash"
+                ? t("tasks.filters.backToBoardShort")
+                : t("navigation.trash")}
             </span>
           </Button>
 
@@ -161,8 +179,8 @@ export function FilterBar({
             variant="secondary"
             size="sm"
             onClick={onOpenShortcuts}
-            aria-label="Atalhos de teclado"
-            title="Atalhos de teclado (?)"
+            aria-label={t("tasks.filters.shortcutsLabel")}
+            title={t("tasks.filters.shortcutsTitle")}
             className="fine-pointer-only hidden sm:inline-flex"
           >
             <Keyboard className="h-3.5 w-3.5" />
@@ -170,7 +188,6 @@ export function FilterBar({
         </div>
       </div>
 
-      {/* Row 2 on Mobile (when toggled) and Tablet/iPad (640px - 1023px always visible) */}
       <div
         className={`${
           showMobileDrawer ? "grid" : "hidden"
@@ -179,12 +196,12 @@ export function FilterBar({
         <div className="relative flex items-center">
           <Tag className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-[#71717a]" />
           <select
-            aria-label="Filtrar por tag (móvel)"
+            aria-label={t("tasks.filters.tagLabel")}
             value={filters.tag}
             onChange={(e) => onChange({ tag: e.target.value })}
             className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 font-mono text-base sm:text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
           >
-            <option value="">Todas as tags</option>
+            <option value="">{t("tasks.filters.allTags")}</option>
             {tags.map((tag) => (
               <option key={tag} value={tag}>
                 {tag}
@@ -196,14 +213,14 @@ export function FilterBar({
         <div className="relative flex items-center">
           <ArrowUpDown className="pointer-events-none absolute left-3 sm:left-2.5 h-3.5 w-3.5 text-[#71717a]" />
           <select
-            aria-label="Ordenar tarefas (móvel)"
+            aria-label={t("tasks.sort.ariaLabel")}
             value={filters.sort}
             onChange={(e) => onChange({ sort: e.target.value as TaskSort })}
             className="h-10 sm:h-8 w-full sm:w-auto rounded-[8px] border border-[#262626] bg-[#0a0a0a] pl-8 pr-6 text-base sm:text-xs text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.labelKey)}
               </option>
             ))}
           </select>
@@ -221,7 +238,7 @@ export function FilterBar({
             }`}
           >
             <AlertCircle className="h-3.5 w-3.5" />
-            Somente atrasadas
+            {t("tasks.filters.overdueOnly")}
           </Button>
         ) : null}
       </div>

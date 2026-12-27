@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export interface ToastMessage {
   id: string;
@@ -14,6 +15,8 @@ interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const { t } = useTranslation();
+
   if (!toast) return null;
 
   const isError = toast.tone === "error";
@@ -22,7 +25,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:bottom-5 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
+      className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:bottom-12 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
         isError
           ? "border-[#7f1d1d] bg-[#0a0a0a] text-[#f87171]"
           : "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"
@@ -45,7 +48,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dispensar aviso"
+          aria-label={t("common.dismissNotice")}
           className="inline-flex h-7 w-7 items-center justify-center text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
         >
           <X className="h-3.5 w-3.5" />

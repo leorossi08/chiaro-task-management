@@ -1,16 +1,28 @@
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
   closestCorners,
+  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { AlertCircle, Plus, RefreshCw, User } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { AlertCircle, Plus, RefreshCw } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
+import { Footer } from "../../shared/layout/Footer";
+import { Header } from "../../shared/layout/Header";
+import { Sidebar } from "../../shared/layout/Sidebar";
+import { useSidebarState } from "../../shared/layout/useSidebarState";
 import { Button } from "../../shared/ui/Button";
 import { BoardSkeleton } from "../../shared/ui/Skeleton";
 import { Toast } from "../../shared/ui/Toast";
@@ -18,6 +30,7 @@ import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
+import { TaskCardOverlay } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
 import { TaskModal, type TaskFormValues } from "./TaskModal";
 import { TrashView } from "./TrashView";
@@ -26,9 +39,24 @@ import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useTasks } from "./useTasks";
 import { useUrlFilters } from "./useUrlFilters";
 
+const boardCollisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args);
+  if (pointerCollisions.length > 0) {
+    return pointerCollisions;
+  }
+  return closestCorners(args);
+};
+
 export function BoardPage() {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const locale =
+    i18n.language === "pt-BR" || i18n.language === "en-US"
+      ? i18n.language
+      : getActiveLanguage();
+
   const { filters, updateFilters, clearFilters } = useUrlFilters();
+  const sidebar = useSidebarState();
   const {
     columns,
     trash,
@@ -52,16 +80,51 @@ export function BoardPage() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [activeColumn, setActiveColumn] = useState<TaskStatus>("todo");
+  const [draggingTask, setDraggingTask] = useState<Task | null>(null);
+  const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
+  const activeTasksCount = columns.todo.total + columns.doing.total + columns.done.total;
+  const overdueTasksCount = useMemo(
+    () =>
+      [...columns.todo.items, ...columns.doing.items, ...columns.done.items].filter(
+        (task) => task.is_overdue,
+      ).length,
+    [columns.doing.items, columns.done.items, columns.todo.items],
+  );
+
+  const sectionLabel =
+    filters.view === "trash"
+      ? t("navigation.trash")
+      : filters.overdue
+        ? t("navigation.overdue")
+        : t("navigation.board");
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const resolveDropTarget = useCallback(
+    (overId: string): { status: TaskStatus; position: number } | null => {
+      if (overId.startsWith("column:")) {
+        const status = overId.replace("column:", "") as TaskStatus;
+        return { status, position: columns[status].items.length };
+      }
+      for (const col of COLUMNS) {
+        const index = columns[col.status].items.findIndex((item) => item.id === overId);
+        if (index !== -1) {
+          return { status: col.status, position: index };
+        }
+      }
+      return null;
+    },
+    [columns],
   );
 
   const openCreateModal = useCallback((status: TaskStatus = "todo") => {
@@ -91,7 +154,6 @@ export function BoardPage() {
   const handleBoardScroll = useCallback(() => {
     const container = scrollerRef.current;
     if (!container || container.clientWidth === 0) return;
-    // Only track 1-column snap index on mobile (< 640px)
     if (window.innerWidth >= 640) return;
     const index = Math.round(container.scrollLeft / container.clientWidth);
     const col = COLUMNS[index];
@@ -109,38 +171,48 @@ export function BoardPage() {
   );
 
   useKeyboardShortcuts({
-    onNewTask: () => openCreateModal("todo"),
+    onNewTask: () => openCreateModal(activeColumn),
     onFocusSearch: () => searchInputRef.current?.focus(),
+    onToggleSidebar: sidebar.toggleCollapsed,
     onToggleHelp: () => setShortcutsOpen((prev) => !prev),
-    disabled: modalOpen || profileOpen,
+    disabled: modalOpen || profileOpen || sidebar.mobileOpen,
   });
+
+  function handleDragStart(event: DragStartEvent) {
+    const activeId = String(event.active.id);
+    for (const col of COLUMNS) {
+      const found = columns[col.status].items.find((item) => item.id === activeId);
+      if (found) {
+        setDraggingTask(found);
+        setOverColumn(col.status);
+        return;
+      }
+    }
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    if (!event.over) {
+      setOverColumn(null);
+      return;
+    }
+    const resolved = resolveDropTarget(String(event.over.id));
+    setOverColumn(resolved ? resolved.status : null);
+  }
+
+  function handleDragCancel() {
+    setDraggingTask(null);
+    setOverColumn(null);
+  }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+    setDraggingTask(null);
+    setOverColumn(null);
     if (!over || active.id === over.id) return;
 
-    const activeId = String(active.id);
-    const overId = String(over.id);
-
-    let targetStatus: TaskStatus | null = null;
-    let targetPosition = 0;
-
-    if (overId.startsWith("column:")) {
-      targetStatus = overId.replace("column:", "") as TaskStatus;
-      targetPosition = columns[targetStatus].items.length;
-    } else {
-      for (const col of COLUMNS) {
-        const index = columns[col.status].items.findIndex((item) => item.id === overId);
-        if (index !== -1) {
-          targetStatus = col.status;
-          targetPosition = index;
-          break;
-        }
-      }
-    }
-
-    if (!targetStatus) return;
-    void moveTaskOptimistic(activeId, targetStatus, targetPosition);
+    const resolved = resolveDropTarget(String(over.id));
+    if (!resolved) return;
+    void moveTaskOptimistic(String(active.id), resolved.status, resolved.position);
   }
 
   async function handleSaveTask(values: TaskFormValues) {
@@ -165,147 +237,160 @@ export function BoardPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
-      <header className="sticky top-0 z-30 shrink-0 border-b border-[#262626] bg-black/95 pt-safe backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 xl:px-8">
-          <button
-            type="button"
-            onClick={() => updateFilters({ view: "board" })}
-            className="text-lg font-semibold tracking-tight text-[#fafafa] cursor-pointer"
-          >
-            Chiaro
-          </button>
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
+      <Header
+        sectionLabel={sectionLabel}
+        userName={user?.name}
+        sidebarCollapsed={sidebar.collapsed}
+        mobileMenuOpen={sidebar.mobileOpen}
+        onToggleSidebar={sidebar.toggleCollapsed}
+        onToggleMobileMenu={sidebar.toggleMobile}
+        onBrandClick={() => updateFilters({ view: "board", overdue: false, tag: "" })}
+        onOpenProfile={() => setProfileOpen(true)}
+        onNewTask={() => openCreateModal(activeColumn)}
+      />
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setProfileOpen(true)}
-              aria-label="Abrir perfil"
-            >
-              <User className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="hidden sm:inline max-w-[140px] truncate">{user?.name}</span>
-            </Button>
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          collapsed={sidebar.collapsed}
+          mobileOpen={sidebar.mobileOpen}
+          activeView={filters.view}
+          overdueActive={filters.overdue}
+          selectedTag={filters.tag}
+          tags={tags}
+          activeTasksCount={activeTasksCount}
+          overdueTasksCount={overdueTasksCount}
+          userName={user?.name}
+          onToggleCollapsed={sidebar.toggleCollapsed}
+          onExpandDesktop={sidebar.expandDesktop}
+          onCloseMobile={sidebar.closeMobile}
+          onSelectBoard={() => updateFilters({ view: "board", overdue: false, tag: "" })}
+          onSelectOverdue={() => updateFilters({ view: "board", overdue: true })}
+          onSelectTrash={() => updateFilters({ view: "trash", overdue: false })}
+          onSelectTag={(tag) => updateFilters({ view: "board", tag })}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenProfile={() => setProfileOpen(true)}
+        />
 
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => openCreateModal(activeColumn)}
-              className="h-10 sm:h-9 px-3 sm:px-4"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Nova tarefa</span>
-            </Button>
+        <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
+          <div className="shrink-0">
+            <FilterBar
+              filters={filters}
+              tags={tags}
+              searchInputRef={searchInputRef}
+              onChange={updateFilters}
+              onClear={clearFilters}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+            />
           </div>
-        </div>
-      </header>
 
-      <main className="mx-auto flex w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-6 xl:px-8 lg:min-h-0">
-        <div className="shrink-0">
-          <FilterBar
-            filters={filters}
-            tags={tags}
-            searchInputRef={searchInputRef}
-            onChange={updateFilters}
-            onClear={clearFilters}
-            onOpenShortcuts={() => setShortcutsOpen(true)}
-          />
-        </div>
-
-        {/* Mobile segmented column tabs (< 640px) */}
-        {!loading && filters.view === "board" ? (
-          <div
-            role="tablist"
-            aria-label="Colunas do quadro"
-            className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-1 sm:hidden"
-          >
-            {COLUMNS.map((col) => {
-              const selected = activeColumn === col.status;
-              return (
-                <button
-                  key={col.status}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => selectMobileColumn(col.status)}
-                  className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
-                    selected
-                      ? "bg-[#fafafa] font-medium text-black"
-                      : "text-[#a1a1aa] hover:text-[#fafafa]"
-                  }`}
-                >
-                  <span>{col.label}</span>
-                  <span className={selected ? "text-[#52525b]" : "text-[#52525b]"}>
-                    {columns[col.status].total}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {error ? (
-          <div
-            role="alert"
-            className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#7f1d1d] bg-[#0a0a0a] px-4 py-3 text-sm text-[#f87171]"
-          >
-            <span className="inline-flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" />
-              {error}
-            </span>
-            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              Tentar novamente
-            </Button>
-          </div>
-        ) : null}
-
-        {loading ? (
-          <BoardSkeleton />
-        ) : filters.view === "trash" ? (
-          <TrashView
-            items={trash.items}
-            onRestore={(id) => void restoreTask(id)}
-            onPurge={(id) => void purgeTask(id)}
-          />
-        ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCorners}
-            onDragEnd={handleDragEnd}
-          >
+          {!loading && filters.view === "board" ? (
             <div
-              ref={scrollerRef}
-              onScroll={handleBoardScroll}
-              data-testid="board-columns"
-              className="flex flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar lg:min-h-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-7"
+              role="tablist"
+              aria-label={t("tasks.columns.tablistLabel")}
+              className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-1 sm:hidden"
             >
-              {COLUMNS.map((col) => (
-                <TaskColumn
-                  key={col.status}
-                  status={col.status}
-                  label={col.label}
-                  column={columns[col.status]}
-                  onAddClick={openCreateModal}
-                  onEdit={openEditModal}
-                  onDuplicate={(id) => void duplicateTask(id)}
-                  onDelete={(task) => void deleteTaskOptimistic(task)}
-                  onQuickMove={handleQuickMove}
-                  onLoadMore={(status) => void loadMoreColumn(status)}
-                />
-              ))}
+              {COLUMNS.map((col) => {
+                const selected = activeColumn === col.status;
+                return (
+                  <button
+                    key={col.status}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => selectMobileColumn(col.status)}
+                    className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
+                      selected
+                        ? "bg-[#fafafa] font-medium text-black"
+                        : "text-[#a1a1aa] hover:text-[#fafafa]"
+                    }`}
+                  >
+                    <span>{t(col.labelKey)}</span>
+                    <span className="text-[#52525b]">
+                      {formatNumber(columns[col.status].total, locale)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </DndContext>
-        )}
-      </main>
+          ) : null}
 
-      {/* Mobile thumb-zone Floating Action Button (< 640px, hidden when toast or modal is up) */}
-      {filters.view === "board" && !modalOpen && !toast ? (
+          {error ? (
+            <div
+              role="alert"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#7f1d1d] bg-[#0a0a0a] px-4 py-3 text-sm text-[#f87171]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" />
+                {error}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t("common.retry")}
+              </Button>
+            </div>
+          ) : null}
+
+          {loading ? (
+            <BoardSkeleton />
+          ) : filters.view === "trash" ? (
+            <TrashView
+              items={trash.items}
+              onRestore={(id) => void restoreTask(id)}
+              onPurge={(id) => void purgeTask(id)}
+            />
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={boardCollisionDetection}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragCancel={handleDragCancel}
+              onDragEnd={handleDragEnd}
+            >
+              <div
+                ref={scrollerRef}
+                onScroll={handleBoardScroll}
+                data-testid="board-columns"
+                className="flex flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar lg:min-h-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-7"
+              >
+                {COLUMNS.map((col) => (
+                  <TaskColumn
+                    key={col.status}
+                    status={col.status}
+                    label={t(col.labelKey)}
+                    column={columns[col.status]}
+                    isDropTarget={Boolean(draggingTask && overColumn === col.status)}
+                    onAddClick={openCreateModal}
+                    onEdit={openEditModal}
+                    onDuplicate={(id) => void duplicateTask(id)}
+                    onDelete={(task) => void deleteTaskOptimistic(task)}
+                    onQuickMove={handleQuickMove}
+                    onLoadMore={(status) => void loadMoreColumn(status)}
+                  />
+                ))}
+              </div>
+
+              <DragOverlay dropAnimation={{ duration: 160, easing: "ease-out" }}>
+                {draggingTask ? <TaskCardOverlay task={draggingTask} /> : null}
+              </DragOverlay>
+            </DndContext>
+          )}
+        </main>
+      </div>
+
+      <Footer
+        activeTasksCount={activeTasksCount}
+        overdueTasksCount={overdueTasksCount}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
+
+      {filters.view === "board" && !modalOpen && !toast && !sidebar.mobileOpen ? (
         <button
           type="button"
           onClick={() => openCreateModal(activeColumn)}
-          aria-label="Criar tarefa rápida"
-          className="fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#fafafa] bg-[#fafafa] text-black transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
+          aria-label={t("tasks.quickCreateLabel")}
+          className="fixed right-4 bottom-[max(3.5rem,calc(env(safe-area-inset-bottom)+2.75rem))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#fafafa] bg-[#fafafa] text-black transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
         >
           <Plus className="h-5 w-5" />
         </button>

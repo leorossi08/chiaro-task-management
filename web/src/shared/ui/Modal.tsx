@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 interface ModalProps {
   open: boolean;
@@ -9,6 +10,8 @@ interface ModalProps {
 }
 
 export function Modal({ open, title, onClose, children }: ModalProps) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -40,7 +43,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={t("common.close")}
             className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[8px] text-[#a1a1aa] hover:bg-[#141414] hover:text-[#fafafa] cursor-pointer touch-manipulation"
           >
             <X className="h-4 w-4" />

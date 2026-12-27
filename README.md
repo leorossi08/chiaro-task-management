@@ -1,23 +1,24 @@
 # Chiaro
 
-Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, testes e CI.
+Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacionalização (`pt-BR`/`en-US`), testes e CI.
 
-## Funcionalidades (v1)
+## Funcionalidades
 
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
-- **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO`, com criação, edição, duplicação, arrastar e soltar (mouse e teclado) e paginação por coluna.
-- **Prazos**: data e hora opcionais com destaque automático para tarefas atrasadas.
-- **Organização**: busca textual, tags, ordenação e filtros sincronizados na URL.
+- **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
+- **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
+- **Prazos e organização**: data e hora opcionais com destaque de atrasadas, busca textual, tags, ordenação e filtros sincronizados na URL.
 - **Lixeira**: exclusão reversível (soft delete), desfazer imediato por aviso, restauração e exclusão permanente.
-- **Qualidade de uso**: atalhos de teclado (`N` nova tarefa, `/` buscar, `?` ajuda, `Esc` fechar), estados de carregamento e erro e atualização otimista com reversão automática.
-- **Observabilidade**: logs estruturados em JSON, propagação de `X-Request-ID` e endpoints `/health` e `/health/ready`.
+- **Internacionalização (`pt-BR` e `en-US`)**: seletor de idioma no cabeçalho com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
+- **Qualidade de uso**: atalhos de teclado (`N` nova tarefa, `/` buscar, `[` recolher/expandir menu lateral, `?` ajuda, `Esc` fechar), estados de carregamento e erro e atualização otimista com reversão automática.
+- **Observabilidade**: logs estruturados em JSON, propagação de `X-Request-ID`, códigos de erro estáveis na API e endpoints `/health` e `/health/ready`.
 
 ## Arquitetura
 
 ```text
 api/
   src/chiaro/
-    domain/          entidades, erros e regras de filtro sem framework
+    domain/          entidades, erros com códigos estáveis e regras de filtro sem framework
     application/     casos de uso (uma ação por classe) e ports segregados
     infrastructure/  SQLAlchemy/PostgreSQL, repositório em memória, Argon2, JWT e logs JSON
     http/            rotas FastAPI, schemas Pydantic e middleware de request ID
@@ -29,9 +30,15 @@ web/
   src/
     features/auth/   autenticação e perfil
     features/tasks/  quadro, filtros na URL, arrastar e soltar, lixeira e atalhos
+    shared/i18n/     configuração i18next tipada, locales pt-BR/en-US, Intl e LanguageToggle
+    shared/layout/   Header, Sidebar sanfona e Footer responsivos
     shared/ui/       componentes de interface minimalistas
-  e2e/               fluxo ponta a ponta com Playwright
+  e2e/               fluxos ponta a ponta e responsividade com Playwright
 ```
+
+## Como adicionar um novo idioma
+
+Para incluir um novo idioma (por exemplo, `es-ES`), crie o arquivo `web/src/shared/i18n/locales/es-ES.ts` exportando o dicionário com `as const satisfies TranslationResources` (o TypeScript falhará no `typecheck` se qualquer chave presente em `pt-BR.ts` estiver faltando). Em seguida, registre o novo código em `SUPPORTED_LANGUAGES`, `resources` e nas regras de detecção em `web/src/shared/i18n/index.ts`, adicione a opção com sua bandeira SVG em `web/src/shared/i18n/LanguageToggle.tsx` e execute `npm run typecheck && npm run test` dentro de `web/` para validar a paridade das chaves e a formatação `Intl`.
 
 ## Como rodar
 
@@ -81,6 +88,7 @@ Verificações e testes do Web:
 cd web
 npm run lint
 npm run typecheck
+npm run test
 npm run build
 npm run test:e2e
 ```

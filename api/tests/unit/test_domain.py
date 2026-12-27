@@ -32,8 +32,9 @@ def test_task_creation_normalizes_title_and_tags() -> None:
 
 
 def test_task_rejects_empty_title() -> None:
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as exc_info:
         Task.create(owner_id=uuid4(), title="   ")
+    assert exc_info.value.code == "invalid_title"
 
 
 def test_task_overdue_logic() -> None:
@@ -65,7 +66,7 @@ def test_task_duplicate_and_soft_delete_restore() -> None:
     )
     copy = original.duplicate(position=3)
     assert copy.id != original.id
-    assert copy.title == "Configurar CI (cópia)"
+    assert copy.title == "Configurar CI (2)"
     assert copy.status == TaskStatus.DOING
     assert copy.position == 3
     assert copy.tags == ("devops",)

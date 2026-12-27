@@ -43,7 +43,7 @@ class JwtTokenService:
             payload = jwt.decode(token, self._secret, algorithms=["HS256"])
             subject = payload.get("sub")
             if not isinstance(subject, str):
-                raise UnauthorizedError("Sessão inválida.")
+                raise UnauthorizedError("Invalid session.", code="session_invalid")
             return UUID(subject)
         except (jwt.PyJWTError, ValueError) as exc:
-            raise UnauthorizedError("Sessão expirada ou inválida.") from exc
+            raise UnauthorizedError("Session expired or invalid.", code="session_invalid") from exc

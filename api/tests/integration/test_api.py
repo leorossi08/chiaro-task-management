@@ -98,7 +98,7 @@ def test_tasks_full_workflow_and_owner_isolation(api_client: TestClient) -> None
     dup = api_client.post(f"/tasks/{task_id}/duplicate")
     assert dup.status_code == 201
     dup_id = dup.json()["id"]
-    assert dup.json()["title"] == "Teste de integração v1 (cópia)"
+    assert dup.json()["title"] == "Teste de integração v1 (2)"
 
     # Filter by search, tag, overdue
     listed = api_client.get(
@@ -126,11 +126,15 @@ def test_tasks_full_workflow_and_owner_isolation(api_client: TestClient) -> None
 
     purged = api_client.delete(f"/tasks/{dup_id}/purge")
     assert purged.status_code == 204
-    assert api_client.get(f"/tasks/{dup_id}").status_code == 404
+    missing = api_client.get(f"/tasks/{dup_id}")
+    assert missing.status_code == 404
+    assert missing.json()["error"] == "task_not_found"
 
-    # Switch to User B -> foreign task must return 404
+    # Switch to User B -> foreign task must return 404 with task_not_found
     api_client.post("/auth/logout")
     _register(api_client, "Usuário B", "b@chiaro.app")
-    assert api_client.get(f"/tasks/{task_id}").status_code == 404
+    foreign = api_client.get(f"/tasks/{task_id}")
+    assert foreign.status_code == 404
+    assert foreign.json()["error"] == "task_not_found"
     assert api_client.patch(f"/tasks/{task_id}", json={"title": "Não pode"}).status_code == 404
     assert api_client.delete(f"/tasks/{task_id}").status_code == 404

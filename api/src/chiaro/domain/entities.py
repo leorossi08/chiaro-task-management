@@ -15,21 +15,24 @@ def utc_now() -> datetime:
 def normalize_email(raw: str) -> str:
     email = raw.strip().lower()
     if not email or "@" not in email or "." not in email.split("@")[-1]:
-        raise ValidationError("Informe um e-mail válido.")
+        raise ValidationError("Invalid email address.", code="invalid_email")
     return email
 
 
 def normalize_name(raw: str) -> str:
     name = " ".join(raw.strip().split())
     if len(name) < 2 or len(name) > 80:
-        raise ValidationError("O nome deve ter entre 2 e 80 caracteres.")
+        raise ValidationError("Name must be between 2 and 80 characters.", code="invalid_name")
     return name
 
 
 def normalize_title(raw: str) -> str:
     title = raw.strip()
     if not title or len(title) > 160:
-        raise ValidationError("O título da tarefa deve ter entre 1 e 160 caracteres.")
+        raise ValidationError(
+            "Task title must be between 1 and 160 characters.",
+            code="invalid_title",
+        )
     return title
 
 
@@ -38,7 +41,10 @@ def normalize_description(raw: str | None) -> str:
         return ""
     desc = raw.strip()
     if len(desc) > 2000:
-        raise ValidationError("A descrição pode ter no máximo 2000 caracteres.")
+        raise ValidationError(
+            "Description must be at most 2000 characters.",
+            code="invalid_description",
+        )
     return desc
 
 
@@ -50,12 +56,12 @@ def normalize_tags(raw_tags: list[str] | tuple[str, ...]) -> tuple[str, ...]:
         if not tag:
             continue
         if len(tag) > 32:
-            raise ValidationError("Cada tag pode ter no máximo 32 caracteres.")
+            raise ValidationError("Each tag must be at most 32 characters.", code="invalid_tag")
         if tag not in seen:
             seen.add(tag)
             cleaned.append(tag)
     if len(cleaned) > 10:
-        raise ValidationError("Uma tarefa pode ter no máximo 10 tags.")
+        raise ValidationError("A task can have at most 10 tags.", code="too_many_tags")
     return tuple(cleaned)
 
 
@@ -177,15 +183,20 @@ class Task:
 
     def move(self, *, status: TaskStatus, position: int) -> None:
         if position < 0:
-            raise ValidationError("A posição da tarefa não pode ser negativa.")
+            raise ValidationError(
+                "Task position cannot be negative.",
+                code="invalid_position",
+            )
         self.status = status
         self.position = position
         self.updated_at = utc_now()
 
     def duplicate(self, *, position: int) -> Task:
+        suffix = " (2)"
+        base = self.title[: 160 - len(suffix)].rstrip()
         return Task.create(
             owner_id=self.owner_id,
-            title=f"{self.title} (cópia)"[:160],
+            title=f"{base}{suffix}",
             description=self.description,
             status=self.status,
             position=position,

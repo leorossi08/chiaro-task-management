@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { ApiError } from "../../shared/lib/api";
+import { useTranslation } from "react-i18next";
+import { translateApiError } from "../../shared/i18n/errors";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
@@ -14,6 +15,7 @@ interface ProfileModalProps {
 
 export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
   const { user, updateName, logout } = useAuth();
+  const { t } = useTranslation();
   const [name, setName] = useState(user?.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -33,21 +35,21 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
     setSaving(true);
     try {
       await updateName(name);
-      onUpdated("Perfil atualizado.");
+      onUpdated(t("auth.profile.updatedToast"));
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Erro ao atualizar perfil.");
+      setError(translateApiError(err, t));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal open={open} title="Perfil" onClose={onClose}>
+    <Modal open={open} title={t("auth.profile.title")} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           id="profile-name"
-          label="Nome"
+          label={t("auth.fields.name")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -55,7 +57,7 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
           maxLength={80}
         />
 
-        <Input id="profile-email" label="E-mail" value={user.email} disabled />
+        <Input id="profile-email" label={t("auth.fields.email")} value={user.email} disabled />
 
         {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
 
@@ -69,14 +71,14 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
             }}
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sair
+            {t("auth.profile.logout")}
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" onClick={onClose}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={saving}>
-              {saving ? "Salvando..." : "Salvar"}
+              {saving ? t("common.saving") : t("common.save")}
             </Button>
           </div>
         </div>

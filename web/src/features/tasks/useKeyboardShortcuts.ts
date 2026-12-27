@@ -3,6 +3,7 @@ import { useEffect } from "react";
 interface ShortcutHandlers {
   onNewTask: () => void;
   onFocusSearch: () => void;
+  onToggleSidebar: () => void;
   onToggleHelp: () => void;
   disabled?: boolean;
 }
@@ -16,6 +17,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function useKeyboardShortcuts({
   onNewTask,
   onFocusSearch,
+  onToggleSidebar,
   onToggleHelp,
   disabled = false,
 }: ShortcutHandlers) {
@@ -31,6 +33,9 @@ export function useKeyboardShortcuts({
       } else if (event.key === "/") {
         event.preventDefault();
         onFocusSearch();
+      } else if (event.key === "[") {
+        event.preventDefault();
+        onToggleSidebar();
       } else if (event.key === "?") {
         event.preventDefault();
         onToggleHelp();
@@ -39,5 +44,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onNewTask, onFocusSearch, onToggleHelp, disabled]);
+  }, [onNewTask, onFocusSearch, onToggleSidebar, onToggleHelp, disabled]);
 }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
@@ -68,6 +69,19 @@ def create_app(
             content={
                 "error": exc.code,
                 "detail": exc.message,
+                "request_id": request_id_ctx.get(),
+            },
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation_error(_request: Request, exc: Exception) -> JSONResponse:
+        if not isinstance(exc, RequestValidationError):
+            raise exc
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": "validation_error",
+                "detail": exc.errors(),
                 "request_id": request_id_ctx.get(),
             },
         )

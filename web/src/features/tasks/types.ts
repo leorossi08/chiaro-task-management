@@ -34,16 +34,28 @@ export interface TaskFilters {
   view: ViewMode;
 }
 
-export const COLUMNS: ReadonlyArray<{ status: TaskStatus; label: string }> = [
-  { status: "todo", label: "A FAZER" },
-  { status: "doing", label: "FAZENDO" },
-  { status: "done", label: "FEITO" },
+export const COLUMNS: ReadonlyArray<{
+  status: TaskStatus;
+  labelKey: "tasks.columns.todo" | "tasks.columns.doing" | "tasks.columns.done";
+  titleKey: "tasks.columns.todoTitle" | "tasks.columns.doingTitle" | "tasks.columns.doneTitle";
+}> = [
+  { status: "todo", labelKey: "tasks.columns.todo", titleKey: "tasks.columns.todoTitle" },
+  { status: "doing", labelKey: "tasks.columns.doing", titleKey: "tasks.columns.doingTitle" },
+  { status: "done", labelKey: "tasks.columns.done", titleKey: "tasks.columns.doneTitle" },
 ];
 
-export const SORT_OPTIONS: ReadonlyArray<{ value: TaskSort; label: string }> = [
-  { value: "position", label: "Ordem manual" },
-  { value: "due_asc", label: "Prazo (mais próximo)" },
-  { value: "due_desc", label: "Prazo (mais distante)" },
-  { value: "created_desc", label: "Mais recentes" },
-  { value: "title_asc", label: "Título (A–Z)" },
+export const SORT_OPTIONS: ReadonlyArray<{
+  value: TaskSort;
+  labelKey:
+    | "tasks.sort.position"
+    | "tasks.sort.due_asc"
+    | "tasks.sort.due_desc"
+    | "tasks.sort.created_desc"
+    | "tasks.sort.title_asc";
+}> = [
+  { value: "position", labelKey: "tasks.sort.position" },
+  { value: "due_asc", labelKey: "tasks.sort.due_asc" },
+  { value: "due_desc", labelKey: "tasks.sort.due_desc" },
+  { value: "created_desc", labelKey: "tasks.sort.created_desc" },
+  { value: "title_asc", labelKey: "tasks.sort.title_asc" },
 ];
