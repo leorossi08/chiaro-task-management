@@ -29,8 +29,10 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
+          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@v5
@@ -61,8 +63,10 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
+          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
 
       - uses: actions/setup-node@v4
@@ -102,8 +106,10 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
+          # Baixa a branch pelo nome; como parâmetro, o nome nunca vira comando.
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@v5
