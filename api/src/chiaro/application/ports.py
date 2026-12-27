@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -17,6 +18,14 @@ class TaskReader(Protocol):
     def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int: ...
 
     def list_tags(self, *, owner_id: UUID) -> list[str]: ...
+
+    def list_all(self, *, owner_id: UUID) -> list[Task]:
+        """Every task of the owner, trash included."""
+        ...
+
+    def lock_and_count(self, *, owner_id: UUID) -> int:
+        """Count the owner's tasks, blocking concurrent counts until the next write."""
+        ...
 
 
 class TaskWriter(Protocol):
@@ -46,6 +55,18 @@ class UserRepository(Protocol):
     def add(self, user: User) -> User: ...
 
     def save(self, user: User) -> User: ...
+
+    def lock_and_count(self) -> int:
+        """Count accounts, blocking concurrent counts until the next write."""
+        ...
+
+    def mark_seen(self, user_id: UUID, now: datetime) -> None: ...
+
+    def delete(self, user_id: UUID) -> None:
+        """Remove the account and everything it owns."""
+        ...
+
+    def delete_inactive(self, *, before: datetime) -> int: ...
 
 
 class PasswordHasher(Protocol):

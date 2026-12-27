@@ -23,6 +23,10 @@ class UpdateProfileRequest(BaseModel):
     name: str = Field(min_length=2, max_length=80)
 
 
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
 class UserResponse(BaseModel):
     id: UUID
     name: str
@@ -103,3 +107,8 @@ class TaskListResponse(BaseModel):
 
 class TagListResponse(BaseModel):
     tags: list[str]
+
+
+class ExportResponse(BaseModel):
+    profile: UserResponse
+    tasks: list[TaskResponse]

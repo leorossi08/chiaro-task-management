@@ -5,6 +5,7 @@ import { translateApiError } from "../../shared/i18n/errors";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
+import { AccountData } from "./AccountData";
 import { useAuth } from "./AuthContext";
 
 interface ProfileModalProps {
@@ -83,6 +84,7 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
           </div>
         </div>
       </form>
+      <AccountData />
     </Modal>
   );
 }

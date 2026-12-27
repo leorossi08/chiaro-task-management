@@ -148,3 +148,36 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   await page.getByRole("button", { name: "Criar tarefa rápida" }).click();
   await expect(page.getByRole("dialog", { name: "Nova tarefa" })).toBeVisible();
 });
+
+test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const uniqueEmail = `lgpd.${Date.now()}@chiaro.app`;
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByText("não coloque dados sensíveis")).toBeVisible();
+  await page.getByRole("button", { name: "Aviso de privacidade" }).click();
+  await expect(page.getByRole("dialog", { name: "Aviso de privacidade" })).toBeVisible();
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
+
+  await page.getByLabel("Nome").fill("Pessoa Teste");
+  await page.getByLabel("E-mail").fill(uniqueEmail);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+
+  await page.getByRole("button", { name: "Abrir perfil" }).first().click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar meus dados" }).click();
+  expect((await download).suggestedFilename()).toBe("chiaro-data.json");
+
+  await page.getByRole("button", { name: "Excluir conta" }).click();
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Excluir definitivamente" }).click();
+  await expect(page.getByRole("button", { name: "Entrar no quadro" })).toBeVisible();
+
+  await page.getByLabel("E-mail").fill(uniqueEmail);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Entrar no quadro" }).click();
+  await expect(page.getByRole("alert")).toHaveText("E-mail ou senha inválidos.");
+});

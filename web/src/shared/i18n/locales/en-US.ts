@@ -78,6 +78,43 @@ export const enUS = {
       updatedToast: "Profile updated.",
     },
   },
+  privacy: {
+    title: "Privacy notice",
+    signupNotice:
+      "Demo project: do not enter sensitive data. Accounts unused for 90 days are deleted. By creating an account you state that you read the privacy notice.",
+    yourData: "Your data",
+    export: "Download my data",
+    deleteAccount: "Delete account",
+    deleteWarning: "This deletes your account and all tasks. It cannot be undone.",
+    deleteConfirm: "Delete permanently",
+    updatedAt: "Updated in December 2026.",
+    sections: {
+      who: {
+        title: "Who is responsible",
+        body: "Léo Rossi, owner of this portfolio project. Contact: {{email}}.",
+      },
+      data: {
+        title: "What we store",
+        body: "Name, e-mail, password hash (never the password), your tasks and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language and menu state in the browser. No ads or trackers.",
+      },
+      why: {
+        title: "Why",
+        body: "To run the task board (performance of the service you asked for, LGPD art. 7, V) and to protect accounts (legitimate interest, art. 7, IX). We do not sell or share data for advertising.",
+      },
+      where: {
+        title: "Where it is kept",
+        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are foreign companies, so international data transfer may happen.",
+      },
+      retention: {
+        title: "For how long",
+        body: "Until you delete the account or stay away for 90 days. Sign-in attempt records are removed within about a day. Provider backups and logs may last a little longer.",
+      },
+      rights: {
+        title: "Your rights",
+        body: "You can access, download, correct and delete your data from the profile menu. For the other rights under LGPD art. 18, write to {{email}}. You may also contact the ANPD, Brazil's data protection authority.",
+      },
+    },
+  },
   tasks: {
     loadingBoard: "Loading tasks",
     newTask: "New task",
@@ -186,6 +223,9 @@ export const enUS = {
     email_already_registered: "An account with this email already exists.",
     invalid_credentials: "Invalid email or password.",
     too_many_attempts: "Too many attempts. Wait a few minutes and try again.",
+    signups_closed: "This demo has reached its account limit. Try again another day.",
+    task_limit_reached: "You reached the limit of 100 tasks (the trash counts too).",
+    wrong_password: "Wrong password.",
     user_not_found: "User not found.",
     auth_required: "Authentication required.",
     session_invalid: "Your session has expired or is invalid.",

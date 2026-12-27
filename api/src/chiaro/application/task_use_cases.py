@@ -5,7 +5,7 @@ from uuid import UUID
 
 from chiaro.application.ports import TaskReader, TaskWriter
 from chiaro.domain.entities import Task, TaskSort, TaskStatus
-from chiaro.domain.errors import NotFoundError, ValidationError
+from chiaro.domain.errors import ConflictError, NotFoundError, ValidationError
 from chiaro.domain.filters import (
     DeletedStateRule,
     OverdueRule,
@@ -17,11 +17,21 @@ from chiaro.domain.filters import (
     TaskQuery,
 )
 
+DEFAULT_MAX_TASKS = 100
+
+
+def _ensure_room(reader: TaskReader, owner_id: UUID, max_tasks: int) -> None:
+    if reader.lock_and_count(owner_id=owner_id) >= max_tasks:
+        raise ConflictError("Task limit reached.", code="task_limit_reached")
+
 
 class CreateTask:
-    def __init__(self, reader: TaskReader, writer: TaskWriter) -> None:
+    def __init__(
+        self, reader: TaskReader, writer: TaskWriter, max_tasks: int = DEFAULT_MAX_TASKS
+    ) -> None:
         self._reader = reader
         self._writer = writer
+        self._max_tasks = max_tasks
 
     def execute(
         self,
@@ -33,6 +43,7 @@ class CreateTask:
         due_at: datetime | None = None,
         tags: list[str] | tuple[str, ...] = (),
     ) -> Task:
+        _ensure_room(self._reader, owner_id, self._max_tasks)
         position = self._reader.next_position(owner_id=owner_id, status=status)
         task = Task.create(
             owner_id=owner_id,
@@ -169,14 +180,18 @@ class MoveTask:
 
 
 class DuplicateTask:
-    def __init__(self, reader: TaskReader, writer: TaskWriter) -> None:
+    def __init__(
+        self, reader: TaskReader, writer: TaskWriter, max_tasks: int = DEFAULT_MAX_TASKS
+    ) -> None:
         self._reader = reader
         self._writer = writer
+        self._max_tasks = max_tasks
 
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
         original = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
         if original is None or original.is_deleted:
             raise NotFoundError("Task not found.", code="task_not_found")
+        _ensure_room(self._reader, owner_id, self._max_tasks)
         position = self._reader.next_position(owner_id=owner_id, status=original.status)
         copy = original.duplicate(position=position)
         return self._writer.add(copy)
