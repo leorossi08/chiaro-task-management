@@ -31,15 +31,15 @@ export function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 py-12">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black px-4 py-8 pt-safe pb-safe">
       <div className="w-full max-w-sm">
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl font-semibold tracking-tight text-[#fafafa]">Chiaro</h1>
           <p className="mt-1.5 text-sm text-[#a1a1aa]">Tarefas claras, um passo de cada vez.</p>
         </div>
 
-        <div className="rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-6">
-          <div className="mb-6 flex gap-2 border-b border-[#262626] pb-4">
+        <div className="rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-5 sm:p-6">
+          <div className="mb-5 sm:mb-6 flex gap-2 border-b border-[#262626] pb-4">
             <Button
               variant={mode === "login" ? "primary" : "secondary"}
               size="sm"

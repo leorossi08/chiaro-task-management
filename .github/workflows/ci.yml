@@ -127,23 +127,20 @@ jobs:
           npm install
           npx playwright install --with-deps chromium
 
-      - name: Run migrations and start API
-        working-directory: api
+      - name: Run migrations, start API, and execute Playwright E2E
         env:
           DATABASE_URL: postgresql+psycopg://chiaro:chiaro_test_password@localhost:5432/chiaro_test
           JWT_SECRET: ci-test-secret-with-at-least-thirty-two-bytes
           COOKIE_SECURE: "false"
-          CORS_ORIGINS: http://localhost:5173
+          CORS_ORIGINS: http://127.0.0.1:5173,http://localhost:5173
+          VITE_API_URL: http://127.0.0.1:8000
         run: |
-          uv run alembic upgrade head
-          uv run uvicorn chiaro.main:app --host 127.0.0.1 --port 8000 &
+          (cd api && uv run alembic upgrade head)
+          (cd api && uv run uvicorn chiaro.main:app --host 127.0.0.1 --port 8000) &
+          API_PID=$!
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:8000/health && break
             sleep 1
           done
-
-      - name: Run Playwright E2E tests
-        working-directory: web
-        env:
-          VITE_API_URL: http://127.0.0.1:8000
-        run: npm run test:e2e
+          (cd web && npm run test:e2e)
+          kill $API_PID || true

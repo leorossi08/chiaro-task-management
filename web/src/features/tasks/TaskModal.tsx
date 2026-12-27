@@ -141,7 +141,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
               id="task-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              className="h-9 rounded-[8px] border border-[#262626] bg-[#0a0a0a] px-3 text-sm text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
+              className="h-11 sm:h-9 rounded-[8px] border border-[#262626] bg-[#0a0a0a] px-3 text-base sm:text-sm text-[#fafafa] focus:border-[#fafafa] focus:outline-none"
             >
               {COLUMNS.map((col) => (
                 <option key={col.status} value={col.status}>
@@ -167,7 +167,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
           >
             Tags
           </label>
-          <div className="flex flex-wrap items-center gap-1.5 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-2 focus-within:border-[#fafafa]">
+          <div className="flex min-h-11 sm:min-h-9 flex-wrap items-center gap-1.5 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-2 focus-within:border-[#fafafa]">
             {tags.map((tag) => (
               <span
                 key={tag}
@@ -178,7 +178,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
                   type="button"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                   aria-label={`Remover tag ${tag}`}
-                  className="text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
+                  className="inline-flex h-5 w-5 items-center justify-center text-[#a1a1aa] hover:text-[#fafafa] cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -191,18 +191,24 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
               onKeyDown={handleTagKeyDown}
               onBlur={addTagFromInput}
               placeholder={tags.length === 0 ? "docs, api, web (Enter)" : "Adicionar tag"}
-              className="min-w-[120px] flex-1 bg-transparent px-1 text-sm text-[#fafafa] placeholder:text-[#71717a] focus:outline-none"
+              className="min-w-[120px] flex-1 bg-transparent px-1 text-base sm:text-sm text-[#fafafa] placeholder:text-[#71717a] focus:outline-none"
             />
           </div>
         </div>
 
         {error ? <p className="text-xs text-[#f87171]">{error}</p> : null}
 
-        <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#262626] pt-4">
-          <Button variant="secondary" size="sm" onClick={onClose}>
+        <div className="mt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-[#262626] pt-4">
+          <Button variant="secondary" size="sm" onClick={onClose} className="w-full sm:w-auto">
             Cancelar
           </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={saving}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={saving}
+            className="w-full sm:w-auto"
+          >
             {saving ? "Salvando..." : task ? "Salvar alterações" : "Criar tarefa"}
           </Button>
         </div>

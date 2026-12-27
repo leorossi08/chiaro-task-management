@@ -11,7 +11,10 @@ interface TrashViewProps {
 
 export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
   return (
-    <section aria-label="Lixeira" className="flex flex-col gap-4">
+    <section
+      aria-label="Lixeira"
+      className="flex flex-1 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto thin-scrollbar"
+    >
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-mono text-xs uppercase tracking-widest text-[#a1a1aa]">LIXEIRA</h2>
@@ -27,14 +30,14 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
           A lixeira está vazia.
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 pb-6">
           {items.map((task) => {
             const due = formatDueDate(task.due_at);
             return (
               <div
                 key={task.id}
                 data-testid="trash-item"
-                className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-4"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-4"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[#fafafa]">{task.title}</p>
@@ -45,11 +48,21 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => onRestore(task.id)}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onRestore(task.id)}
+                    className="flex-1 sm:flex-none"
+                  >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Restaurar
                   </Button>
-                  <Button variant="danger" size="sm" onClick={() => onPurge(task.id)}>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => onPurge(task.id)}
+                    className="flex-1 sm:flex-none"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                     Excluir de vez
                   </Button>

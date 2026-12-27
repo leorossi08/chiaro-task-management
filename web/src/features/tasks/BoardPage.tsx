@@ -1,7 +1,8 @@
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCorners,
   useSensor,
   useSensors,
@@ -49,6 +50,8 @@ export function BoardPage() {
   } = useTasks(filters);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [activeColumn, setActiveColumn] = useState<TaskStatus>("todo");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -56,7 +59,8 @@ export function BoardPage() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -71,6 +75,38 @@ export function BoardPage() {
     setModalInitialStatus(task.status);
     setModalOpen(true);
   }, []);
+
+  const selectMobileColumn = useCallback((status: TaskStatus) => {
+    setActiveColumn(status);
+    const container = scrollerRef.current;
+    if (!container) return;
+    const index = COLUMNS.findIndex((col) => col.status === status);
+    if (index < 0) return;
+    container.scrollTo({
+      left: index * container.clientWidth,
+      behavior: "smooth",
+    });
+  }, []);
+
+  const handleBoardScroll = useCallback(() => {
+    const container = scrollerRef.current;
+    if (!container || container.clientWidth === 0) return;
+    // Only track 1-column snap index on mobile (< 640px)
+    if (window.innerWidth >= 640) return;
+    const index = Math.round(container.scrollLeft / container.clientWidth);
+    const col = COLUMNS[index];
+    if (col && col.status !== activeColumn) {
+      setActiveColumn(col.status);
+    }
+  }, [activeColumn]);
+
+  const handleQuickMove = useCallback(
+    (taskId: string, nextStatus: TaskStatus) => {
+      const targetPosition = columns[nextStatus].items.length;
+      void moveTaskOptimistic(taskId, nextStatus, targetPosition);
+    },
+    [columns, moveTaskOptimistic],
+  );
 
   useKeyboardShortcuts({
     onNewTask: () => openCreateModal("todo"),
@@ -129,9 +165,9 @@ export function BoardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-[#fafafa]">
-      <header className="border-b border-[#262626]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+    <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa] lg:h-[100dvh] lg:overflow-hidden">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-[#262626] bg-black/95 pt-safe backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 xl:px-8">
           <button
             type="button"
             onClick={() => updateFilters({ view: "board" })}
@@ -140,39 +176,78 @@ export function BoardPage() {
             Chiaro
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setProfileOpen(true)}
               aria-label="Abrir perfil"
             >
-              <User className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{user?.name}</span>
+              <User className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline max-w-[140px] truncate">{user?.name}</span>
             </Button>
 
-            <Button variant="primary" size="md" onClick={() => openCreateModal("todo")}>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => openCreateModal(activeColumn)}
+              className="h-10 sm:h-9 px-3 sm:px-4"
+            >
               <Plus className="h-4 w-4" />
-              Nova tarefa
+              <span>Nova tarefa</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-6">
-        <FilterBar
-          filters={filters}
-          tags={tags}
-          searchInputRef={searchInputRef}
-          onChange={updateFilters}
-          onClear={clearFilters}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-        />
+      <main className="mx-auto flex w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-6 xl:px-8 lg:min-h-0">
+        <div className="shrink-0">
+          <FilterBar
+            filters={filters}
+            tags={tags}
+            searchInputRef={searchInputRef}
+            onChange={updateFilters}
+            onClear={clearFilters}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+          />
+        </div>
+
+        {/* Mobile segmented column tabs (< 640px) */}
+        {!loading && filters.view === "board" ? (
+          <div
+            role="tablist"
+            aria-label="Colunas do quadro"
+            className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-1 sm:hidden"
+          >
+            {COLUMNS.map((col) => {
+              const selected = activeColumn === col.status;
+              return (
+                <button
+                  key={col.status}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectMobileColumn(col.status)}
+                  className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
+                    selected
+                      ? "bg-[#fafafa] font-medium text-black"
+                      : "text-[#a1a1aa] hover:text-[#fafafa]"
+                  }`}
+                >
+                  <span>{col.label}</span>
+                  <span className={selected ? "text-[#52525b]" : "text-[#52525b]"}>
+                    {columns[col.status].total}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         {error ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#7f1d1d] bg-[#0a0a0a] px-4 py-3 text-sm text-[#f87171]"
+            className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#7f1d1d] bg-[#0a0a0a] px-4 py-3 text-sm text-[#f87171]"
           >
             <span className="inline-flex items-center gap-2">
               <AlertCircle className="h-4 w-4" />
@@ -199,7 +274,12 @@ export function BoardPage() {
             collisionDetection={closestCorners}
             onDragEnd={handleDragEnd}
           >
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div
+              ref={scrollerRef}
+              onScroll={handleBoardScroll}
+              data-testid="board-columns"
+              className="flex flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar lg:min-h-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-7"
+            >
               {COLUMNS.map((col) => (
                 <TaskColumn
                   key={col.status}
@@ -210,6 +290,7 @@ export function BoardPage() {
                   onEdit={openEditModal}
                   onDuplicate={(id) => void duplicateTask(id)}
                   onDelete={(task) => void deleteTaskOptimistic(task)}
+                  onQuickMove={handleQuickMove}
                   onLoadMore={(status) => void loadMoreColumn(status)}
                 />
               ))}
@@ -217,6 +298,18 @@ export function BoardPage() {
           </DndContext>
         )}
       </main>
+
+      {/* Mobile thumb-zone Floating Action Button (< 640px, hidden when toast or modal is up) */}
+      {filters.view === "board" && !modalOpen && !toast ? (
+        <button
+          type="button"
+          onClick={() => openCreateModal(activeColumn)}
+          aria-label="Criar tarefa rápida"
+          className="fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#fafafa] bg-[#fafafa] text-black transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
+        >
+          <Plus className="h-5 w-5" />
+        </button>
+      ) : null}
 
       <TaskModal
         open={modalOpen}
