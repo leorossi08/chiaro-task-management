@@ -28,19 +28,36 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await page.getByRole("button", { name: "Expandir menu lateral" }).first().click();
   await expect(desktopSidebar).toHaveAttribute("data-collapsed", "false");
 
-  // Create task
+  // Create task in FAZENDO and drag it to FEITO like Trello
   await page.getByRole("button", { name: "Nova tarefa" }).click();
   await page.getByLabel("Título").fill("Escrever o README");
+  await page.getByLabel("Coluna").selectOption("doing");
   await page.getByLabel("Tags").fill("docs");
   await page.getByLabel("Tags").press("Enter");
   await page.getByRole("button", { name: "Criar tarefa" }).click();
 
-  await expect(page.getByText("Escrever o README", { exact: true })).toBeVisible();
+  const doingColumn = page.getByTestId("column-doing");
+  const doneColumn = page.getByTestId("column-done");
+  const card = doingColumn.getByTestId("task-card").filter({ hasText: "Escrever o README" });
+  await expect(card).toBeVisible();
+
+  const cardBox = await card.boundingBox();
+  const doneBox = await doneColumn.boundingBox();
+  expect(cardBox).not.toBeNull();
+  expect(doneBox).not.toBeNull();
+  if (cardBox && doneBox) {
+    await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(doneBox.x + doneBox.width / 2, doneBox.y + 90, { steps: 12 });
+    await page.mouse.up();
+  }
+
+  await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
 
   // Search filter synced to URL
   await page.getByLabel("Buscar tarefas").fill("README");
   await expect(page).toHaveURL(/q=README/);
-  await expect(page.getByText("Escrever o README", { exact: true })).toBeVisible();
+  await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar" }).first().click();
 
   // Duplicate task with neutral (2) suffix
@@ -65,12 +82,15 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.getByRole("button", { name: "New task" })).toBeVisible();
-  // User-created task content remains untouched
-  await expect(page.getByText("Escrever o README", { exact: true })).toBeVisible();
+  // User-created task content remains untouched and stayed in DONE after reload
+  await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.getByRole("button", { name: "New task" })).toBeVisible();
+  await expect(
+    page.getByTestId("column-done").getByText("Escrever o README", { exact: true }),
+  ).toBeVisible();
 });
 
 test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem overflow", async ({

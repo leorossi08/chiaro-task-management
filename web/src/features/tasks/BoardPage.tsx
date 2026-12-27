@@ -1,12 +1,17 @@
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
   closestCorners,
+  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
@@ -25,6 +30,7 @@ import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
+import { TaskCardOverlay } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
 import { TaskModal, type TaskFormValues } from "./TaskModal";
 import { TrashView } from "./TrashView";
@@ -32,6 +38,14 @@ import { COLUMNS, type Task, type TaskStatus } from "./types";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useTasks } from "./useTasks";
 import { useUrlFilters } from "./useUrlFilters";
+
+const boardCollisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args);
+  if (pointerCollisions.length > 0) {
+    return pointerCollisions;
+  }
+  return closestCorners(args);
+};
 
 export function BoardPage() {
   const { user } = useAuth();
@@ -66,6 +80,8 @@ export function BoardPage() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [activeColumn, setActiveColumn] = useState<TaskStatus>("todo");
+  const [draggingTask, setDraggingTask] = useState<Task | null>(null);
+  const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -90,8 +106,25 @@ export function BoardPage() {
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const resolveDropTarget = useCallback(
+    (overId: string): { status: TaskStatus; position: number } | null => {
+      if (overId.startsWith("column:")) {
+        const status = overId.replace("column:", "") as TaskStatus;
+        return { status, position: columns[status].items.length };
+      }
+      for (const col of COLUMNS) {
+        const index = columns[col.status].items.findIndex((item) => item.id === overId);
+        if (index !== -1) {
+          return { status: col.status, position: index };
+        }
+      }
+      return null;
+    },
+    [columns],
   );
 
   const openCreateModal = useCallback((status: TaskStatus = "todo") => {
@@ -145,32 +178,41 @@ export function BoardPage() {
     disabled: modalOpen || profileOpen || sidebar.mobileOpen,
   });
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const activeId = String(active.id);
-    const overId = String(over.id);
-
-    let targetStatus: TaskStatus | null = null;
-    let targetPosition = 0;
-
-    if (overId.startsWith("column:")) {
-      targetStatus = overId.replace("column:", "") as TaskStatus;
-      targetPosition = columns[targetStatus].items.length;
-    } else {
-      for (const col of COLUMNS) {
-        const index = columns[col.status].items.findIndex((item) => item.id === overId);
-        if (index !== -1) {
-          targetStatus = col.status;
-          targetPosition = index;
-          break;
-        }
+  function handleDragStart(event: DragStartEvent) {
+    const activeId = String(event.active.id);
+    for (const col of COLUMNS) {
+      const found = columns[col.status].items.find((item) => item.id === activeId);
+      if (found) {
+        setDraggingTask(found);
+        setOverColumn(col.status);
+        return;
       }
     }
+  }
 
-    if (!targetStatus) return;
-    void moveTaskOptimistic(activeId, targetStatus, targetPosition);
+  function handleDragOver(event: DragOverEvent) {
+    if (!event.over) {
+      setOverColumn(null);
+      return;
+    }
+    const resolved = resolveDropTarget(String(event.over.id));
+    setOverColumn(resolved ? resolved.status : null);
+  }
+
+  function handleDragCancel() {
+    setDraggingTask(null);
+    setOverColumn(null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    setDraggingTask(null);
+    setOverColumn(null);
+    if (!over || active.id === over.id) return;
+
+    const resolved = resolveDropTarget(String(over.id));
+    if (!resolved) return;
+    void moveTaskOptimistic(String(active.id), resolved.status, resolved.position);
   }
 
   async function handleSaveTask(values: TaskFormValues) {
@@ -300,7 +342,10 @@ export function BoardPage() {
           ) : (
             <DndContext
               sensors={sensors}
-              collisionDetection={closestCorners}
+              collisionDetection={boardCollisionDetection}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragCancel={handleDragCancel}
               onDragEnd={handleDragEnd}
             >
               <div
@@ -315,6 +360,7 @@ export function BoardPage() {
                     status={col.status}
                     label={t(col.labelKey)}
                     column={columns[col.status]}
+                    isDropTarget={Boolean(draggingTask && overColumn === col.status)}
                     onAddClick={openCreateModal}
                     onEdit={openEditModal}
                     onDuplicate={(id) => void duplicateTask(id)}
@@ -324,6 +370,10 @@ export function BoardPage() {
                   />
                 ))}
               </div>
+
+              <DragOverlay dropAnimation={{ duration: 160, easing: "ease-out" }}>
+                {draggingTask ? <TaskCardOverlay task={draggingTask} /> : null}
+              </DragOverlay>
             </DndContext>
           )}
         </main>

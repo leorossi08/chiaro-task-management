@@ -13,6 +13,7 @@ interface TaskColumnProps {
   status: TaskStatus;
   label: string;
   column: ColumnState;
+  isDropTarget?: boolean;
   onAddClick: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
@@ -25,6 +26,7 @@ export function TaskColumn({
   status,
   label,
   column,
+  isDropTarget = false,
   onAddClick,
   onEdit,
   onDuplicate,
@@ -44,6 +46,7 @@ export function TaskColumn({
   });
 
   const formattedTotal = formatNumber(column.total, locale);
+  const highlighted = isOver || isDropTarget;
 
   return (
     <section
@@ -51,8 +54,8 @@ export function TaskColumn({
       data-testid={`column-${status}`}
       data-status={status}
       aria-label={label}
-      className={`flex w-full shrink-0 snap-center flex-col rounded-[8px] transition-colors sm:w-[330px] sm:snap-start md:w-[350px] lg:h-full lg:min-h-0 lg:w-auto lg:shrink ${
-        isOver ? "bg-[#080808] ring-1 ring-[#3f3f46]" : ""
+      className={`flex w-full shrink-0 snap-center flex-col rounded-[8px] p-1 -m-1 transition-colors sm:w-[330px] sm:snap-start md:w-[350px] lg:h-full lg:min-h-0 lg:w-auto lg:shrink ${
+        highlighted ? "bg-[#080808] ring-1 ring-[#52525b]" : ""
       }`}
     >
       <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">
@@ -85,9 +88,15 @@ export function TaskColumn({
           items={column.items.map((item) => item.id)}
           strategy={verticalListSortingStrategy}
         >
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-1 flex-col gap-3">
             {column.items.length === 0 ? (
-              <div className="flex h-28 items-center justify-center rounded-[8px] border border-dashed border-[#262626] text-xs text-[#52525b]">
+              <div
+                className={`flex h-28 items-center justify-center rounded-[8px] border border-dashed text-xs transition-colors ${
+                  highlighted
+                    ? "border-[#52525b] bg-[#0a0a0a] text-[#a1a1aa]"
+                    : "border-[#262626] text-[#52525b]"
+                }`}
+              >
                 {t("tasks.columns.empty")}
               </div>
             ) : (
