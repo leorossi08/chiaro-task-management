@@ -1,3 +1,4 @@
+import { Logo } from "../ui/Logo";
 import {
   AlertCircle,
   ChevronDown,
@@ -310,9 +311,7 @@ export function Sidebar({
             className="flex h-full w-[272px] max-w-[85vw] flex-col border-r border-[#262626] bg-[#050505] pt-safe pb-safe"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#262626] px-4">
-              <span className="text-base font-semibold tracking-tight text-[#fafafa]">
-                {t("app.brand")}
-              </span>
+              <Logo className="h-6 w-auto" />
               <button
                 type="button"
                 onClick={onCloseMobile}

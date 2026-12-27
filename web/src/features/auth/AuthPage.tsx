@@ -1,3 +1,4 @@
+import { Logo } from "../../shared/ui/Logo";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
@@ -38,9 +39,7 @@ export function AuthPage() {
     <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa]">
       <header className="shrink-0 border-b border-[#262626] bg-black/95 pt-safe">
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
-          <span className="text-base sm:text-lg font-semibold tracking-tight text-[#fafafa]">
-            {t("app.brand")}
-          </span>
+          <Logo className="h-6 w-auto sm:h-7" />
           <LanguageToggle />
         </div>
       </header>
@@ -48,8 +47,8 @@ export function AuthPage() {
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <div className="w-full max-w-sm">
           <div className="mb-6 sm:mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#fafafa]">
-              {t("app.brand")}
+            <h1>
+              <Logo className="h-10 w-auto" />
             </h1>
             <p className="mt-1.5 text-sm text-[#a1a1aa]">{t("app.tagline")}</p>
           </div>
