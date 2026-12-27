@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chiaro
+          POSTGRES_PASSWORD: chiaro_test_password
+          POSTGRES_DB: chiaro_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --dev
+
+      - name: Lint & format check (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check (mypy)
+        run: uv run mypy src tests
+
+      - name: Run unit, contract, and integration tests
+        env:
+          DATABASE_URL: postgresql+psycopg://chiaro:chiaro_test_password@localhost:5432/chiaro_test
+          JWT_SECRET: ci-test-secret-with-at-least-thirty-two-bytes
+          COOKIE_SECURE: "false"
+        run: uv run pytest -v
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint (Oxlint)
+        run: npm run lint
+
+      - name: Type check (TypeScript strict)
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chiaro
+          POSTGRES_PASSWORD: chiaro_test_password
+          POSTGRES_DB: chiaro_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install API dependencies
+        working-directory: api
+        run: uv sync
+
+      - name: Install Web dependencies & Playwright
+        working-directory: web
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Run migrations and start API
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql+psycopg://chiaro:chiaro_test_password@localhost:5432/chiaro_test
+          JWT_SECRET: ci-test-secret-with-at-least-thirty-two-bytes
+          COOKIE_SECURE: "false"
+          CORS_ORIGINS: http://localhost:5173
+        run: |
+          uv run alembic upgrade head
+          uv run uvicorn chiaro.main:app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+
+      - name: Run Playwright E2E tests
+        working-directory: web
+        env:
+          VITE_API_URL: http://127.0.0.1:8000
+        run: npm run test:e2e
