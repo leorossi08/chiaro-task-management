@@ -44,10 +44,25 @@ Para incluir um novo idioma (por exemplo, `es-ES`), crie o arquivo `web/src/shar
 
 ### Com Docker Compose
 
+Nenhuma senha vem pronta. Escolha um dos dois caminhos.
+
+Com [Vault](https://developer.hashicorp.com/vault) (gera as senhas na primeira vez):
+
 ```bash
-cp .env.example .env
+export VAULT_ADDR=... # e faça login com `vault login`
+scripts/up.sh
+```
+
+Sem Vault:
+
+```bash
+cp .env.example .env # preencha os valores vazios
 docker compose up --build
 ```
+
+O banco tem três usuários: `chiaro_admin` (administração), `chiaro_owner` (migrações) e `chiaro_app` (API, só lê e grava dados). Se você já tinha um volume de uma versão anterior, apague-o com `docker compose down -v` (**isso apaga os dados**).
+
+Os limites de tentativas de login ficam em memória, por processo. Atrás de um proxy, configure `--proxy-headers --forwarded-allow-ips` no uvicorn para que o IP do cliente seja o real.
 
 - Web: `http://localhost:5173`
 - API: `http://localhost:8000`
@@ -57,14 +72,22 @@ docker compose up --build
 
 #### API
 
+Suba o banco com um dos caminhos acima e defina as variáveis (senhas iguais às do banco):
+
+```bash
+export DATABASE_URL=postgresql+psycopg://chiaro_app:SENHA@localhost:5432/chiaro
+export JWT_SECRET="$(openssl rand -hex 32)"
+export COOKIE_SECURE=false
+```
+
 ```bash
 cd api
 uv sync --dev
-uv run alembic upgrade head
+DATABASE_URL=postgresql+psycopg://chiaro_owner:SENHA@localhost:5432/chiaro uv run alembic upgrade head
 uv run uvicorn chiaro.main:app --reload
 ```
 
-Verificações e testes da API:
+Verificações e testes da API (use um banco separado: os testes apagam os dados de `DATABASE_URL`):
 
 ```bash
 cd api

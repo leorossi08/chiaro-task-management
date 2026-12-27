@@ -138,3 +138,14 @@ def test_tasks_full_workflow_and_owner_isolation(api_client: TestClient) -> None
     assert foreign.json()["error"] == "task_not_found"
     assert api_client.patch(f"/tasks/{task_id}", json={"title": "Não pode"}).status_code == 404
     assert api_client.delete(f"/tasks/{task_id}").status_code == 404
+
+
+def test_login_is_blocked_after_repeated_wrong_passwords(api_client: TestClient) -> None:
+    _register(api_client, "Usuário A", "a@chiaro.app")
+    wrong = {"email": "a@chiaro.app", "password": "wrong-password"}
+    for _ in range(5):
+        assert api_client.post("/auth/login", json=wrong).status_code == 401
+
+    blocked = api_client.post("/auth/login", json=wrong)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"] == "too_many_attempts"

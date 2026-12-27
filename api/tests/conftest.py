@@ -18,10 +18,7 @@ from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
 
 def _test_database_url() -> str:
-    return os.environ.get(
-        "DATABASE_URL",
-        "postgresql+psycopg://chiaro:chiaro_dev_password@localhost:5432/chiaro",
-    )
+    return os.environ["DATABASE_URL"]
 
 
 @pytest.fixture(scope="session")

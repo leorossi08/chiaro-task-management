@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from chiaro.application.auth_use_cases import GetProfile, LoginUser, RegisterUser, UpdateProfile
 from chiaro.http.dependencies import (
@@ -19,6 +19,10 @@ from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 
 def _set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -37,12 +41,14 @@ def _set_session_cookie(response: Response, token: str, settings: Settings) -> N
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(
     body: RegisterRequest,
+    request: Request,
     response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> UserResponse:
+    request.app.state.register_limiter.hit(_client_ip(request))
     use_case = RegisterUser(users=users, hasher=hasher, tokens=tokens)
     result = use_case.execute(name=body.name, email=str(body.email), password=body.password)
     _set_session_cookie(response, result.token, settings)
@@ -52,6 +58,7 @@ def register(
 @router.post("/login", response_model=UserResponse)
 def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
@@ -59,7 +66,14 @@ def login(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> UserResponse:
     use_case = LoginUser(users=users, hasher=hasher, tokens=tokens)
+    ip = _client_ip(request)
+    account = f"{ip}|{str(body.email).strip().lower()}"
+    # Count before checking the password so parallel requests cannot slip past the limit.
+    request.app.state.login_ip_limiter.hit(ip)
+    request.app.state.login_account_limiter.hit(account)
     result = use_case.execute(email=str(body.email), password=body.password)
+    request.app.state.login_account_limiter.reset(account)
+    request.app.state.login_ip_limiter.forgive(ip)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
 

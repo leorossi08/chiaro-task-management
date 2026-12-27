@@ -10,10 +10,12 @@ from chiaro.domain.errors import (
     ConflictError,
     DomainError,
     NotFoundError,
+    TooManyAttemptsError,
     UnauthorizedError,
     ValidationError,
 )
 from chiaro.http.middleware import RequestContextMiddleware
+from chiaro.http.rate_limit import RateLimiter
 from chiaro.http.routes import auth, health, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
@@ -25,6 +27,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
+    TooManyAttemptsError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
 
@@ -48,6 +51,11 @@ def create_app(
         secret=resolved_settings.jwt_secret,
         expires_minutes=resolved_settings.jwt_expires_minutes,
     )
+
+    # 5 wrong passwords per account and IP, 20 per IP, 10 sign-ups per IP.
+    app.state.login_account_limiter = RateLimiter(limit=5, window_seconds=15 * 60)
+    app.state.login_ip_limiter = RateLimiter(limit=20, window_seconds=15 * 60)
+    app.state.register_limiter = RateLimiter(limit=10, window_seconds=60 * 60)
 
     app.add_middleware(
         CORSMiddleware,

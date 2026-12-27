@@ -27,3 +27,7 @@ class UnauthorizedError(DomainError):
 
 class NotFoundError(DomainError):
     code = "not_found"
+
+
+class TooManyAttemptsError(DomainError):
+    """Raised when a client exceeds the allowed number of attempts."""
