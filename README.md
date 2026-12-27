@@ -44,10 +44,16 @@ Para incluir um novo idioma (por exemplo, `es-ES`), crie o arquivo `web/src/shar
 
 ### Com Docker Compose
 
+Nenhuma senha vem pronta: copie o arquivo de exemplo e preencha os valores vazios (`openssl rand -hex 32` gera cada um).
+
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
+
+O banco tem três usuários: `chiaro_admin` (administração), `chiaro_owner` (migrações) e `chiaro_app` (API, só lê e grava dados). Se você já tinha um volume de uma versão anterior, apague-o com `docker compose down -v` (**isso apaga os dados**).
+
+Os limites de tentativas de login e cadastro são guardados no banco. Para publicar na internet, veja [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
 - Web: `http://localhost:5173`
 - API: `http://localhost:8000`
@@ -57,14 +63,22 @@ docker compose up --build
 
 #### API
 
+Suba o banco com o Docker Compose e defina as variáveis (senhas iguais às do banco):
+
+```bash
+export DATABASE_URL=postgresql+psycopg://chiaro_app:SENHA@localhost:5432/chiaro
+export JWT_SECRET="$(openssl rand -hex 32)"
+export COOKIE_SECURE=false
+```
+
 ```bash
 cd api
 uv sync --dev
-uv run alembic upgrade head
+DATABASE_URL=postgresql+psycopg://chiaro_owner:SENHA@localhost:5432/chiaro uv run alembic upgrade head
 uv run uvicorn chiaro.main:app --reload
 ```
 
-Verificações e testes da API:
+Verificações e testes da API (use um banco separado: os testes apagam os dados de `DATABASE_URL`):
 
 ```bash
 cd api

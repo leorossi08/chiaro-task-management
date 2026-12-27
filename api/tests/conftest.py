@@ -13,15 +13,12 @@ from chiaro.domain.entities import User
 from chiaro.http.app import create_app
 from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.db import Base, create_db_engine, create_session_factory
-from chiaro.infrastructure.models import TaskModel, UserModel
+from chiaro.infrastructure.models import AuthAttemptModel, TaskModel, UserModel
 from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
 
 def _test_database_url() -> str:
-    return os.environ.get(
-        "DATABASE_URL",
-        "postgresql+psycopg://chiaro:chiaro_dev_password@localhost:5432/chiaro",
-    )
+    return os.environ["DATABASE_URL"]
 
 
 @pytest.fixture(scope="session")
@@ -36,11 +33,13 @@ def pg_engine() -> Generator[Engine, None, None]:
 def pg_session(pg_engine: Engine) -> Generator[Session, None, None]:
     factory: sessionmaker[Session] = create_session_factory(pg_engine)
     with factory() as session:
+        session.execute(delete(AuthAttemptModel))
         session.execute(delete(TaskModel))
         session.execute(delete(UserModel))
         session.commit()
         yield session
         session.rollback()
+        session.execute(delete(AuthAttemptModel))
         session.execute(delete(TaskModel))
         session.execute(delete(UserModel))
         session.commit()

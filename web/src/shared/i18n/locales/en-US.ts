@@ -185,6 +185,7 @@ export const enUS = {
     invalid_password: "Password must be between 8 and 128 characters.",
     email_already_registered: "An account with this email already exists.",
     invalid_credentials: "Invalid email or password.",
+    too_many_attempts: "Too many attempts. Wait a few minutes and try again.",
     user_not_found: "User not found.",
     auth_required: "Authentication required.",
     session_invalid: "Your session has expired or is invalid.",

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from chiaro.infrastructure import models  # noqa: F401
-from chiaro.infrastructure.config import get_settings
+from chiaro.infrastructure.database_url import normalize_database_url
 from chiaro.infrastructure.db import Base
 
 config = context.config
@@ -18,7 +19,8 @@ target_metadata = Base.metadata
 
 
 def _get_url() -> str:
-    return get_settings().database_url
+    # Migrations only need the database, not the API secrets.
+    return normalize_database_url(os.environ["DATABASE_URL"])
 
 
 def run_migrations_offline() -> None:

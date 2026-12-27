@@ -183,6 +183,7 @@ export const ptBR = {
     invalid_password: "A senha deve ter entre 8 e 128 caracteres.",
     email_already_registered: "Já existe uma conta cadastrada com este e-mail.",
     invalid_credentials: "E-mail ou senha inválidos.",
+    too_many_attempts: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
     user_not_found: "Usuário não encontrado.",
     auth_required: "Autenticação necessária.",
     session_invalid: "Sessão expirada ou inválida.",

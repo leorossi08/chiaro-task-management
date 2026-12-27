@@ -10,6 +10,7 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "invalid_password",
   "email_already_registered",
   "invalid_credentials",
+  "too_many_attempts",
   "user_not_found",
   "auth_required",
   "session_invalid",

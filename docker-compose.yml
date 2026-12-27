@@ -2,34 +2,59 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-chiaro}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chiaro_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-chiaro}
+      POSTGRES_USER: chiaro_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?defina no .env}
+      POSTGRES_DB: chiaro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # só esta máquina acessa
     volumes:
       - chiaro_pgdata:/var/lib/postgresql/data
+      - chiaro_pgsocket:/var/run/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chiaro} -d ${POSTGRES_DB:-chiaro}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U chiaro_admin -d chiaro"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  db-setup:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: /var/run/postgresql
+      PGUSER: chiaro_admin
+      PGDATABASE: chiaro
+      OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?defina no .env}
+      APP_PASSWORD: ${DB_APP_PASSWORD:?defina no .env}
+    volumes:
+      - chiaro_pgsocket:/var/run/postgresql
+      - ./db/roles.sh:/roles.sh:ro
+    command: ["sh", "/roles.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  migrate:
+    build:
+      context: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://chiaro_owner:${DB_OWNER_PASSWORD}@db:5432/chiaro
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
 
   api:
     build:
       context: ./api
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-chiaro}:${POSTGRES_PASSWORD:-chiaro_dev_password}@db:5432/${POSTGRES_DB:-chiaro}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-in-production-32-bytes-min}
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATABASE_URL: postgresql+psycopg://chiaro_app:${DB_APP_PASSWORD}@db:5432/chiaro
+      JWT_SECRET: ${JWT_SECRET:?defina no .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
       - "8000:8000"
     depends_on:
-      db:
-        condition: service_healthy
-    command: >
-      sh -c "alembic upgrade head && uvicorn chiaro.main:app --host 0.0.0.0 --port 8000"
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -43,3 +68,4 @@ services:
 
 volumes:
   chiaro_pgdata:
+  chiaro_pgsocket:
