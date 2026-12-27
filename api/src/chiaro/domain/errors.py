@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+
+class DomainError(Exception):
+    """Base error for domain rule violations."""
+
+    code: str = "domain_error"
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class ValidationError(DomainError):
+    code = "validation_error"
+
+
+class ConflictError(DomainError):
+    code = "conflict"
+
+
+class UnauthorizedError(DomainError):
+    code = "unauthorized"
+
+
+class NotFoundError(DomainError):
+    code = "not_found"
