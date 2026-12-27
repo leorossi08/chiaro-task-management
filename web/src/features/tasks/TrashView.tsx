@@ -27,18 +27,18 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-widest text-[#a1a1aa]">
+          <h2 className="font-mono text-xs uppercase tracking-widest text-muted">
             {t("tasks.trash.title")}
           </h2>
-          <p className="mt-1 text-xs text-[#71717a]">{t("tasks.trash.subtitle")}</p>
+          <p className="mt-1 text-xs text-subtle">{t("tasks.trash.subtitle")}</p>
         </div>
-        <span className="font-mono text-xs text-[#71717a]">
+        <span className="font-mono text-xs text-subtle">
           {t("tasks.trash.count", { count: items.length, formattedCount })}
         </span>
       </div>
 
       {items.length === 0 ? (
-        <div className="flex h-36 items-center justify-center rounded-[8px] border border-dashed border-[#262626] text-sm text-[#71717a]">
+        <div className="flex h-36 items-center justify-center rounded-[8px] border border-dashed border-line text-sm text-subtle">
           {t("tasks.trash.empty")}
         </div>
       ) : (
@@ -49,11 +49,11 @@ export function TrashView({ items, onRestore, onPurge }: TrashViewProps) {
               <div
                 key={task.id}
                 data-testid="trash-item"
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-[8px] border border-[#262626] bg-[#0a0a0a] p-4"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-[8px] border border-line bg-surface p-4"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-[#fafafa]">{task.title}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#a1a1aa]">
+                  <p className="text-sm font-medium text-fg">{task.title}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
                     {task.tags.length > 0 ? <span>{task.tags.join(" · ")}</span> : null}
                     {due ? <span>{due}</span> : null}
                   </div>

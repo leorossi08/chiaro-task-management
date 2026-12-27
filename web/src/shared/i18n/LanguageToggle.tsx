@@ -79,14 +79,14 @@ export function LanguageToggle() {
             onClick={() => {
               void changeAppLanguage(option.code);
             }}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border bg-transparent px-2 font-mono text-xs transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-1 focus-visible:outline-[#fafafa] focus-visible:outline-offset-2 ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border bg-transparent px-2 font-mono text-xs transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-1 focus-visible:outline-fg focus-visible:outline-offset-2 ${
               isActive
-                ? "border-[#fafafa] text-[#fafafa]"
-                : "border-transparent text-[#a1a1aa] hover:text-[#fafafa]"
+                ? "border-fg text-fg"
+                : "border-transparent text-muted hover:text-fg"
             }`}
           >
             {option.code === "pt-BR" ? <BrazilFlag /> : <UsFlag />}
-            <span>{t(option.shortKey)}</span>
+            <span className="hidden sm:inline">{t(option.shortKey)}</span>
           </button>
         );
       })}

@@ -11,23 +11,74 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+@theme {
+  --color-logo-1: #3f3f46;
+  --color-logo-2: #a1a1aa;
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-sunken: #050505;
+  --color-hover: #141414;
+  --color-line: #262626;
+  --color-line-strong: #3f3f46;
+  --color-faint: #52525b;
+  --color-subtle: #71717a;
+  --color-muted: #a1a1aa;
+  --color-fg: #fafafa;
+  --color-fg-hover: #e4e4e7;
+  --color-danger: #f87171;
+  --color-danger-strong: #ef4444;
+  --color-danger-line: #7f1d1d;
+  --color-danger-bg: #1f0a0a;
+  --color-todo: #a855f7;
+  --color-doing: #3b82f6;
+  --color-done: #22c55e;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-logo-1: #d4d4d8;
+  --color-logo-2: #71717a;
+  --color-bg: #ffffff;
+  --color-surface: #f6f6f7;
+  --color-sunken: #efeff1;
+  --color-hover: #e9e9ec;
+  --color-line: #e4e4e7;
+  --color-line-strong: #c4c4cb;
+  --color-faint: #8e8e98;
+  --color-subtle: #6b6b74;
+  --color-muted: #52525b;
+  --color-fg: #0a0a0a;
+  --color-fg-hover: #27272a;
+  --color-danger: #b91c1c;
+  --color-danger-strong: #dc2626;
+  --color-danger-line: #fca5a5;
+  --color-danger-bg: #fef2f2;
+  --color-todo: #9333ea;
+  --color-doing: #2563eb;
+  --color-done: #16a34a;
+}
+
 @layer base {
   html,
   body,
   #root {
     min-height: 100dvh;
-    background-color: #000000;
-    color: #fafafa;
+    background-color: var(--color-bg);
+    color: var(--color-fg);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
   }
 
   * {
-    border-color: #262626;
+    border-color: var(--color-line);
   }
 
   *:focus-visible {
-    outline: 1px solid #fafafa;
+    outline: 1px solid var(--color-fg);
     outline-offset: 2px;
   }
 }
@@ -78,7 +129,7 @@
 /* Subtle dark scrollbars for independent column and carousel scrolling */
 .thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #262626 transparent;
+  scrollbar-color: var(--color-line) transparent;
 }
 
 .no-scrollbar {

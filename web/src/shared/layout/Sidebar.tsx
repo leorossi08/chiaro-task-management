@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../theme/ThemeToggle";
 import { Logo } from "../ui/Logo";
 import {
   AlertCircle,
@@ -90,8 +91,8 @@ export function Sidebar({
             title={isCompact ? t("navigation.board") : undefined}
             className={`${itemBase} ${
               isBoardSelected
-                ? "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"
-                : "border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]"
+                ? "border-line bg-surface text-fg"
+                : "border-transparent text-muted hover:bg-surface hover:text-fg"
             }`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -99,7 +100,7 @@ export function Sidebar({
               {!isCompact ? <span className="truncate">{t("navigation.board")}</span> : null}
             </span>
             {!isCompact ? (
-              <span className="font-mono text-xs text-[#71717a]">
+              <span className="font-mono text-xs text-subtle">
                 {formatNumber(activeTasksCount, locale)}
               </span>
             ) : null}
@@ -113,18 +114,18 @@ export function Sidebar({
             title={isCompact ? t("navigation.overdue") : undefined}
             className={`${itemBase} ${
               isOverdueSelected
-                ? "border-[#7f1d1d] bg-[#140707] text-[#f87171]"
-                : "border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]"
+                ? "border-danger-line bg-danger-bg text-danger"
+                : "border-transparent text-muted hover:bg-surface hover:text-fg"
             }`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <AlertCircle
-                className={`h-4 w-4 shrink-0 ${overdueTasksCount > 0 ? "text-[#f87171]" : ""}`}
+                className={`h-4 w-4 shrink-0 ${overdueTasksCount > 0 ? "text-danger" : ""}`}
               />
               {!isCompact ? <span className="truncate">{t("navigation.overdue")}</span> : null}
             </span>
             {!isCompact && overdueTasksCount > 0 ? (
-              <span className="font-mono text-xs text-[#f87171]">
+              <span className="font-mono text-xs text-danger">
                 {formatNumber(overdueTasksCount, locale)}
               </span>
             ) : null}
@@ -138,8 +139,8 @@ export function Sidebar({
             title={isCompact ? t("navigation.trash") : undefined}
             className={`${itemBase} ${
               isTrashSelected
-                ? "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"
-                : "border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]"
+                ? "border-line bg-surface text-fg"
+                : "border-transparent text-muted hover:bg-surface hover:text-fg"
             }`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -149,7 +150,7 @@ export function Sidebar({
           </button>
 
           {/* Collapsible Tags Accordion inside Sidebar */}
-          <div className="mt-3 border-t border-[#18181b] pt-3">
+          <div className="mt-3 border-t border-hover pt-3">
             <button
               type="button"
               onClick={() => {
@@ -163,7 +164,7 @@ export function Sidebar({
               aria-expanded={isCompact ? false : tagsOpen}
               aria-label={t("navigation.tagsSection")}
               title={isCompact ? t("navigation.tagsSection") : undefined}
-              className={`flex w-full items-center rounded-[8px] text-[#71717a] hover:bg-[#0a0a0a] hover:text-[#fafafa] transition-colors cursor-pointer touch-manipulation ${
+              className={`flex w-full items-center rounded-[8px] text-subtle hover:bg-surface hover:text-fg transition-colors cursor-pointer touch-manipulation ${
                 isCompact
                   ? "h-10 justify-center px-0"
                   : "h-8 justify-between px-2.5 font-mono text-xs uppercase tracking-wider"
@@ -185,14 +186,14 @@ export function Sidebar({
             {!isCompact && tagsOpen ? (
               <div className="mt-1 flex flex-col gap-0.5 pl-2">
                 {tags.length === 0 ? (
-                  <p className="px-2.5 py-1.5 text-xs text-[#52525b]">{t("navigation.noTags")}</p>
+                  <p className="px-2.5 py-1.5 text-xs text-faint">{t("navigation.noTags")}</p>
                 ) : (
                   <>
                     {selectedTag ? (
                       <button
                         type="button"
                         onClick={run(() => onSelectTag(""))}
-                        className="flex h-8 w-full items-center rounded-[8px] px-2.5 text-left font-mono text-xs text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa] cursor-pointer"
+                        className="flex h-8 w-full items-center rounded-[8px] px-2.5 text-left font-mono text-xs text-muted hover:bg-surface hover:text-fg cursor-pointer"
                       >
                         {t("navigation.allTags")}
                       </button>
@@ -207,11 +208,11 @@ export function Sidebar({
                           aria-pressed={active}
                           className={`flex h-8 w-full items-center gap-2 rounded-[8px] border px-2.5 text-left font-mono text-xs transition-colors cursor-pointer ${
                             active
-                              ? "border-[#262626] bg-[#0a0a0a] text-[#fafafa]"
-                              : "border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]"
+                              ? "border-line bg-surface text-fg"
+                              : "border-transparent text-muted hover:bg-surface hover:text-fg"
                           }`}
                         >
-                          <span className="text-[#52525b]">#</span>
+                          <span className="text-faint">#</span>
                           <span className="truncate">{tag}</span>
                         </button>
                       );
@@ -223,13 +224,13 @@ export function Sidebar({
           </div>
         </nav>
 
-        <div className="flex flex-col gap-1 border-t border-[#18181b] pt-2.5">
+        <div className="flex flex-col gap-1 border-t border-hover pt-2.5">
           <button
             type="button"
             onClick={run(onOpenShortcuts)}
             aria-label={t("navigation.shortcuts")}
             title={isCompact ? t("navigation.shortcuts") : undefined}
-            className={`fine-pointer-only ${itemBase} border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]`}
+            className={`fine-pointer-only ${itemBase} border-transparent text-muted hover:bg-surface hover:text-fg`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <Keyboard className="h-4 w-4 shrink-0" />
@@ -242,7 +243,7 @@ export function Sidebar({
             onClick={run(onOpenProfile)}
             aria-label={t("navigation.profile")}
             title={isCompact ? userName || t("navigation.profile") : undefined}
-            className={`${itemBase} border-transparent text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa]`}
+            className={`${itemBase} border-transparent text-muted hover:bg-surface hover:text-fg`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <User className="h-4 w-4 shrink-0" />
@@ -261,7 +262,7 @@ export function Sidebar({
                 collapsed ? t("navigation.expandSidebar") : t("navigation.collapseSidebar")
               }
               title={collapsed ? t("navigation.expandSidebar") : t("navigation.collapseSidebar")}
-              className={`${itemBase} border-transparent text-[#71717a] hover:bg-[#0a0a0a] hover:text-[#fafafa]`}
+              className={`${itemBase} border-transparent text-subtle hover:bg-surface hover:text-fg`}
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 {collapsed ? (
@@ -287,7 +288,7 @@ export function Sidebar({
         id="chiaro-sidebar"
         data-testid="desktop-sidebar"
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden shrink-0 flex-col border-r border-[#262626] bg-[#050505] transition-[width] duration-200 ease-out lg:flex ${
+        className={`hidden shrink-0 flex-col border-r border-line bg-sunken transition-[width] duration-200 ease-out lg:flex ${
           collapsed ? "w-16" : "w-[236px]"
         }`}
       >
@@ -308,15 +309,18 @@ export function Sidebar({
           <aside
             id="chiaro-mobile-sidebar"
             data-testid="mobile-sidebar"
-            className="flex h-full w-[272px] max-w-[85vw] flex-col border-r border-[#262626] bg-[#050505] pt-safe pb-safe"
+            className="flex h-full w-[272px] max-w-[85vw] flex-col border-r border-line bg-sunken pt-safe pb-safe"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#262626] px-4">
-              <Logo className="h-5 w-auto" />
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+              <Logo />
+              <div className="ml-auto mr-1.5 sm:hidden">
+                <ThemeToggle />
+              </div>
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label={t("navigation.closeMenu")}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[#a1a1aa] hover:bg-[#0a0a0a] hover:text-[#fafafa] cursor-pointer touch-manipulation"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted hover:bg-surface hover:text-fg cursor-pointer touch-manipulation"
               >
                 <X className="h-4 w-4" />
               </button>

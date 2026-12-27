@@ -94,7 +94,7 @@ export const ptBR = {
       },
       data: {
         title: "O que guardamos",
-        body: "Nome, e-mail, hash da senha (nunca a senha), suas tarefas e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma, o estado do menu e o pomodoro. Não há anúncios nem rastreadores.",
+        body: "Nome, e-mail, hash da senha (nunca a senha), suas tarefas e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma, o estado do menu, o tema e o pomodoro. Não há anúncios nem rastreadores.",
       },
       why: {
         title: "Para quê",
@@ -128,6 +128,10 @@ export const ptBR = {
       shortBreak: "Pausa curta",
       longBreak: "Pausa longa",
     },
+  },
+  theme: {
+    useLight: "Usar tema claro",
+    useDark: "Usar tema escuro",
   },
   tasks: {
     loadingBoard: "Carregando tarefas",

@@ -206,3 +206,15 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
   await page.getByRole("button", { name: "Pular etapa" }).click();
   await expect(page.getByRole("timer")).toHaveText("05:00");
 });
+
+test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Usar tema claro" }).click();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});

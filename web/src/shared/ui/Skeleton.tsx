@@ -17,9 +17,9 @@ export function BoardSkeleton() {
             idx > 0 ? "hidden sm:flex" : "flex"
           }`}
         >
-          <div className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">{t(key)}</div>
-          <div className="h-24 rounded-[8px] border border-[#262626] bg-[#0a0a0a] animate-pulse" />
-          <div className="h-24 rounded-[8px] border border-[#262626] bg-[#0a0a0a] animate-pulse" />
+          <div className="font-mono text-xs uppercase tracking-wider text-muted">{t(key)}</div>
+          <div className="h-24 rounded-[8px] border border-line bg-surface animate-pulse" />
+          <div className="h-24 rounded-[8px] border border-line bg-surface animate-pulse" />
         </div>
       ))}
     </div>

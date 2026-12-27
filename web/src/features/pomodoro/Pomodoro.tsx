@@ -23,22 +23,22 @@ export function Pomodoro() {
       {open ? (
         <section
           aria-label={t("pomodoro.title")}
-          className="w-56 rounded-[10px] border border-[#262626] bg-[#0a0a0a] p-3"
+          className="w-56 rounded-[10px] border border-line bg-surface p-3"
         >
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
+            <span className="font-mono text-xs uppercase tracking-wider text-muted">
               {t(`pomodoro.phases.${phase}`)}
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t("pomodoro.close")}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-[#a1a1aa] hover:text-[#fafafa]"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-muted hover:text-fg"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p role="timer" className="py-2 text-center font-mono text-4xl text-[#fafafa]">
+          <p role="timer" className="py-2 text-center font-mono text-4xl text-fg">
             {formatTime(left)}
           </p>
           <div className="flex gap-2">
@@ -53,7 +53,7 @@ export function Pomodoro() {
               <SkipForward className="h-3.5 w-3.5" />
             </Button>
           </div>
-          <p className="mt-2 text-center font-mono text-xs text-[#71717a]">
+          <p className="mt-2 text-center font-mono text-xs text-subtle">
             {t("pomodoro.completed", { done: focusDone })}
           </p>
         </section>
@@ -61,7 +61,7 @@ export function Pomodoro() {
 
       <div className="flex items-center gap-2">
         {!open && started ? (
-          <span className="rounded-full border border-[#262626] bg-[#0a0a0a] px-2 py-1 font-mono text-xs text-[#fafafa]">
+          <span className="rounded-full border border-line bg-surface px-2 py-1 font-mono text-xs text-fg">
             {formatTime(left)}
           </span>
         ) : null}
@@ -70,7 +70,7 @@ export function Pomodoro() {
           onClick={() => setOpen((value) => !value)}
           aria-label={t("pomodoro.open")}
           aria-expanded={open}
-          className={`inline-flex h-12 w-12 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-[#262626] bg-[#0a0a0a] hover:border-[#ef4444] ${
+          className={`inline-flex h-12 w-12 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-line bg-surface hover:border-danger-strong ${
             open ? "" : "motion-safe:animate-float hover:[animation-play-state:paused]"
           }`}
         >

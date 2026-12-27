@@ -10,10 +10,10 @@ export function PrivacyModal({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <Modal open={open} title={t("privacy.title")} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm text-[#a1a1aa]">
+      <div className="flex flex-col gap-4 text-sm text-muted">
         {SECTIONS.map((section) => (
           <section key={section}>
-            <h3 className="mb-1 font-semibold text-[#fafafa]">
+            <h3 className="mb-1 font-semibold text-fg">
               {t(`privacy.sections.${section}.title`)}
             </h3>
             <p>{t(`privacy.sections.${section}.body`, { email: PRIVACY_CONTACT_EMAIL })}</p>
