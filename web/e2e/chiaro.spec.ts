@@ -18,7 +18,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await page.getByLabel("Senha").fill("senha-forte-123");
   await page.getByRole("button", { name: "Criar conta" }).last().click();
 
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nova tarefa", exact: true })).toBeVisible();
 
   // Desktop sidebar accordion collapse & expand
   const desktopSidebar = page.getByTestId("desktop-sidebar");
@@ -29,7 +29,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await expect(desktopSidebar).toHaveAttribute("data-collapsed", "false");
 
   // Create task in FAZENDO and drag it to FEITO like Trello
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
   await page.getByLabel("Título").fill("Escrever o README");
   await page.getByLabel("Coluna").selectOption("doing");
   await page.getByLabel("Tags").fill("docs");
@@ -107,7 +107,7 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   await page.getByLabel("Senha").fill("senha-forte-123");
   await page.getByRole("button", { name: "Criar conta" }).last().click();
 
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nova tarefa", exact: true })).toBeVisible();
 
   const viewports = [
     { name: "desktop-large", width: 1920, height: 1080 },
