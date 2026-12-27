@@ -111,7 +111,7 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   // Open and close mobile slide-over sidebar drawer
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await expect(page.getByTestId("mobile-sidebar")).toBeVisible();
-  await page.getByRole("button", { name: "Fechar menu" }).click();
+  await page.getByTestId("mobile-sidebar").getByRole("button", { name: "Fechar menu" }).click();
   await expect(page.getByTestId("mobile-sidebar")).not.toBeVisible();
 
   // Mobile tabs
