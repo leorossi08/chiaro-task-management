@@ -73,6 +73,7 @@ export const ptBR = {
       title: "Perfil",
       openLabel: "Abrir perfil",
       logout: "Sair",
+      emailLocked: "O e-mail não pode ser alterado.",
       updatedToast: "Perfil atualizado.",
     },
   },
@@ -93,7 +94,7 @@ export const ptBR = {
       },
       data: {
         title: "O que guardamos",
-        body: "Nome, e-mail, hash da senha (nunca a senha), suas tarefas e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma e o estado do menu. Não há anúncios nem rastreadores.",
+        body: "Nome, e-mail, hash da senha (nunca a senha), suas tarefas e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma, o estado do menu e o pomodoro. Não há anúncios nem rastreadores.",
       },
       why: {
         title: "Para quê",
@@ -111,6 +112,21 @@ export const ptBR = {
         title: "Seus direitos",
         body: "Você pode acessar, baixar, corrigir e excluir seus dados pelo menu de perfil. Para o restante dos direitos do art. 18 da LGPD, escreva para {{email}}. Você também pode procurar a ANPD.",
       },
+    },
+  },
+  pomodoro: {
+    title: "Pomodoro",
+    open: "Abrir pomodoro",
+    close: "Fechar pomodoro",
+    start: "Iniciar",
+    pause: "Pausar",
+    reset: "Reiniciar tempo",
+    skip: "Pular etapa",
+    completed: "Focos concluídos: {{done}}",
+    phases: {
+      focus: "Foco",
+      shortBreak: "Pausa curta",
+      longBreak: "Pausa longa",
     },
   },
   tasks: {
@@ -152,8 +168,6 @@ export const ptBR = {
       overdueOnly: "Somente atrasadas",
       backToBoard: "Voltar ao quadro",
       backToBoardShort: "Quadro",
-      shortcutsLabel: "Atalhos de teclado",
-      shortcutsTitle: "Atalhos de teclado (?)",
     },
     card: {
       dragLabel: "Arrastar {{title}}",

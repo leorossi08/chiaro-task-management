@@ -1,7 +1,6 @@
 import {
   AlertCircle,
   ArrowUpDown,
-  Keyboard,
   Search,
   SlidersHorizontal,
   Tag,
@@ -21,7 +20,6 @@ interface FilterBarProps {
   searchInputRef: RefObject<HTMLInputElement | null>;
   onChange: (patch: Partial<TaskFilters>) => void;
   onClear: () => void;
-  onOpenShortcuts: () => void;
 }
 
 export function FilterBar({
@@ -30,7 +28,6 @@ export function FilterBar({
   searchInputRef,
   onChange,
   onClear,
-  onOpenShortcuts,
 }: FilterBarProps) {
   const { t, i18n } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -173,17 +170,6 @@ export function FilterBar({
                 ? t("tasks.filters.backToBoardShort")
                 : t("navigation.trash")}
             </span>
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onOpenShortcuts}
-            aria-label={t("tasks.filters.shortcutsLabel")}
-            title={t("tasks.filters.shortcutsTitle")}
-            className="fine-pointer-only hidden sm:inline-flex"
-          >
-            <Keyboard className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>

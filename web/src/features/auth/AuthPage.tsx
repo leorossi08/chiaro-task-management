@@ -41,7 +41,7 @@ export function AuthPage() {
     <div className="flex min-h-[100dvh] flex-col bg-black text-[#fafafa]">
       <header className="shrink-0 border-b border-[#262626] bg-black/95 pt-safe">
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
-          <Logo className="h-6 w-auto sm:h-7" />
+          <Logo className="h-5 w-auto" />
           <LanguageToggle />
         </div>
       </header>
@@ -50,7 +50,7 @@ export function AuthPage() {
         <div className="w-full max-w-sm">
           <div className="mb-6 sm:mb-8">
             <h1>
-              <Logo className="h-10 w-auto" />
+              <Logo className="h-8 w-auto" />
             </h1>
             <p className="mt-1.5 text-sm text-[#a1a1aa]">{t("app.tagline")}</p>
           </div>

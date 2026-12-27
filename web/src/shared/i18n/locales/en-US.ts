@@ -75,6 +75,7 @@ export const enUS = {
       title: "Profile",
       openLabel: "Open profile",
       logout: "Sign out",
+      emailLocked: "The e-mail cannot be changed.",
       updatedToast: "Profile updated.",
     },
   },
@@ -95,7 +96,7 @@ export const enUS = {
       },
       data: {
         title: "What we store",
-        body: "Name, e-mail, password hash (never the password), your tasks and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language and menu state in the browser. No ads or trackers.",
+        body: "Name, e-mail, password hash (never the password), your tasks and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language, menu state and pomodoro in the browser. No ads or trackers.",
       },
       why: {
         title: "Why",
@@ -113,6 +114,21 @@ export const enUS = {
         title: "Your rights",
         body: "You can access, download, correct and delete your data from the profile menu. For the other rights under LGPD art. 18, write to {{email}}. You may also contact the ANPD, Brazil's data protection authority.",
       },
+    },
+  },
+  pomodoro: {
+    title: "Pomodoro",
+    open: "Open pomodoro",
+    close: "Close pomodoro",
+    start: "Start",
+    pause: "Pause",
+    reset: "Reset time",
+    skip: "Skip step",
+    completed: "Focus sessions done: {{done}}",
+    phases: {
+      focus: "Focus",
+      shortBreak: "Short break",
+      longBreak: "Long break",
     },
   },
   tasks: {
@@ -154,8 +170,6 @@ export const enUS = {
       overdueOnly: "Overdue only",
       backToBoard: "Back to board",
       backToBoardShort: "Board",
-      shortcutsLabel: "Keyboard shortcuts",
-      shortcutsTitle: "Keyboard shortcuts (?)",
     },
     card: {
       dragLabel: "Drag {{title}}",

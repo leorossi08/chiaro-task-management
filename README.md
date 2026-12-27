@@ -4,13 +4,17 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 
 ## Demonstração
 
-![Criando, arrastando e buscando tarefas, e trocando o idioma](docs/media/demo.gif)
+![Criando, arrastando e buscando tarefas, usando o pomodoro e trocando o idioma](docs/media/demo.gif)
 
 [Ver em vídeo (MP4)](docs/media/demo.mp4)
 
 | Quadro | Login |
 | --- | --- |
 | ![Quadro com três colunas](docs/media/board.png) | ![Tela de login](docs/media/login.png) |
+
+### Pomodoro
+
+![Painel do pomodoro aberto no canto inferior direito](docs/media/pomodoro.png)
 
 ### No celular
 
@@ -23,6 +27,7 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 ## Funcionalidades
 
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
+- **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
 - **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.

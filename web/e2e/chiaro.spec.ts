@@ -181,3 +181,28 @@ test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page })
   await page.getByRole("button", { name: "Entrar no quadro" }).click();
   await expect(page.getByRole("alert")).toHaveText("E-mail ou senha inválidos.");
 });
+
+test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  // The floating button only animates when motion is allowed; tests need it still.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome").fill("Pessoa Foco");
+  await page.getByLabel("E-mail").fill(`pomo.${Date.now()}@chiaro.app`);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+
+  await page.getByRole("button", { name: "Abrir pomodoro" }).click();
+  await expect(page.getByRole("timer")).toHaveText("25:00");
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(page.getByRole("timer")).toHaveText(/24:5\d/);
+  await page.getByRole("button", { name: "Fechar pomodoro" }).click();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Abrir pomodoro" }).click();
+  await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await page.getByRole("button", { name: "Pular etapa" }).click();
+  await expect(page.getByRole("timer")).toHaveText("05:00");
+});
