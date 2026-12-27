@@ -10,7 +10,13 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        env:
+          # Em variável, o nome da branch é tratado como texto e nunca como comando.
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          # Não usar actions/checkout: ele falha em repositórios SHA-256.
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
