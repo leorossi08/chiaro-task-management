@@ -1,3 +1,4 @@
+import { Logo } from "../ui/Logo";
 import { Menu, PanelLeftClose, PanelLeftOpen, Plus, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "../i18n/LanguageToggle";
@@ -68,9 +69,9 @@ export function Header({
           <button
             type="button"
             onClick={onBrandClick}
-            className="text-base sm:text-lg font-semibold tracking-tight text-[#fafafa] cursor-pointer"
+            className="cursor-pointer"
           >
-            {t("app.brand")}
+            <Logo className="h-6 w-auto sm:h-7" />
           </button>
 
           <span className="hidden font-mono text-xs text-[#52525b] sm:inline">/</span>
