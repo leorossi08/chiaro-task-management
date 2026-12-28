@@ -1,9 +1,10 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { enUS } from "./locales/en-US";
+import { itIT } from "./locales/it-IT";
 import { ptBR } from "./locales/pt-BR";
 
-export const SUPPORTED_LANGUAGES = ["pt-BR", "en-US"] as const;
+export const SUPPORTED_LANGUAGES = ["pt-BR", "en-US", "it-IT"] as const;
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const STORAGE_KEY = "chiaro:locale";
@@ -12,15 +13,19 @@ export const defaultNS = "translation" as const;
 export const resources = {
   "pt-BR": { translation: ptBR },
   "en-US": { translation: enUS },
+  "it-IT": { translation: itIT },
 } as const;
 
 export function isSupportedLanguage(value: string | null | undefined): value is AppLanguage {
-  return value === "pt-BR" || value === "en-US";
+  return SUPPORTED_LANGUAGES.some((language) => language === value);
 }
 
 export function normalizeNavigatorLanguage(raw: string | null | undefined): AppLanguage {
   if (!raw) return "en-US";
-  return raw.trim().toLowerCase().startsWith("pt") ? "pt-BR" : "en-US";
+  const language = raw.trim().toLowerCase();
+  if (language.startsWith("pt")) return "pt-BR";
+  if (language.startsWith("it")) return "it-IT";
+  return "en-US";
 }
 
 export function readSavedLanguage(storage?: Pick<Storage, "getItem"> | null): AppLanguage | null {

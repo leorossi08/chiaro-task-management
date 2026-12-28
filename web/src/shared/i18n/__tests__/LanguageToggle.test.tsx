@@ -1,11 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { beforeEach, describe, expect, it } from "vitest";
-import i18n, { STORAGE_KEY, changeAppLanguage } from "../index";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import i18n, { STORAGE_KEY, changeAppLanguage, readSavedLanguage } from "../index";
 import { LanguageToggle } from "../LanguageToggle";
 
 describe("LanguageToggle", () => {
+  afterEach(cleanup);
+
   beforeEach(async () => {
     window.localStorage.clear();
     await changeAppLanguage("pt-BR");
@@ -32,6 +34,25 @@ describe("LanguageToggle", () => {
     expect(ptBtn).toHaveAttribute("aria-pressed", "false");
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe("en-US");
     expect(document.documentElement.lang).toBe("en-US");
+  });
+
+  it("switches to Italian and restores it as the saved language", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LanguageToggle fullLabels />
+      </I18nextProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Italiano (Itália)" }));
+
+    expect(screen.getByRole("group", { name: "Seleziona la lingua" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Italiano (Italia)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(readSavedLanguage()).toBe("it-IT");
+    expect(document.documentElement.lang).toBe("it-IT");
   });
 
   it("supports keyboard-only navigation and activation", async () => {

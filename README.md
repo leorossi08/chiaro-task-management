@@ -1,6 +1,6 @@
 # Chiaro
 
-Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacionalização (`pt-BR`/`en-US`), testes e CI.
+Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacionalização (`pt-BR`/`en-US`/`it-IT`), testes e CI.
 
 ## Demonstração
 
@@ -55,7 +55,7 @@ Clique na bolinha ao lado do nome da coluna para trocar a cor.
 - **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
 - **Prazos e organização**: data e hora opcionais com destaque de atrasadas, busca textual, tags, ordenação e filtros sincronizados na URL.
 - **Lixeira**: exclusão reversível (soft delete), desfazer imediato por aviso, restauração e exclusão permanente.
-- **Internacionalização (`pt-BR` e `en-US`)**: seletor de idioma no cabeçalho com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
+- **Internacionalização (`pt-BR`, `en-US` e `it-IT`)**: seletor de idioma em Menu → Configurações e na tela de entrada, com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
 - **Qualidade de uso**: atalhos de teclado (`N` nova tarefa, `/` buscar, `[` recolher/expandir menu lateral, `?` ajuda, `Esc` fechar), estados de carregamento e erro e atualização otimista com reversão automática.
 - **Observabilidade**: logs estruturados em JSON, propagação de `X-Request-ID`, códigos de erro estáveis na API e endpoints `/health` e `/health/ready`.
 
@@ -77,7 +77,7 @@ web/
     features/auth/   autenticação e perfil
     features/stats/  tela de desempenho e gráficos
     features/tasks/  quadro, filtros na URL, arrastar e soltar, lixeira e atalhos
-    shared/i18n/     configuração i18next tipada, locales pt-BR/en-US, Intl e LanguageToggle
+    shared/i18n/     configuração i18next tipada, locales pt-BR/en-US/it-IT, Intl e LanguageToggle
     shared/layout/   Header, Sidebar sanfona e Footer responsivos
     shared/ui/       componentes de interface minimalistas
   e2e/               fluxos ponta a ponta e responsividade com Playwright
