@@ -81,6 +81,8 @@ def test_liskov_crud_filtering_sorting_and_pagination(
     # Owner isolation
     assert repo.get_by_id(owner_id=owner_b, task_id=t1.id) is None
     assert repo.get_by_id(owner_id=owner_a, task_id=t1.id) is not None
+    assert repo.get_for_update(owner_id=owner_b, task_id=t1.id) is None
+    assert repo.get_for_update(owner_id=owner_a, task_id=t1.id) == t1
 
     # Search + Tag + Overdue + Status rules
     overdue_page = repo.list_tasks(

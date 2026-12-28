@@ -13,6 +13,10 @@ class TaskReader(Protocol):
 
     def get_by_id(self, *, owner_id: UUID, task_id: UUID) -> Task | None: ...
 
+    def get_for_update(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
+        """Like get_by_id, but blocks other changes to the task until the next write."""
+        ...
+
     def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage: ...
 
     def next_position(

@@ -145,7 +145,7 @@ class UpdateTask:
         clear_due_at: bool = False,
         tags: list[str] | tuple[str, ...] | None = None,
     ) -> Task:
-        task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
+        task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
             raise NotFoundError("Task not found.", code="task_not_found")
         previous_status = task.status
@@ -215,7 +215,7 @@ class DeleteTask:
         self._writer = writer
 
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
-        task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
+        task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
             raise NotFoundError("Task not found.", code="task_not_found")
         task.soft_delete()
@@ -228,7 +228,7 @@ class RestoreTask:
         self._writer = writer
 
     def execute(self, *, owner_id: UUID, task_id: UUID) -> Task:
-        task = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
+        task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
         if task is None or not task.is_deleted:
             raise NotFoundError("Task not found in trash.", code="task_not_in_trash")
         task.restore()
