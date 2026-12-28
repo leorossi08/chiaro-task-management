@@ -25,6 +25,22 @@ class UserModel(Base):
     )
 
 
+class SessionModel(Base):
+    """The id alone opens nothing: it only counts inside a token signed with JWT_SECRET."""
+
+    __tablename__ = "sessions"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ProjectModel(Base):
     __tablename__ = "projects"
 

@@ -109,6 +109,7 @@ class User:
     password_hash: str
     created_at: datetime
     updated_at: datetime
+    last_seen_at: datetime
 
     @classmethod
     def create(cls, *, name: str, email: str, password_hash: str) -> User:
@@ -120,11 +121,18 @@ class User:
             password_hash=password_hash,
             created_at=now,
             updated_at=now,
+            last_seen_at=now,
         )
 
     def rename(self, new_name: str) -> None:
         self.name = normalize_name(new_name)
         self.updated_at = utc_now()
+
+
+@dataclass(frozen=True)
+class LoginSession:
+    created_at: datetime
+    expires_at: datetime
 
 
 @dataclass

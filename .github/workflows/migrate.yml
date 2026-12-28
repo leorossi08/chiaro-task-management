@@ -25,5 +25,5 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
         run: |
-          uv sync --no-dev
+          uv sync --locked --no-dev
           uv run --no-dev alembic upgrade head

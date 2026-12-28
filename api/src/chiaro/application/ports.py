@@ -5,7 +5,7 @@ from typing import Protocol
 from uuid import UUID
 
 from chiaro.domain.activity import FocusSession, TaskCompletion
-from chiaro.domain.entities import Project, Task, TaskStatus, User
+from chiaro.domain.entities import LoginSession, Project, Task, TaskStatus, User
 from chiaro.domain.filters import TaskPage, TaskQuery
 
 
@@ -121,6 +121,20 @@ class PasswordHasher(Protocol):
 
 
 class TokenService(Protocol):
-    def create_token(self, user_id: UUID) -> str: ...
+    def create_token(self, *, user_id: UUID, session_id: UUID) -> str: ...
 
-    def verify_token(self, token: str) -> UUID: ...
+    def read_session_id(self, token: str) -> UUID:
+        """Raises UnauthorizedError when the token is expired or was not issued here."""
+        ...
+
+
+class SessionRepository(Protocol):
+    def start(self, user_id: UUID) -> UUID: ...
+
+    def find_user(self, session_id: UUID) -> UUID | None:
+        """The owner, or None when the session has ended or expired."""
+        ...
+
+    def end(self, session_id: UUID) -> None: ...
+
+    def list_active(self, user_id: UUID) -> list[LoginSession]: ...

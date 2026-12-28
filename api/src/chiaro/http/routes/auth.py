@@ -9,6 +9,7 @@ from chiaro.application.auth_use_cases import (
     DeleteAccount,
     GetProfile,
     LoginUser,
+    LogoutUser,
     PurgeInactiveAccounts,
     RegisterUser,
     UpdateProfile,
@@ -20,17 +21,20 @@ from chiaro.http.dependencies import (
     get_current_user_id,
     get_password_hasher,
     get_project_repository,
+    get_session_repository,
     get_task_repository,
     get_token_service,
     get_user_repository,
 )
 from chiaro.http.schemas import (
     DeleteAccountRequest,
+    ExportedProfile,
     ExportResponse,
     FocusSessionResponse,
     LoginRequest,
     ProjectResponse,
     RegisterRequest,
+    SessionResponse,
     TaskCompletionResponse,
     TaskResponse,
     UpdateProfileRequest,
@@ -40,6 +44,7 @@ from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
     SqlAlchemyProjectRepository,
+    SqlAlchemySessionRepository,
     SqlAlchemyTaskRepository,
     SqlAlchemyUserRepository,
 )
@@ -77,11 +82,18 @@ def register(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
+    sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UserResponse:
     request.app.state.register_limiter.hit(_client_ip(request, settings))
     # Frees places held by abandoned accounts before checking the cap.
     PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
-    use_case = RegisterUser(users=users, hasher=hasher, tokens=tokens, max_users=settings.max_users)
+    use_case = RegisterUser(
+        users=users,
+        hasher=hasher,
+        tokens=tokens,
+        sessions=sessions,
+        max_users=settings.max_users,
+    )
     result = use_case.execute(name=body.name, email=str(body.email), password=body.password)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
@@ -96,8 +108,9 @@ def login(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
+    sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UserResponse:
-    use_case = LoginUser(users=users, hasher=hasher, tokens=tokens)
+    use_case = LoginUser(users=users, hasher=hasher, tokens=tokens, sessions=sessions)
     ip = _client_ip(request, settings)
     account = f"{ip}|{str(body.email).strip().lower()}"
     # Count before checking the password so parallel requests cannot slip past the limit.
@@ -112,9 +125,15 @@ def login(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
+    request: Request,
     response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
+    tokens: Annotated[JwtTokenService, Depends(get_token_service)],
+    sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> None:
+    token = request.cookies.get(settings.cookie_name)
+    if token:
+        LogoutUser(tokens=tokens, sessions=sessions).execute(token=token)
     response.delete_cookie(key=settings.cookie_name, path="/")
 
 
@@ -145,10 +164,12 @@ def export_me(
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
     projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
     activity: Annotated[SqlAlchemyActivityRepository, Depends(get_activity_repository)],
+    sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> ExportResponse:
     user = GetProfile(users=users).execute(user_id=user_id)
     return ExportResponse(
-        profile=UserResponse.from_domain(user),
+        profile=ExportedProfile.from_domain(user),
+        sessions=[SessionResponse.from_domain(s) for s in sessions.list_active(user_id)],
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
         focus_sessions=[

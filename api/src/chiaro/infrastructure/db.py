@@ -10,7 +10,13 @@ class Base(DeclarativeBase):
 
 def create_db_engine(database_url: str) -> Engine:
     # Prepared statements break behind transaction poolers such as PgBouncer.
-    return create_engine(database_url, pool_pre_ping=True, connect_args={"prepare_threshold": None})
+    # hide_parameters keeps the values of a failed query, which are personal data, out of its error.
+    return create_engine(
+        database_url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

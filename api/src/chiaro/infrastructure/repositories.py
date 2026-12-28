@@ -3,14 +3,24 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from chiaro.domain.activity import FocusSession, TaskCompletion
-from chiaro.domain.entities import Project, Task, TaskSort, TaskStatus, User, utc_now
+from chiaro.domain.entities import (
+    LoginSession,
+    Project,
+    Task,
+    TaskSort,
+    TaskStatus,
+    User,
+    utc_now,
+)
+from chiaro.domain.errors import ConflictError
 from chiaro.domain.filters import (
     DeletedStateRule,
     OverdueRule,
@@ -25,6 +35,7 @@ from chiaro.domain.filters import (
 from chiaro.infrastructure.models import (
     FocusSessionModel,
     ProjectModel,
+    SessionModel,
     TaskCompletionModel,
     TaskModel,
     UserModel,
@@ -92,6 +103,7 @@ def _to_user(model: UserModel) -> User:
         password_hash=model.password_hash,
         created_at=model.created_at.astimezone(UTC),
         updated_at=model.updated_at.astimezone(UTC),
+        last_seen_at=model.last_seen_at.astimezone(UTC),
     )
 
 
@@ -133,9 +145,17 @@ class SqlAlchemyUserRepository:
             password_hash=user.password_hash,
             created_at=user.created_at,
             updated_at=user.updated_at,
+            last_seen_at=user.last_seen_at,
         )
         self._session.add(model)
-        self._session.commit()
+        try:
+            self._session.commit()
+        except IntegrityError as exc:
+            # Two sign-ups with the same e-mail at the same moment.
+            self._session.rollback()
+            raise ConflictError(
+                "An account with this email already exists.", code="email_already_registered"
+            ) from exc
         return user
 
     def save(self, user: User) -> User:
@@ -173,6 +193,46 @@ class SqlAlchemyUserRepository:
         ).all()
         self._session.commit()
         return len(removed)
+
+
+class SqlAlchemySessionRepository:
+    def __init__(self, session: Session, *, minutes: int) -> None:
+        self._session = session
+        self._duration = timedelta(minutes=minutes)
+
+    def start(self, user_id: UUID) -> UUID:
+        now = utc_now()
+        model = SessionModel(
+            id=uuid4(), user_id=user_id, created_at=now, expires_at=now + self._duration
+        )
+        session_id = model.id
+        self._session.add(model)
+        self._session.commit()
+        return session_id
+
+    def find_user(self, session_id: UUID) -> UUID | None:
+        return self._session.scalar(
+            select(SessionModel.user_id).where(
+                SessionModel.id == session_id, SessionModel.expires_at > utc_now()
+            )
+        )
+
+    def end(self, session_id: UUID) -> None:
+        self._session.execute(delete(SessionModel).where(SessionModel.id == session_id))
+        self._session.commit()
+
+    def list_active(self, user_id: UUID) -> list[LoginSession]:
+        rows = self._session.scalars(
+            select(SessionModel)
+            .where(SessionModel.user_id == user_id, SessionModel.expires_at > utc_now())
+            .order_by(SessionModel.created_at)
+        )
+        return [
+            LoginSession(
+                created_at=row.created_at.astimezone(UTC), expires_at=row.expires_at.astimezone(UTC)
+            )
+            for row in rows
+        ]
 
 
 class SqlAlchemyTaskRepository:

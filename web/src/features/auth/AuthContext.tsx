@@ -8,6 +8,7 @@ import {
 } from "react";
 import * as authApi from "./api";
 import type { User } from "./api";
+import { forgetAccount } from "./localData";
 
 interface AuthContextValue {
   user: User | null;
@@ -63,10 +64,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updated);
   }, []);
 
-  const deleteAccount = useCallback(async (password: string) => {
-    await authApi.deleteAccount({ password });
-    setUser(null);
-  }, []);
+  const userId = user?.id;
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await authApi.deleteAccount({ password });
+      if (userId) forgetAccount(userId);
+      setUser(null);
+    },
+    [userId],
+  );
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, logout, updateName, deleteAccount }}>

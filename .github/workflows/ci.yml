@@ -44,7 +44,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: uv sync --dev
+        run: uv sync --locked --dev
 
       - name: Lint & format check (Ruff)
         run: |
@@ -81,7 +81,7 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Lint (Oxlint)
         run: npm run lint
@@ -131,12 +131,12 @@ jobs:
 
       - name: Install API dependencies
         working-directory: api
-        run: uv sync
+        run: uv sync --locked
 
       - name: Install Web dependencies & Playwright
         working-directory: web
         run: |
-          npm install
+          npm ci
           npx playwright install --with-deps chromium
 
       - name: Run migrations, start API, and execute Playwright E2E
