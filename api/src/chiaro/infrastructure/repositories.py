@@ -179,6 +179,17 @@ class SqlAlchemyTaskRepository:
         model = self._session.scalar(stmt)
         return _to_task(model) if model is not None else None
 
+    def get_for_update(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
+        # save() writes every field, so a stale read here would undo a concurrent edit.
+        stmt = (
+            select(TaskModel)
+            .where(TaskModel.id == task_id, TaskModel.owner_id == owner_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        model = self._session.scalar(stmt)
+        return _to_task(model) if model is not None else None
+
     def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage:
         conditions: list[ColumnElement[bool]] = [TaskModel.owner_id == owner_id]
         for rule in query.rules:
