@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "../i18n/LanguageToggle";
+import { TonePicker } from "../theme/TonePicker";
 import { Modal } from "../ui/Modal";
 
 interface SettingsModalProps {
@@ -14,6 +15,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     <Modal open={open} title={t("navigation.settings")} onClose={onClose}>
       <h3 className="mb-2 text-sm font-medium text-fg">{t("language.title")}</h3>
       <LanguageToggle fullLabels />
+      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.background")}</h3>
+      <TonePicker />
     </Modal>
   );
 }

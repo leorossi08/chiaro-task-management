@@ -170,6 +170,17 @@ export const enUS = {
   theme: {
     useLight: "Use light theme",
     useDark: "Use dark theme",
+    background: "Background",
+    dark: "Dark",
+    light: "Light",
+    tones: {
+      black: "Black",
+      graphite: "Graphite",
+      navy: "Navy",
+      white: "White",
+      paper: "Paper",
+      mist: "Gray",
+    },
   },
   projects: {
     selectLabel: "Project",

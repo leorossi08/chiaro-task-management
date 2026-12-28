@@ -168,6 +168,17 @@ export const ptBR = {
   theme: {
     useLight: "Usar tema claro",
     useDark: "Usar tema escuro",
+    background: "Fundo",
+    dark: "Escuro",
+    light: "Claro",
+    tones: {
+      black: "Preto",
+      graphite: "Grafite",
+      navy: "Azul-noite",
+      white: "Branco",
+      paper: "Papel",
+      mist: "Cinza",
+    },
   },
   projects: {
     selectLabel: "Projeto",
