@@ -2,7 +2,7 @@ export type TaskStatus = "todo" | "doing" | "done";
 
 export type TaskSort = "position" | "due_asc" | "due_desc" | "created_desc" | "title_asc";
 
-export type ViewMode = "board" | "trash";
+export type ViewMode = "board" | "trash" | "stats";
 
 export interface Task {
   id: string;

@@ -73,6 +73,43 @@ class TaskModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class FocusSessionModel(Base):
+    __tablename__ = "focus_sessions"
+    __table_args__ = (Index("ix_focus_sessions_owner_ended", "owner_id", "ended_at"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    ended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TaskCompletionModel(Base):
+    """No foreign key to the task: the history stays when the task is deleted for good."""
+
+    __tablename__ = "task_completions"
+    __table_args__ = (Index("ix_task_completions_owner_completed", "owner_id", "completed_at"),)
+
+    task_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class AuthAttemptModel(Base):
     __tablename__ = "auth_attempts"
     __table_args__ = (Index("ix_auth_attempts_key_created", "key_hash", "created_at"),)

@@ -16,7 +16,7 @@ from chiaro.domain.errors import (
     ValidationError,
 )
 from chiaro.http.middleware import RequestContextMiddleware
-from chiaro.http.routes import auth, health, maintenance, projects, tasks
+from chiaro.http.routes import activity, auth, health, maintenance, projects, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
 from chiaro.infrastructure.logging import configure_logging, request_id_ctx
@@ -106,5 +106,6 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(projects.router)
     app.include_router(tasks.router)
+    app.include_router(activity.router)
     app.include_router(maintenance.router)
     return app
