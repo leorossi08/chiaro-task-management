@@ -170,6 +170,17 @@ export const itIT = {
   theme: {
     useLight: "Usa tema chiaro",
     useDark: "Usa tema scuro",
+    background: "Sfondo",
+    dark: "Scuro",
+    light: "Chiaro",
+    tones: {
+      black: "Nero",
+      graphite: "Grafite",
+      navy: "Blu notte",
+      white: "Bianco",
+      paper: "Carta",
+      mist: "Grigio",
+    },
   },
   projects: {
     selectLabel: "Progetto",

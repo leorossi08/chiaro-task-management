@@ -17,6 +17,9 @@
           theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
         }
         document.documentElement.dataset.theme = theme;
+        try {
+          document.documentElement.dataset.tone = localStorage.getItem("chiaro.tone." + theme) || "";
+        } catch (e) {}
       })();
     </script>
     <title>Chiaro — Quadro de tarefas</title>

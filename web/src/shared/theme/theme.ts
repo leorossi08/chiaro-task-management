@@ -1,0 +1,77 @@
+import { useSyncExternalStore } from "react";
+
+export type Theme = "light" | "dark";
+
+/** Background tones of each theme. The first one is the default, styled in index.css. */
+export const TONES = {
+  dark: [
+    { id: "black", bg: "#000000", fg: "#fafafa" },
+    { id: "graphite", bg: "#18181b", fg: "#f4f4f5" },
+    { id: "navy", bg: "#0f172a", fg: "#f1f5f9" },
+  ],
+  light: [
+    { id: "white", bg: "#ffffff", fg: "#0a0a0a" },
+    { id: "paper", bg: "#f7f1e3", fg: "#1f1c15" },
+    { id: "mist", bg: "#e9ebee", fg: "#111318" },
+  ],
+} as const;
+
+export type ToneId = (typeof TONES)[Theme][number]["id"];
+
+const listeners = new Set<() => void>();
+
+function currentTheme(): Theme {
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+function currentTone(): ToneId {
+  const tones = TONES[currentTheme()];
+  const saved = document.documentElement.dataset.tone;
+  return (tones.find((tone) => tone.id === saved) ?? tones[0]).id;
+}
+
+function read(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // The look still changes, it just will not survive a reload.
+  }
+}
+
+/** Keeps the browser bar in the same colour as the page. */
+export function syncThemeColor() {
+  const tone = TONES[currentTheme()].find((item) => item.id === currentTone());
+  if (tone) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", tone.bg);
+}
+
+/** Switches theme. Each theme remembers its own tone. */
+export function setTheme(theme: Theme, tone?: ToneId) {
+  const next = tone ?? read(`chiaro.tone.${theme}`) ?? TONES[theme][0].id;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.tone = next;
+  save("chiaro.theme", theme);
+  save(`chiaro.tone.${theme}`, next);
+  syncThemeColor();
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useTheme(): { theme: Theme; tone: ToneId } {
+  const theme = useSyncExternalStore(subscribe, currentTheme);
+  const tone = useSyncExternalStore(subscribe, currentTone);
+  return { theme, tone };
+}

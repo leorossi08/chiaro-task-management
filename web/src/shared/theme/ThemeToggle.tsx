@@ -1,28 +1,14 @@
 import { Moon, Sun } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-
-type Theme = "light" | "dark";
+import { setTheme, useTheme } from "./theme";
 
 export function ThemeToggle() {
   const { t } = useTranslation();
-  const [theme, setTheme] = useState<Theme>(() =>
-    document.documentElement.dataset.theme === "light" ? "light" : "dark",
-  );
+  const { theme } = useTheme();
   const label = theme === "dark" ? t("theme.useLight") : t("theme.useDark");
 
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", next === "dark" ? "#000000" : "#ffffff");
-    try {
-      window.localStorage.setItem("chiaro.theme", next);
-    } catch {
-      // The theme still changes, it just will not survive a reload.
-    }
-    setTheme(next);
+    setTheme(theme === "dark" ? "light" : "dark");
   }
 
   return (
