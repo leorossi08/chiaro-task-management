@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Generator
+from concurrent.futures import Future, ThreadPoolExecutor
+from uuid import UUID
+
+import pytest
+from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
+from tests.conftest import seed_pg_user
+
+from chiaro.application.task_use_cases import DeleteTask, RestoreTask, UpdateTask
+from chiaro.domain.entities import Task
+from chiaro.domain.errors import NotFoundError
+from chiaro.infrastructure.db import create_session_factory
+from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository
+
+Edit = Callable[[SqlAlchemyTaskRepository, UUID, UUID], Task]
+
+
+def _rename(repo: SqlAlchemyTaskRepository, owner_id: UUID, task_id: UUID) -> Task:
+    return UpdateTask(repo, repo).execute(owner_id=owner_id, task_id=task_id, title="Novo título")
+
+
+def _describe(repo: SqlAlchemyTaskRepository, owner_id: UUID, task_id: UUID) -> Task:
+    return UpdateTask(repo, repo).execute(
+        owner_id=owner_id, task_id=task_id, description="Nova descrição"
+    )
+
+
+def _delete(repo: SqlAlchemyTaskRepository, owner_id: UUID, task_id: UUID) -> Task:
+    return DeleteTask(repo, repo).execute(owner_id=owner_id, task_id=task_id)
+
+
+def _restore(repo: SqlAlchemyTaskRepository, owner_id: UUID, task_id: UUID) -> Task:
+    return RestoreTask(repo, repo).execute(owner_id=owner_id, task_id=task_id)
+
+
+class _InterruptedRepository(SqlAlchemyTaskRepository):
+    """Runs a callback between the read and the write of the first edit."""
+
+    def __init__(self, session: Session, on_save: Callable[[], None]) -> None:
+        super().__init__(session)
+        self._on_save = on_save
+
+    def save(self, task: Task) -> Task:
+        self._on_save()
+        return super().save(task)
+
+
+class _Race:
+    def __init__(self, engine: Engine, pool: ThreadPoolExecutor) -> None:
+        self._engine = engine
+        self._sessions = create_session_factory(engine)
+        self._pool = pool
+
+    def run(self, first: Edit, second: Edit, owner_id: UUID, task_id: UUID) -> Future[Task]:
+        """Start `second` after `first` has read the task but before it writes."""
+        started: list[Future[Task]] = []
+
+        def interrupt() -> None:
+            future = self._pool.submit(self._run_alone, second, owner_id, task_id)
+            started.append(future)
+            self._wait_until_done_or_blocked(future)
+
+        with self._sessions() as session:
+            first(_InterruptedRepository(session, interrupt), owner_id, task_id)
+        started[0].exception(timeout=10)
+        return started[0]
+
+    def _run_alone(self, edit: Edit, owner_id: UUID, task_id: UUID) -> Task:
+        with self._sessions() as session:
+            return edit(SqlAlchemyTaskRepository(session), owner_id, task_id)
+
+    def _wait_until_done_or_blocked(self, future: Future[Task]) -> None:
+        blocked = text(
+            "SELECT count(*) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        )
+        deadline = time.monotonic() + 10
+        with self._engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            while not future.done() and not conn.scalar(blocked):
+                assert time.monotonic() < deadline, "second edit neither finished nor blocked"
+                time.sleep(0.01)
+
+
+@pytest.fixture()
+def race(pg_engine: Engine) -> Generator[_Race, None, None]:
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        yield _Race(pg_engine, pool)
+
+
+def _seed_task(session: Session) -> Task:
+    owner_id = seed_pg_user(session)
+    return SqlAlchemyTaskRepository(session).add(Task.create(owner_id=owner_id, title="Original"))
+
+
+def _reload(session: Session, task: Task) -> Task:
+    session.expire_all()
+    stored = SqlAlchemyTaskRepository(session).get_by_id(owner_id=task.owner_id, task_id=task.id)
+    assert stored is not None
+    return stored
+
+
+def test_simultaneous_edits_of_different_fields_are_both_kept(
+    race: _Race, pg_session: Session
+) -> None:
+    task = _seed_task(pg_session)
+
+    race.run(_rename, _describe, task.owner_id, task.id).result()
+
+    stored = _reload(pg_session, task)
+    assert (stored.title, stored.description) == ("Novo título", "Nova descrição")
+
+
+def test_edit_waiting_for_a_delete_sees_the_task_as_deleted(
+    race: _Race, pg_session: Session
+) -> None:
+    task = _seed_task(pg_session)
+
+    second = race.run(_delete, _describe, task.owner_id, task.id)
+
+    assert isinstance(second.exception(), NotFoundError)
+    assert _reload(pg_session, task).is_deleted
+
+
+def test_edit_waiting_for_a_restore_is_applied(race: _Race, pg_session: Session) -> None:
+    task = _seed_task(pg_session)
+    _delete(SqlAlchemyTaskRepository(pg_session), task.owner_id, task.id)
+
+    race.run(_restore, _describe, task.owner_id, task.id).result()
+
+    stored = _reload(pg_session, task)
+    assert not stored.is_deleted
+    assert stored.description == "Nova descrição"

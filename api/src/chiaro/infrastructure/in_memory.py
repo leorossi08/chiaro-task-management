@@ -72,6 +72,9 @@ class InMemoryTaskRepository:
             return None
         return deepcopy(task)
 
+    def get_for_update(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
+        return self.get_by_id(owner_id=owner_id, task_id=task_id)
+
     def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage:
         matching = [
             deepcopy(task)
