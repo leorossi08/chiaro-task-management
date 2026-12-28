@@ -19,6 +19,10 @@ export const enUS = {
       short: "EN",
       label: "English (United States)",
     },
+    itIT: {
+      short: "IT",
+      label: "Italian (Italy)",
+    },
   },
   common: {
     close: "Close",

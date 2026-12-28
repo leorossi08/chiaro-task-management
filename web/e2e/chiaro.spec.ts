@@ -96,6 +96,13 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await expect(
     page.getByTestId("column-done").getByText("Escrever o README", { exact: true }),
   ).toBeVisible();
+
+  // Italian is offered in the same place and also survives a reload
+  await desktopSidebar.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Italian (Italy)" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "it-IT");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Nuova attività", exact: true })).toBeVisible();
 });
 
 test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem overflow", async ({
