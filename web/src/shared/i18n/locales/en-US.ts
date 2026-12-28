@@ -150,6 +150,12 @@ export const enUS = {
     deleteConfirm: "Confirm deletion",
     deleteWarning: "This erases the project and all its tasks, including the trash. It cannot be undone.",
   },
+  markdownEditor: {
+    mode: "Editor mode",
+    raw: "Raw",
+    preview: "Preview",
+    empty: "Nothing to preview yet.",
+  },
   details: {
     label: "Details",
     open: "Details of {{title}}",
