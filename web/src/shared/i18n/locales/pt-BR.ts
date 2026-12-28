@@ -7,6 +7,7 @@ export const ptBR = {
     version: "v1.0",
   },
   language: {
+    title: "Idioma",
     groupLabel: "Selecionar idioma",
     ptBR: {
       short: "PT",
@@ -42,6 +43,7 @@ export const ptBR = {
     noTags: "Nenhuma tag ainda",
     allTags: "Todas as tags",
     shortcuts: "Atalhos",
+    settings: "Configurações",
     profile: "Perfil",
   },
   footer: {

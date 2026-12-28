@@ -1,7 +1,6 @@
 import { Logo } from "../ui/Logo";
 import { Menu, PanelLeftClose, PanelLeftOpen, Plus, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { LanguageToggle } from "../i18n/LanguageToggle";
 import { ThemeToggle } from "../theme/ThemeToggle";
 import { Button } from "../ui/Button";
 
@@ -82,7 +81,6 @@ export function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          <LanguageToggle />
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
