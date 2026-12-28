@@ -243,9 +243,9 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
 
   const border = () => card.evaluate((el) => getComputedStyle(el).borderTopColor);
   const before = await border();
-  await page.getByRole("button", { name: "Nome e cores" }).click();
+  await page.getByRole("button", { name: "Cor de A fazer" }).click();
   await page.getByRole("button", { name: "A fazer: #f97316" }).click();
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("button", { name: "A fazer: #f97316" })).toHaveCount(0);
   await expect.poll(border).not.toBe(before);
 
   await page.getByRole("button", { name: "Detalhes de Planejar o site" }).click();
@@ -267,4 +267,9 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
   await picker.selectOption({ label: "Site novo" });
   await page.reload();
   await expect(card).toBeVisible();
+  await page.getByRole("button", { name: "Cor de A fazer" }).click();
+  await expect(page.getByRole("button", { name: "A fazer: #f97316" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
