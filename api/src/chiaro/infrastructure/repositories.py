@@ -34,6 +34,7 @@ from chiaro.domain.filters import (
 )
 from chiaro.infrastructure.models import (
     FocusSessionModel,
+    PasswordResetModel,
     ProjectModel,
     SessionModel,
     TaskCompletionModel,
@@ -233,6 +234,43 @@ class SqlAlchemySessionRepository:
             )
             for row in rows
         ]
+
+
+class SqlAlchemyPasswordResetRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, *, user_id: UUID, token_hash: str, expires_at: datetime) -> None:
+        self._session.add(
+            PasswordResetModel(token_hash=token_hash, user_id=user_id, expires_at=expires_at)
+        )
+        self._session.commit()
+
+    def redeem(self, *, token_hash: str, password_hash: str) -> str | None:
+        # Deleting is the check: of two requests with the same link, only one gets the row.
+        user_id = self._session.scalar(
+            delete(PasswordResetModel)
+            .where(
+                PasswordResetModel.token_hash == token_hash,
+                PasswordResetModel.expires_at > utc_now(),
+            )
+            .returning(PasswordResetModel.user_id)
+        )
+        if user_id is None:
+            self._session.rollback()
+            return None
+        email = self._session.scalar(
+            update(UserModel)
+            .where(UserModel.id == user_id)
+            .values(password_hash=password_hash, updated_at=utc_now())
+            .returning(UserModel.email)
+        )
+        self._session.execute(delete(SessionModel).where(SessionModel.user_id == user_id))
+        self._session.execute(
+            delete(PasswordResetModel).where(PasswordResetModel.user_id == user_id)
+        )
+        self._session.commit()
+        return email
 
 
 class SqlAlchemyTaskRepository:

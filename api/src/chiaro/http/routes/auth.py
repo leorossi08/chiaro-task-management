@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from time import monotonic, sleep
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
@@ -14,12 +15,15 @@ from chiaro.application.auth_use_cases import (
     RegisterUser,
     UpdateProfile,
 )
+from chiaro.application.password_reset import RequestPasswordReset, ResetPassword
 from chiaro.domain.entities import utc_now
 from chiaro.http.dependencies import (
     get_activity_repository,
     get_app_settings,
     get_current_user_id,
+    get_email_sender,
     get_password_hasher,
+    get_password_reset_repository,
     get_project_repository,
     get_session_repository,
     get_task_repository,
@@ -31,9 +35,11 @@ from chiaro.http.schemas import (
     ExportedProfile,
     ExportResponse,
     FocusSessionResponse,
+    ForgotPasswordRequest,
     LoginRequest,
     ProjectResponse,
     RegisterRequest,
+    ResetPasswordRequest,
     SessionResponse,
     TaskCompletionResponse,
     TaskResponse,
@@ -41,8 +47,10 @@ from chiaro.http.schemas import (
     UserResponse,
 )
 from chiaro.infrastructure.config import Settings
+from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
+    SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
     SqlAlchemyTaskRepository,
@@ -121,6 +129,40 @@ def login(
     request.app.state.login_ip_limiter.forgive(ip)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
+
+
+@router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(
+    body: ForgotPasswordRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
+    resets: Annotated[SqlAlchemyPasswordResetRepository, Depends(get_password_reset_repository)],
+    email: Annotated[BrevoEmailSender, Depends(get_email_sender)],
+) -> None:
+    started = monotonic()
+    # Counted before looking the account up, so the limit is the same for any address.
+    request.app.state.forgot_ip_limiter.hit(_client_ip(request, settings))
+    request.app.state.forgot_account_limiter.hit(str(body.email).strip().lower())
+    use_case = RequestPasswordReset(users, resets, email, app_url=settings.app_url)
+    use_case.execute(email=str(body.email), language=body.language)
+    # Sending is slow; without this the response time would reveal who has an account.
+    sleep(max(0.0, settings.password_reset_min_seconds - (monotonic() - started)))
+
+
+@router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(
+    body: ResetPasswordRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    resets: Annotated[SqlAlchemyPasswordResetRepository, Depends(get_password_reset_repository)],
+    hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
+) -> None:
+    ip = _client_ip(request, settings)
+    request.app.state.reset_limiter.hit(ip)
+    email = ResetPassword(resets, hasher).execute(token=body.token, password=body.password)
+    # Whoever was locked out for guessing the old password can sign in right away.
+    request.app.state.login_account_limiter.reset(f"{ip}|{email}")
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

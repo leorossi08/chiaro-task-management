@@ -20,6 +20,7 @@ from chiaro.http.middleware import RequestContextMiddleware
 from chiaro.http.routes import activity, auth, health, maintenance, projects, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
+from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.logging import configure_logging, request_id_ctx
 from chiaro.infrastructure.rate_limit import RateLimiter
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
@@ -55,6 +56,10 @@ def create_app(
         expires_minutes=resolved_settings.jwt_expires_minutes,
     )
 
+    app.state.email_sender = BrevoEmailSender(
+        api_key=resolved_settings.brevo_key, sender=resolved_settings.email_from
+    )
+
     # 5 wrong passwords per account and IP, 20 per IP, 10 sign-ups per IP.
     app.state.login_account_limiter = RateLimiter(
         session_factory, name="login-account", limit=5, window_seconds=15 * 60
@@ -64,6 +69,17 @@ def create_app(
     )
     app.state.register_limiter = RateLimiter(
         session_factory, name="register", limit=10, window_seconds=60 * 60
+    )
+
+    # Each request for a link may send an e-mail: 3 per address, 10 per IP.
+    app.state.forgot_account_limiter = RateLimiter(
+        session_factory, name="forgot-account", limit=3, window_seconds=60 * 60
+    )
+    app.state.forgot_ip_limiter = RateLimiter(
+        session_factory, name="forgot-ip", limit=10, window_seconds=60 * 60
+    )
+    app.state.reset_limiter = RateLimiter(
+        session_factory, name="reset", limit=10, window_seconds=15 * 60
     )
 
     app.add_middleware(

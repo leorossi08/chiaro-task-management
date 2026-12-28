@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     # Protects the scheduled clean-up endpoint. Vercel sends it in the Authorization header.
     cron_secret: str | None = None
 
+    # Password recovery. Without the key no e-mail leaves; the rest of the app works.
+    brevo_key: str | None = None
+    email_from: str = "chiaro-tasks@protonmail.com"
+    # Where the links in e-mails point. Never taken from the request headers.
+    app_url: str = "https://chiaro-task-management.vercel.app"
+    # Asking for a link always takes at least this long, with or without an account.
+    password_reset_min_seconds: float = 1.5
+
     # Only true behind a proxy that overwrites X-Forwarded-For. Vercel sets VERCEL=1.
     vercel: bool = False
 

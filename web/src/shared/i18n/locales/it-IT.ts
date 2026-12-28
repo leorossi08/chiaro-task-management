@@ -71,6 +71,19 @@ export const itIT = {
       submit: "Crea account",
       passwordPlaceholder: "Almeno 8 caratteri",
     },
+    forgot: {
+      link: "Ho dimenticato la password",
+      hint: "Inserisci l’e-mail dell’account. Ti invieremo un link per creare una nuova password.",
+      sent: "Se esiste un account con questa e-mail, abbiamo inviato un link. Controlla anche lo spam.",
+      submit: "Invia link",
+      back: "Torna all’accesso",
+    },
+    reset: {
+      title: "Crea una nuova password",
+      password: "Nuova password",
+      submit: "Salva password",
+      done: "Password cambiata. Accedi con quella nuova.",
+    },
     fields: {
       name: "Nome",
       namePlaceholder: "Il tuo nome",
@@ -103,7 +116,7 @@ export const itIT = {
       },
       data: {
         title: "Cosa conserviamo",
-        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento.",
+        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento. Se chiedi una nuova password, conserviamo un codice temporaneo del link inviato.",
       },
       why: {
         title: "Perché",
@@ -111,11 +124,11 @@ export const itIT = {
       },
       where: {
         title: "Dove si trovano",
-        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database.",
+        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database. L’e-mail di recupero della password è inviata da Brevo, azienda francese, che riceve il tuo indirizzo e-mail e il messaggio.",
       },
       retention: {
         title: "Per quanto tempo",
-        body: "Finché non elimini l'account o non lo usi per 90 giorni. Quando elimini definitivamente un'attività, conserviamo solo la data in cui è stata completata, per la schermata Andamento; anche questa viene eliminata con l'account. I dati sui tentativi di accesso e i login scaduti vengono eliminati in circa un giorno. Dopo l'eliminazione, i backup crittografati del fornitore del database possono durare fino a 30 giorni.",
+        body: "Finché non elimini l'account o non lo usi per 90 giorni. Quando elimini definitivamente un'attività, conserviamo solo la data in cui è stata completata, per la schermata Andamento; anche questa viene eliminata con l'account. I dati sui tentativi di accesso e i login scaduti vengono eliminati in circa un giorno. Dopo l'eliminazione, i backup crittografati del fornitore del database possono durare fino a 30 giorni. Il codice di recupero vale 30 minuti e viene cancellato quando è usato o entro circa un giorno.",
       },
       rights: {
         title: "I tuoi diritti",
@@ -318,6 +331,7 @@ export const itIT = {
     last_project: "Non è possibile eliminare l'unico progetto.",
     invalid_project_name: "Il nome del progetto deve avere tra 1 e 60 caratteri.",
     invalid_color: "Colore non valido.",
+    reset_link_invalid: "Questo link non è più valido. Chiedine uno nuovo in “Ho dimenticato la password”.",
     wrong_password: "Password errata.",
     user_not_found: "Utente non trovato.",
     auth_required: "Autenticazione richiesta.",

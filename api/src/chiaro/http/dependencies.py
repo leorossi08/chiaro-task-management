@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from chiaro.domain.errors import UnauthorizedError
 from chiaro.infrastructure.config import Settings
+from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
+    SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
     SqlAlchemyTaskRepository,
@@ -52,6 +54,17 @@ def get_activity_repository(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> SqlAlchemyActivityRepository:
     return SqlAlchemyActivityRepository(session)
+
+
+def get_password_reset_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SqlAlchemyPasswordResetRepository:
+    return SqlAlchemyPasswordResetRepository(session)
+
+
+def get_email_sender(request: Request) -> BrevoEmailSender:
+    sender: BrevoEmailSender = request.app.state.email_sender
+    return sender
 
 
 def get_password_hasher(request: Request) -> Argon2PasswordHasher:

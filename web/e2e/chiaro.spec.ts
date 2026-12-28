@@ -8,8 +8,8 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
 
   await page.goto("/");
 
-  // Switch to PT-BR explicitly via LanguageToggle and verify <html lang>
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  // The sign-in screen is only in Portuguese, even with the browser in English
+  await expect(page.getByRole("button", { name: /Português|Portuguese/i })).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 
   await page.getByRole("button", { name: "Criar conta" }).click();
@@ -112,7 +112,6 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   const uniqueEmail = `resp.${Date.now()}@chiaro.app`;
 
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Léo Rossi");
   await page.getByLabel("E-mail").fill(uniqueEmail);
@@ -173,7 +172,6 @@ test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page })
   const uniqueEmail = `lgpd.${Date.now()}@chiaro.app`;
 
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByText("não coloque dados sensíveis")).toBeVisible();
   await page.getByRole("button", { name: "Aviso de privacidade" }).click();
@@ -206,7 +204,6 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
   // The floating button only animates when motion is allowed; tests need it still.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Pessoa Foco");
   await page.getByLabel("E-mail").fill(`pomo.${Date.now()}@chiaro.app`);
@@ -229,7 +226,6 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
 test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Usar tema claro" }).click();
@@ -240,7 +236,6 @@ test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) =
 
 test("projetos, cores e detalhes em markdown", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Pessoa Projeto");
   await page.getByLabel("E-mail").fill(`proj.${Date.now()}@chiaro.app`);
@@ -298,7 +293,6 @@ test("desempenho: conta o foco terminado e a tarefa concluída", async ({ page }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Pessoa Dados");
   await page.getByLabel("E-mail").fill(`stats.${Date.now()}@chiaro.app`);

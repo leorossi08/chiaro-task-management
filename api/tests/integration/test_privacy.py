@@ -140,8 +140,10 @@ def test_download_has_every_stored_field(api_client: TestClient, pg_session: Ses
     assert api_client.put(f"/focus-sessions/{session_id}", json=focus).status_code == 204
     exported = api_client.get("/auth/me/export").json()
 
-    # Attempts hold only hashed keys that expire, with no link to the account.
-    personal = {name: t for name, t in Base.metadata.tables.items() if name != "auth_attempts"}
+    # Attempts hold only hashed keys that expire, with no link to the account. A reset
+    # link is a 30-minute secret: putting it in a file would help whoever gets the file.
+    skipped = {"auth_attempts", "password_resets"}
+    personal = {name: t for name, t in Base.metadata.tables.items() if name not in skipped}
     assert set(personal) == set(EXPORTED_AS), "decide how the new table enters the download"
     for name, table in personal.items():
         assert pg_session.scalar(select(func.count()).select_from(table)) == 1

@@ -21,6 +21,7 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "invalid_project_name",
   "invalid_color",
   "wrong_password",
+  "reset_link_invalid",
   "user_not_found",
   "auth_required",
   "session_invalid",
