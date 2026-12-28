@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { newId } from "../../shared/lib/id";
+import { sendFocus } from "./focusQueue";
 import * as timer from "./timer";
 import type { TimerState } from "./timer";
 
@@ -7,7 +9,11 @@ const STORAGE_KEY = "chiaro.pomodoro";
 function load(): TimerState {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "") as TimerState;
-    if (saved.phase in timer.DURATIONS && typeof saved.remaining === "number") return saved;
+    if (saved.phase in timer.DURATIONS && typeof saved.remaining === "number") {
+      // A focus already running when this version arrived has no id yet.
+      const unnamed = saved.phase === "focus" && saved.endsAt !== null && !saved.focusId;
+      return unnamed ? { ...saved, focusId: newId() } : saved;
+    }
   } catch {
     // Nothing saved yet, or storage is unavailable.
   }
@@ -25,7 +31,13 @@ function beep(audio: AudioContext) {
   tone.stop(audio.currentTime + 0.8);
 }
 
-export function usePomodoro() {
+interface PomodoroOptions {
+  userId: string;
+  projectId: string | null;
+  onFocusSaved: () => void;
+}
+
+export function usePomodoro({ userId, projectId, onFocusSaved }: PomodoroOptions) {
   const [state, setState] = useState(load);
   const [now, setNow] = useState(() => Date.now());
   const audio = useRef<AudioContext | null>(null);
@@ -45,20 +57,40 @@ export function usePomodoro() {
     return () => window.clearInterval(id);
   }, [running]);
 
+  // Retries what could not be sent before.
+  useEffect(() => {
+    const retry = () => {
+      void sendFocus(userId).then((saved) => saved && onFocusSaved());
+    };
+    retry();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [onFocusSaved, userId]);
+
   useEffect(() => {
     if (state.endsAt !== null && now >= state.endsAt) {
       if (audio.current) beep(audio.current);
+      if (state.phase === "focus" && state.focusId) {
+        void sendFocus(userId, {
+          id: state.focusId,
+          project_id: state.projectId ?? null,
+          seconds: timer.DURATIONS.focus / 1000,
+          ended_at: new Date(state.endsAt).toISOString(),
+        }).then((saved) => saved && onFocusSaved());
+      }
       setState(timer.advance(state, true));
     }
-  }, [now, state]);
+  }, [now, onFocusSaved, state, userId]);
 
   const toggle = useCallback(() => {
     // Browsers only allow sound after a click, so the audio context is created here.
     if (!audio.current && "AudioContext" in window) audio.current = new AudioContext();
     const current = Date.now();
     setNow(current);
-    setState((s) => (s.endsAt === null ? timer.start(s, current) : timer.pause(s, current)));
-  }, []);
+    setState((s) =>
+      s.endsAt === null ? timer.start(s, current, projectId) : timer.pause(s, current),
+    );
+  }, [projectId]);
 
   return {
     phase: state.phase,

@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from chiaro.domain.activity import FocusSession, TaskCompletion
 from chiaro.domain.entities import Project, Task, TaskStatus, User
 from chiaro.domain.filters import TaskPage, TaskQuery
 
@@ -93,6 +94,24 @@ class ProjectRepository(Protocol):
     def delete(self, *, owner_id: UUID, project_id: UUID) -> None:
         """Remove the project and its tasks."""
         ...
+
+
+class ActivityRepository(Protocol):
+    def lock_and_count_focus(self, *, owner_id: UUID, start: datetime, end: datetime) -> int:
+        """Count sessions in the interval, blocking concurrent counts until the next write."""
+        ...
+
+    def add_focus(self, session: FocusSession) -> None:
+        """Does nothing when the id is already stored."""
+        ...
+
+    def list_focus(
+        self, *, owner_id: UUID, since: datetime | None = None, project_id: UUID | None = None
+    ) -> list[FocusSession]: ...
+
+    def list_completions(
+        self, *, owner_id: UUID, since: datetime | None = None, project_id: UUID | None = None
+    ) -> list[TaskCompletion]: ...
 
 
 class PasswordHasher(Protocol):
