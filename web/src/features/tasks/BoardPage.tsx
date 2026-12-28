@@ -17,6 +17,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { translateApiError } from "../../shared/i18n/errors";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { Footer } from "../../shared/layout/Footer";
@@ -232,6 +233,15 @@ export function BoardPage() {
     void moveTaskOptimistic(String(active.id), resolved.status, resolved.position);
   }
 
+  async function handleColorChange(status: TaskStatus, color: string | null) {
+    if (!project) return;
+    try {
+      await projects.setColor(project, status, color);
+    } catch (err) {
+      showToast({ text: translateApiError(err, t) });
+    }
+  }
+
   async function handleSaveTask(values: TaskFormValues) {
     if (editingTask) {
       await updateTask(editingTask.id, {
@@ -391,6 +401,8 @@ export function BoardPage() {
                     status={col.status}
                     label={t(col.labelKey)}
                     column={columns[col.status]}
+                    color={project?.[`color_${col.status}`] ?? null}
+                    onColorChange={(status, color) => void handleColorChange(status, color)}
                     isDropTarget={Boolean(draggingTask && overColumn === col.status)}
                     onAddClick={openCreateModal}
                     onEdit={openEditModal}
