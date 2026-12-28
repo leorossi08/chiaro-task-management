@@ -15,6 +15,7 @@ from chiaro.application.auth_use_cases import (
 )
 from chiaro.domain.entities import utc_now
 from chiaro.http.dependencies import (
+    get_activity_repository,
     get_app_settings,
     get_current_user_id,
     get_password_hasher,
@@ -26,15 +27,18 @@ from chiaro.http.dependencies import (
 from chiaro.http.schemas import (
     DeleteAccountRequest,
     ExportResponse,
+    FocusSessionResponse,
     LoginRequest,
     ProjectResponse,
     RegisterRequest,
+    TaskCompletionResponse,
     TaskResponse,
     UpdateProfileRequest,
     UserResponse,
 )
 from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import (
+    SqlAlchemyActivityRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemyTaskRepository,
     SqlAlchemyUserRepository,
@@ -140,12 +144,20 @@ def export_me(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
     projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
+    activity: Annotated[SqlAlchemyActivityRepository, Depends(get_activity_repository)],
 ) -> ExportResponse:
     user = GetProfile(users=users).execute(user_id=user_id)
     return ExportResponse(
         profile=UserResponse.from_domain(user),
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
+        focus_sessions=[
+            FocusSessionResponse.from_domain(s) for s in activity.list_focus(owner_id=user_id)
+        ],
+        task_completions=[
+            TaskCompletionResponse.from_domain(c)
+            for c in activity.list_completions(owner_id=user_id)
+        ],
     )
 
 

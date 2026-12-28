@@ -19,7 +19,7 @@ function readFiltersFromUrl(): TaskFilters {
     tag: params.get("tag") ?? "",
     overdue: params.get("overdue") === "1",
     sort: rawSort && VALID_SORTS.has(rawSort) ? rawSort : "position",
-    view: rawView === "trash" ? "trash" : "board",
+    view: rawView === "trash" || rawView === "stats" ? rawView : "board",
   };
 }
 
@@ -29,7 +29,7 @@ function writeFiltersToUrl(filters: TaskFilters): void {
   if (filters.tag.trim()) params.set("tag", filters.tag.trim());
   if (filters.overdue) params.set("overdue", "1");
   if (filters.sort !== "position") params.set("sort", filters.sort);
-  if (filters.view === "trash") params.set("view", "trash");
+  if (filters.view !== "board") params.set("view", filters.view);
 
   const query = params.toString();
   const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}`;

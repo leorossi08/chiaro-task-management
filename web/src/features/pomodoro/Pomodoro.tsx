@@ -6,10 +6,16 @@ import { DURATIONS, formatTime } from "./timer";
 import { TomatoIcon } from "./TomatoIcon";
 import { usePomodoro } from "./usePomodoro";
 
-export function Pomodoro() {
+interface PomodoroProps {
+  userId: string;
+  projectId: string | null;
+  onFocusSaved: () => void;
+}
+
+export function Pomodoro(props: PomodoroProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { phase, running, left, focusDone, toggle, reset, skip } = usePomodoro();
+  const { phase, running, left, focusDone, toggle, reset, skip } = usePomodoro(props);
   const started = running || left < DURATIONS[phase];
 
   return (

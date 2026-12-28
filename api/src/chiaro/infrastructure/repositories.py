@@ -6,9 +6,11 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from chiaro.domain.entities import Project, Task, TaskSort, TaskStatus, User
+from chiaro.domain.activity import FocusSession, TaskCompletion
+from chiaro.domain.entities import Project, Task, TaskSort, TaskStatus, User, utc_now
 from chiaro.domain.filters import (
     DeletedStateRule,
     OverdueRule,
@@ -20,7 +22,13 @@ from chiaro.domain.filters import (
     TaskPage,
     TaskQuery,
 )
-from chiaro.infrastructure.models import ProjectModel, TaskModel, UserModel
+from chiaro.infrastructure.models import (
+    FocusSessionModel,
+    ProjectModel,
+    TaskCompletionModel,
+    TaskModel,
+    UserModel,
+)
 
 RuleTranslator = Callable[[Any], ColumnElement[bool]]
 
@@ -268,6 +276,7 @@ class SqlAlchemyTaskRepository:
             updated_at=task.updated_at,
         )
         self._session.add(model)
+        self._track_completion(model, previous=None)
         self._session.commit()
         return _to_task(model)
 
@@ -280,6 +289,7 @@ class SqlAlchemyTaskRepository:
         )
         if model is None:
             return self.add(task)
+        previous_status = model.status
         model.title = task.title
         model.description = task.description
         model.status = task.status.value
@@ -288,6 +298,7 @@ class SqlAlchemyTaskRepository:
         model.tags = list(task.tags)
         model.deleted_at = task.deleted_at
         model.updated_at = task.updated_at
+        self._track_completion(model, previous=previous_status)
         self._session.commit()
         return _to_task(model)
 
@@ -360,8 +371,29 @@ class SqlAlchemyTaskRepository:
             for idx, item in enumerate(source_siblings):
                 item.position = idx
 
+        self._track_completion(moving, previous=source_status)
         self._session.commit()
         return _to_task(moving)
+
+    def _track_completion(self, model: TaskModel, *, previous: str | None) -> None:
+        """Entering DONE records the moment; leaving it takes the record back."""
+        if model.status == previous:
+            return
+        if model.status == TaskStatus.DONE.value:
+            self._session.execute(
+                insert(TaskCompletionModel)
+                .values(
+                    task_id=model.id,
+                    owner_id=model.owner_id,
+                    project_id=model.project_id,
+                    completed_at=utc_now(),
+                )
+                .on_conflict_do_nothing()
+            )
+        elif previous == TaskStatus.DONE.value:
+            self._session.execute(
+                delete(TaskCompletionModel).where(TaskCompletionModel.task_id == model.id)
+            )
 
     def _translate_rule(self, rule: TaskFilterRule) -> ColumnElement[bool]:
         translator = FILTER_TRANSLATORS.get(type(rule))
@@ -455,3 +487,72 @@ class SqlAlchemyProjectRepository:
             )
         )
         self._session.commit()
+
+
+class SqlAlchemyActivityRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def lock_and_count_focus(self, *, owner_id: UUID, start: datetime, end: datetime) -> int:
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"focus|{owner_id}"}
+        )
+        stmt = (
+            select(func.count())
+            .select_from(FocusSessionModel)
+            .where(
+                FocusSessionModel.owner_id == owner_id,
+                FocusSessionModel.ended_at.between(start, end),
+            )
+        )
+        return self._session.scalar(stmt) or 0
+
+    def add_focus(self, session: FocusSession) -> None:
+        self._session.execute(
+            insert(FocusSessionModel)
+            .values(
+                id=session.id,
+                owner_id=session.owner_id,
+                project_id=session.project_id,
+                seconds=session.seconds,
+                ended_at=session.ended_at,
+            )
+            .on_conflict_do_nothing()
+        )
+        self._session.commit()
+
+    def list_focus(
+        self, *, owner_id: UUID, since: datetime | None = None, project_id: UUID | None = None
+    ) -> list[FocusSession]:
+        stmt = select(FocusSessionModel).where(FocusSessionModel.owner_id == owner_id)
+        if since is not None:
+            stmt = stmt.where(FocusSessionModel.ended_at >= since)
+        if project_id is not None:
+            stmt = stmt.where(FocusSessionModel.project_id == project_id)
+        return [
+            FocusSession(
+                id=row.id,
+                owner_id=row.owner_id,
+                project_id=row.project_id,
+                seconds=row.seconds,
+                ended_at=row.ended_at.astimezone(UTC),
+            )
+            for row in self._session.scalars(stmt.order_by(FocusSessionModel.ended_at))
+        ]
+
+    def list_completions(
+        self, *, owner_id: UUID, since: datetime | None = None, project_id: UUID | None = None
+    ) -> list[TaskCompletion]:
+        stmt = select(TaskCompletionModel).where(TaskCompletionModel.owner_id == owner_id)
+        if since is not None:
+            stmt = stmt.where(TaskCompletionModel.completed_at >= since)
+        if project_id is not None:
+            stmt = stmt.where(TaskCompletionModel.project_id == project_id)
+        return [
+            TaskCompletion(
+                task_id=row.task_id,
+                project_id=row.project_id,
+                completed_at=row.completed_at.astimezone(UTC),
+            )
+            for row in self._session.scalars(stmt.order_by(TaskCompletionModel.completed_at))
+        ]
