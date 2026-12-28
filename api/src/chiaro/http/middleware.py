@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
 from chiaro.infrastructure.logging import request_id_ctx
 
@@ -32,7 +32,16 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                     }
                 },
             )
-            raise
+            # Not raised again: the server would log the message, which can quote personal data.
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "error": "internal_error",
+                    "detail": "Internal server error.",
+                    "request_id": req_id,
+                },
+                headers={"X-Request-ID": req_id},
+            )
         finally:
             request_id_ctx.reset(token)
 

@@ -14,7 +14,6 @@ _MIN_DATETIME = datetime(1, 1, 1, tzinfo=UTC)
 class InMemoryUserRepository:
     def __init__(self) -> None:
         self._users: dict[UUID, User] = {}
-        self._seen: dict[UUID, datetime] = {}
 
     def get_by_id(self, user_id: UUID) -> User | None:
         user = self._users.get(user_id)
@@ -30,7 +29,6 @@ class InMemoryUserRepository:
     def add(self, user: User) -> User:
         stored = deepcopy(user)
         self._users[stored.id] = stored
-        self._seen[stored.id] = stored.created_at
         return deepcopy(stored)
 
     def save(self, user: User) -> User:
@@ -43,14 +41,13 @@ class InMemoryUserRepository:
 
     def mark_seen(self, user_id: UUID, now: datetime) -> None:
         if user_id in self._users:
-            self._seen[user_id] = now
+            self._users[user_id].last_seen_at = now
 
     def delete(self, user_id: UUID) -> None:
         self._users.pop(user_id, None)
-        self._seen.pop(user_id, None)
 
     def delete_inactive(self, *, before: datetime) -> int:
-        stale = [user_id for user_id, seen in self._seen.items() if seen < before]
+        stale = [user.id for user in self._users.values() if user.last_seen_at < before]
         for user_id in stale:
             self.delete(user_id)
         return len(stale)

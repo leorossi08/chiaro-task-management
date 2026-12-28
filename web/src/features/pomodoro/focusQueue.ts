@@ -8,11 +8,11 @@ export interface FinishedFocus {
 }
 
 // Per account, so a shared browser never credits one person's focus to another.
-const storageKey = (userId: string) => `chiaro.focus.${userId}`;
+export const focusStorageKey = (userId: string) => `chiaro.focus.${userId}`;
 
 function read(userId: string): FinishedFocus[] {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(storageKey(userId)) ?? "[]");
+    const saved: unknown = JSON.parse(window.localStorage.getItem(focusStorageKey(userId)) ?? "[]");
     return Array.isArray(saved) ? (saved as FinishedFocus[]) : [];
   } catch {
     return [];
@@ -21,8 +21,8 @@ function read(userId: string): FinishedFocus[] {
 
 function write(userId: string, items: FinishedFocus[]) {
   try {
-    if (items.length > 0) window.localStorage.setItem(storageKey(userId), JSON.stringify(items));
-    else window.localStorage.removeItem(storageKey(userId));
+    if (items.length > 0) window.localStorage.setItem(focusStorageKey(userId), JSON.stringify(items));
+    else window.localStorage.removeItem(focusStorageKey(userId));
   } catch {
     // Storage is unavailable; there is nothing else to fall back to.
   }

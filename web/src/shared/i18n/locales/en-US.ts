@@ -93,7 +93,7 @@ export const enUS = {
     yourData: "Your data",
     export: "Download my data",
     deleteAccount: "Delete account",
-    deleteWarning: "This deletes your account and all tasks. It cannot be undone.",
+    deleteWarning: "This deletes your account and all tasks. It cannot be undone. To keep your data, download it first. Encrypted backups at the database provider may last up to 30 days.",
     deleteConfirm: "Delete permanently",
     updatedAt: "Updated in December 2026.",
     sections: {
@@ -103,7 +103,7 @@ export const enUS = {
       },
       data: {
         title: "What we store",
-        body: "Name, e-mail, password hash (never the password), your projects and tasks, when you complete tasks and pomodoro sessions and the date of your last visit. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP. We use a login cookie (7 days) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers.",
+        body: "Name, e-mail, password hash (never the password), your projects and tasks, when you complete tasks and pomodoro sessions, the date of your last visit and when each login starts and expires. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP and what you search for. We use a login cookie (1 day) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers.",
       },
       why: {
         title: "Why",
@@ -111,15 +111,15 @@ export const enUS = {
       },
       where: {
         title: "Where it is kept",
-        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are foreign companies, so international data transfer may happen.",
+        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database.",
       },
       retention: {
         title: "For how long",
-        body: "Until you delete the account or stay away for 90 days. Sign-in attempt records are removed within about a day. Provider backups and logs may last a little longer.",
+        body: "Until you delete the account or stay away for 90 days. When you permanently delete a task, we keep only the date it was completed, for the Performance screen; that goes away with the account. Sign-in attempt records and expired logins are removed within about a day. After deletion, encrypted backups at the database provider may last up to 30 days.",
       },
       rights: {
         title: "Your rights",
-        body: "You can access, download, correct and delete your data from the profile menu. For the other rights under LGPD art. 18, write to {{email}}. You may also contact the ANPD, Brazil's data protection authority.",
+        body: "You can access, download and delete your data and correct your name from the profile menu. To correct your e-mail and for the other rights under LGPD art. 18, write to {{email}}. You may also contact the ANPD, Brazil's data protection authority.",
       },
     },
   },
@@ -318,7 +318,7 @@ export const enUS = {
     wrong_password: "Wrong password.",
     user_not_found: "User not found.",
     auth_required: "Authentication required.",
-    session_invalid: "Your session has expired or is invalid.",
+    session_invalid: "Your session has expired. Reload the page to sign in again.",
     invalid_title: "Task title must be between 1 and 160 characters.",
     invalid_description: "Description must be at most 10000 characters.",
     invalid_tag: "Each tag must be at most 32 characters.",

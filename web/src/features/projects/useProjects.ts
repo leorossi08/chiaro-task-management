@@ -5,11 +5,11 @@ import * as projectsApi from "./api";
 import type { TaskStatus } from "../tasks/types";
 import type { Project, ProjectChanges } from "./api";
 
-const STORAGE_KEY = "chiaro.project";
+export const PROJECT_STORAGE_KEY = "chiaro.project";
 
 function readSaved(): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(PROJECT_STORAGE_KEY);
   } catch {
     return null;
   }
@@ -40,7 +40,7 @@ export function useProjects() {
   const select = useCallback((id: string) => {
     setSelectedId(id);
     try {
-      window.localStorage.setItem(STORAGE_KEY, id);
+      window.localStorage.setItem(PROJECT_STORAGE_KEY, id);
     } catch {
       // The choice still applies, it just will not survive a reload.
     }

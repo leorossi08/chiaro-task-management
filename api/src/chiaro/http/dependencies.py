@@ -12,6 +12,7 @@ from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
     SqlAlchemyProjectRepository,
+    SqlAlchemySessionRepository,
     SqlAlchemyTaskRepository,
     SqlAlchemyUserRepository,
 )
@@ -63,17 +64,24 @@ def get_token_service(request: Request) -> JwtTokenService:
     return tokens
 
 
+def get_session_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> SqlAlchemySessionRepository:
+    return SqlAlchemySessionRepository(session, minutes=settings.jwt_expires_minutes)
+
+
 def get_current_user_id(
     request: Request,
     settings: Annotated[Settings, Depends(get_app_settings)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
-    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
+    sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UUID:
     cookie_token = request.cookies.get(settings.cookie_name)
     if not cookie_token:
         raise UnauthorizedError("Authentication required.", code="auth_required")
-    user_id = tokens.verify_token(cookie_token)
-    # A deleted account must not keep working on other devices.
-    if users.get_by_id(user_id) is None:
+    # Signing out ends the session, and deleting the account ends all of them on every device.
+    user_id = sessions.find_user(tokens.read_session_id(cookie_token))
+    if user_id is None:
         raise UnauthorizedError("Session expired or invalid.", code="session_invalid")
     return user_id
