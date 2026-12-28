@@ -1,0 +1,59 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { I18nextProvider } from "react-i18next";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../../shared/i18n";
+import { MarkdownEditor } from "../MarkdownEditor";
+
+const onSubmit = vi.fn();
+
+function Harness() {
+  const [value, setValue] = useState("");
+  return (
+    <I18nextProvider i18n={i18n}>
+      <form onSubmit={onSubmit}>
+        <MarkdownEditor
+          id="field"
+          label="Texto"
+          rows={3}
+          placeholder=""
+          value={value}
+          onChange={setValue}
+        />
+      </form>
+    </I18nextProvider>
+  );
+}
+
+describe("markdown editor", () => {
+  afterEach(cleanup);
+
+  beforeEach(async () => {
+    onSubmit.mockClear();
+    await i18n.changeLanguage("pt-BR");
+  });
+
+  it("previews unsaved text and returns to the same draft, focused", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const field = screen.getByLabelText("Texto");
+    await user.type(field, "## Plano");
+
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("heading", { name: "Plano" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Raw" }));
+    expect(screen.queryByRole("heading", { name: "Plano" })).toBeNull();
+    expect(field).toHaveValue("## Plano");
+    expect(field).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("says so when there is nothing to preview", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText("Nada para visualizar ainda.")).toBeInTheDocument();
+  });
+});
