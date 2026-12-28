@@ -128,6 +128,21 @@ class TokenService(Protocol):
         ...
 
 
+class EmailSender(Protocol):
+    def send(self, *, to: str, subject: str, text: str) -> None: ...
+
+
+class PasswordResetRepository(Protocol):
+    def add(self, *, user_id: UUID, token_hash: str, expires_at: datetime) -> None: ...
+
+    def redeem(self, *, token_hash: str, password_hash: str) -> str | None:
+        """In one transaction: uses up the link, sets the password and ends every session.
+
+        Returns the account's e-mail, or None when the link is unknown, used or expired.
+        """
+        ...
+
+
 class SessionRepository(Protocol):
     def start(self, user_id: UUID) -> UUID: ...
 

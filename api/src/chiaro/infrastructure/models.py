@@ -126,6 +126,21 @@ class TaskCompletionModel(Base):
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class PasswordResetModel(Base):
+    """Only the hash is kept: reading the table does not give anyone a working link."""
+
+    __tablename__ = "password_resets"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class AuthAttemptModel(Base):
     __tablename__ = "auth_attempts"
     __table_args__ = (Index("ix_auth_attempts_key_created", "key_hash", "created_at"),)

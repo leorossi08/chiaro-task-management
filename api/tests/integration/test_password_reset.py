@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+import io
+import logging
+import urllib.error
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from chiaro.domain.entities import utc_now
+from chiaro.infrastructure.email import BrevoEmailSender
+from chiaro.infrastructure.models import PasswordResetModel
+
+ANA = {"name": "Ana", "email": "ana@chiaro.app", "password": "senha-antiga-1"}
+NEW_PASSWORD = "senha-nova-22"
+
+
+class Outbox:
+    def __init__(self) -> None:
+        self.sent: list[dict[str, str]] = []
+
+    def send(self, *, to: str, subject: str, text: str) -> None:
+        self.sent.append({"to": to, "subject": subject, "text": text})
+
+    def token(self) -> str:
+        return self.sent[-1]["text"].split("#reset=")[1].split()[0]
+
+
+@pytest.fixture()
+def outbox(api_client: TestClient) -> Outbox:
+    box = Outbox()
+    state = api_client.app.state  # type: ignore[attr-defined]
+    state.email_sender = box
+    state.settings.password_reset_min_seconds = 0
+    api_client.post("/auth/register", json=ANA)
+    return box
+
+
+def ask(client: TestClient, email: str = "ana@chiaro.app") -> int:
+    return int(client.post("/auth/password/forgot", json={"email": email}).status_code)
+
+
+def reset(client: TestClient, token: str, password: str = NEW_PASSWORD) -> int:
+    body = {"token": token, "password": password}
+    return int(client.post("/auth/password/reset", json=body).status_code)
+
+
+def login(client: TestClient, password: str) -> int:
+    body = {"email": ANA["email"], "password": password}
+    return int(client.post("/auth/login", json=body).status_code)
+
+
+def test_link_sets_a_new_password_once_and_ends_sessions(
+    api_client: TestClient, outbox: Outbox
+) -> None:
+    assert ask(api_client, "ANA@chiaro.app") == 202
+    assert outbox.sent[0]["to"] == "ana@chiaro.app"
+    token = outbox.token()
+
+    assert reset(api_client, token) == 204
+    assert api_client.get("/auth/me").status_code == 401
+    assert login(api_client, ANA["password"]) == 401
+    assert login(api_client, NEW_PASSWORD) == 200
+    assert reset(api_client, token, "outra-senha-333") == 422
+
+
+def test_unknown_address_gets_the_same_answer_and_no_email(
+    api_client: TestClient, outbox: Outbox
+) -> None:
+    known = api_client.post("/auth/password/forgot", json={"email": ANA["email"]})
+    unknown = api_client.post("/auth/password/forgot", json={"email": "bia@chiaro.app"})
+    assert (known.status_code, known.content) == (unknown.status_code, unknown.content)
+    assert [mail["to"] for mail in outbox.sent] == ["ana@chiaro.app"]
+
+
+def test_expired_link_is_refused(
+    api_client: TestClient, outbox: Outbox, pg_session: Session
+) -> None:
+    ask(api_client)
+    pg_session.execute(update(PasswordResetModel).values(expires_at=utc_now() - timedelta(1)))
+    pg_session.commit()
+    assert reset(api_client, outbox.token()) == 422
+    assert login(api_client, ANA["password"]) == 200
+
+
+def test_using_one_link_cancels_the_others(
+    api_client: TestClient, outbox: Outbox, pg_session: Session
+) -> None:
+    ask(api_client)
+    first = outbox.token()
+    ask(api_client)
+    assert reset(api_client, outbox.token()) == 204
+    assert reset(api_client, first) == 422
+    assert pg_session.scalar(select(func.count()).select_from(PasswordResetModel)) == 0
+
+
+def test_requests_for_one_address_are_limited(api_client: TestClient, outbox: Outbox) -> None:
+    assert [ask(api_client) for _ in range(4)] == [202, 202, 202, 429]
+    assert len(outbox.sent) == 3
+
+
+def test_provider_failure_is_logged_without_personal_data(
+    api_client: TestClient, outbox: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise urllib.error.URLError("ana@chiaro.app")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+    api_client.app.state.email_sender = BrevoEmailSender(  # type: ignore[attr-defined]
+        api_key="test-key", sender="sender@chiaro.app"
+    )
+    handler = logging.getLogger("chiaro").handlers[0]
+    assert isinstance(handler, logging.StreamHandler)
+    written = io.StringIO()
+    previous = handler.setStream(written)
+    try:
+        assert ask(api_client) == 202
+    finally:
+        if previous is not None:
+            handler.setStream(previous)
+    assert "e-mail not sent" in written.getvalue()
+    assert "ana@" not in written.getvalue()
+    assert "test-key" not in written.getvalue()

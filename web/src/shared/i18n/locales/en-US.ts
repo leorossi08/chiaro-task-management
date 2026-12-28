@@ -71,6 +71,19 @@ export const enUS = {
       submit: "Create account",
       passwordPlaceholder: "At least 8 characters",
     },
+    forgot: {
+      link: "I forgot my password",
+      hint: "Enter the account e-mail. We will send a link to set a new password.",
+      sent: "If there is an account with this e-mail, we sent a link. Check spam too.",
+      submit: "Send link",
+      back: "Back to sign in",
+    },
+    reset: {
+      title: "Set a new password",
+      password: "New password",
+      submit: "Save password",
+      done: "Password changed. Sign in with the new one.",
+    },
     fields: {
       name: "Name",
       namePlaceholder: "Your name",
@@ -103,7 +116,7 @@ export const enUS = {
       },
       data: {
         title: "What we store",
-        body: "Name, e-mail, password hash (never the password), your projects and tasks, when you complete tasks and pomodoro sessions, the date of your last visit and when each login starts and expires. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP and what you search for. We use a login cookie (1 day) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers.",
+        body: "Name, e-mail, password hash (never the password), your projects and tasks, when you complete tasks and pomodoro sessions, the date of your last visit and when each login starts and expires. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP and what you search for. We use a login cookie (1 day) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers. If you ask for a new password, we keep a temporary code for the link we send.",
       },
       why: {
         title: "Why",
@@ -111,11 +124,11 @@ export const enUS = {
       },
       where: {
         title: "Where it is kept",
-        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database.",
+        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database. The password recovery e-mail is sent by Brevo, a French company, which receives your e-mail address and the message.",
       },
       retention: {
         title: "For how long",
-        body: "Until you delete the account or stay away for 90 days. When you permanently delete a task, we keep only the date it was completed, for the Performance screen; that goes away with the account. Sign-in attempt records and expired logins are removed within about a day. After deletion, encrypted backups at the database provider may last up to 30 days.",
+        body: "Until you delete the account or stay away for 90 days. When you permanently delete a task, we keep only the date it was completed, for the Performance screen; that goes away with the account. Sign-in attempt records and expired logins are removed within about a day. After deletion, encrypted backups at the database provider may last up to 30 days. The password recovery code lasts 30 minutes and is deleted when used or within about a day.",
       },
       rights: {
         title: "Your rights",
@@ -329,6 +342,7 @@ export const enUS = {
     last_project: "The only project cannot be deleted.",
     invalid_project_name: "The project name must have 1 to 60 characters.",
     invalid_color: "Invalid color.",
+    reset_link_invalid: "This link is no longer valid. Ask for a new one under “I forgot my password”.",
     wrong_password: "Wrong password.",
     user_not_found: "User not found.",
     auth_required: "Authentication required.",

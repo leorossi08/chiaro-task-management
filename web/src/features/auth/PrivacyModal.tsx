@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../shared/ui/Modal";
 
-export const PRIVACY_CONTACT_EMAIL = "rossidouradoleonardo@gmail.com";
+export const PRIVACY_CONTACT_EMAIL = "chiaro-tasks@protonmail.com";
 
 const SECTIONS = ["who", "data", "why", "where", "retention", "rights"] as const;
 

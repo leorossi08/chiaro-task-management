@@ -69,6 +69,19 @@ export const ptBR = {
       submit: "Criar conta",
       passwordPlaceholder: "Mínimo 8 caracteres",
     },
+    forgot: {
+      link: "Esqueci minha senha",
+      hint: "Informe o e-mail da conta. Vamos enviar um link para criar uma senha nova.",
+      sent: "Se existir uma conta com esse e-mail, enviamos um link. Olhe também o spam.",
+      submit: "Enviar link",
+      back: "Voltar para entrar",
+    },
+    reset: {
+      title: "Criar senha nova",
+      password: "Senha nova",
+      submit: "Salvar senha",
+      done: "Senha alterada. Entre com a nova.",
+    },
     fields: {
       name: "Nome",
       namePlaceholder: "Seu nome",
@@ -101,7 +114,7 @@ export const ptBR = {
       },
       data: {
         title: "O que guardamos",
-        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, quando você conclui tarefas e focos do pomodoro, a data do último acesso e quando cada login começa e expira. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP e o que você busca. Usamos um cookie de login (1 dia) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores.",
+        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, quando você conclui tarefas e focos do pomodoro, a data do último acesso e quando cada login começa e expira. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP e o que você busca. Usamos um cookie de login (1 dia) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores. Se você pede uma senha nova, guardamos um código temporário do link enviado.",
       },
       why: {
         title: "Para quê",
@@ -109,11 +122,11 @@ export const ptBR = {
       },
       where: {
         title: "Onde ficam",
-        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco.",
+        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco. O e-mail de recuperação de senha é enviado pela Brevo, empresa francesa, que recebe seu endereço de e-mail e o conteúdo da mensagem.",
       },
       retention: {
         title: "Por quanto tempo",
-        body: "Até você excluir a conta ou ficar 90 dias sem usar. Ao excluir uma tarefa de vez, guardamos só a data em que ela foi concluída, para a tela Desempenho; isso sai com a conta. O controle de tentativas e os logins expirados são apagados em cerca de um dia. Depois da exclusão, cópias de segurança criptografadas do provedor do banco podem durar até 30 dias.",
+        body: "Até você excluir a conta ou ficar 90 dias sem usar. Ao excluir uma tarefa de vez, guardamos só a data em que ela foi concluída, para a tela Desempenho; isso sai com a conta. O controle de tentativas e os logins expirados são apagados em cerca de um dia. Depois da exclusão, cópias de segurança criptografadas do provedor do banco podem durar até 30 dias. O código de recuperação de senha vale 30 minutos e é apagado ao ser usado ou em cerca de um dia.",
       },
       rights: {
         title: "Seus direitos",
@@ -327,6 +340,7 @@ export const ptBR = {
     last_project: "Não dá para excluir o único projeto.",
     invalid_project_name: "O nome do projeto deve ter entre 1 e 60 caracteres.",
     invalid_color: "Cor inválida.",
+    reset_link_invalid: "Este link não vale mais. Peça um novo em “Esqueci minha senha”.",
     wrong_password: "Senha incorreta.",
     user_not_found: "Usuário não encontrado.",
     auth_required: "Autenticação necessária.",

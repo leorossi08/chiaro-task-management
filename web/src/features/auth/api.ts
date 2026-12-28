@@ -24,6 +24,14 @@ export function login(payload: { email: string; password: string }): Promise<Use
   return apiRequest<User>("/auth/login", { method: "POST", body: payload });
 }
 
+export function forgotPassword(payload: { email: string; language: string }): Promise<unknown> {
+  return apiRequest<unknown>("/auth/password/forgot", { method: "POST", body: payload });
+}
+
+export function resetPassword(payload: { token: string; password: string }): Promise<void> {
+  return apiRequest<void>("/auth/password/reset", { method: "POST", body: payload });
+}
+
 export function exportData(): Promise<unknown> {
   return apiRequest<unknown>("/auth/me/export");
 }
