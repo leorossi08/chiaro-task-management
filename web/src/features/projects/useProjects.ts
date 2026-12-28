@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import * as projectsApi from "./api";
+import type { TaskStatus } from "../tasks/types";
 import type { Project, ProjectChanges } from "./api";
 
 const STORAGE_KEY = "chiaro.project";
@@ -59,10 +60,29 @@ export function useProjects() {
     setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
   }, []);
 
+  /** Paints the column at once and puts the old colour back if saving fails. */
+  const setColor = useCallback(
+    async (project: Project, status: TaskStatus, color: string | null) => {
+      const key = `color_${status}` as const;
+      setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, [key]: color } : p)));
+      try {
+        await projectsApi.updateProject(project.id, { [key]: color });
+      } catch (err) {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === project.id && p[key] === color ? { ...p, [key]: project[key] } : p,
+          ),
+        );
+        throw err;
+      }
+    },
+    [],
+  );
+
   const remove = useCallback(async (id: string) => {
     await projectsApi.deleteProject(id);
     setProjects((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
-  return { projects, current, error, load, select, create, update, remove };
+  return { projects, current, error, load, select, create, update, setColor, remove };
 }
