@@ -91,18 +91,27 @@ class InMemoryTaskRepository:
             has_more=has_more,
         )
 
-    def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int:
+    def next_position(
+        self, *, owner_id: UUID, status: TaskStatus, project_id: UUID | None = None
+    ) -> int:
         positions = [
             task.position
             for task in self._tasks.values()
-            if task.owner_id == owner_id and task.status == status and not task.is_deleted
+            if task.owner_id == owner_id
+            and task.status == status
+            and not task.is_deleted
+            and (project_id is None or task.project_id == project_id)
         ]
         return 0 if not positions else max(positions) + 1
 
-    def list_tags(self, *, owner_id: UUID) -> list[str]:
+    def list_tags(self, *, owner_id: UUID, project_id: UUID | None = None) -> list[str]:
         tags: set[str] = set()
         for task in self._tasks.values():
-            if task.owner_id == owner_id and not task.is_deleted:
+            if (
+                task.owner_id == owner_id
+                and not task.is_deleted
+                and (project_id is None or task.project_id == project_id)
+            ):
                 tags.update(task.tags)
         return sorted(tags)
 
@@ -143,6 +152,7 @@ class InMemoryTaskRepository:
                 t
                 for t in self._tasks.values()
                 if t.owner_id == owner_id
+                and t.project_id == moving.project_id
                 and t.status == target_status
                 and not t.is_deleted
                 and t.id != task_id
@@ -160,6 +170,7 @@ class InMemoryTaskRepository:
                     t
                     for t in self._tasks.values()
                     if t.owner_id == owner_id
+                    and t.project_id == moving.project_id
                     and t.status == source_status
                     and not t.is_deleted
                     and t.id != task_id

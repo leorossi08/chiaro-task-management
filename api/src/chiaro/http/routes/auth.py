@@ -18,6 +18,7 @@ from chiaro.http.dependencies import (
     get_app_settings,
     get_current_user_id,
     get_password_hasher,
+    get_project_repository,
     get_task_repository,
     get_token_service,
     get_user_repository,
@@ -26,6 +27,7 @@ from chiaro.http.schemas import (
     DeleteAccountRequest,
     ExportResponse,
     LoginRequest,
+    ProjectResponse,
     RegisterRequest,
     TaskResponse,
     UpdateProfileRequest,
@@ -33,6 +35,7 @@ from chiaro.http.schemas import (
 )
 from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import (
+    SqlAlchemyProjectRepository,
     SqlAlchemyTaskRepository,
     SqlAlchemyUserRepository,
 )
@@ -136,10 +139,12 @@ def export_me(
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+    projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
 ) -> ExportResponse:
     user = GetProfile(users=users).execute(user_id=user_id)
     return ExportResponse(
         profile=UserResponse.from_domain(user),
+        projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
     )
 

@@ -8,10 +8,11 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
-from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
+from chiaro.domain.entities import Project, Task, TaskSort, TaskStatus, User
 from chiaro.domain.filters import (
     DeletedStateRule,
     OverdueRule,
+    ProjectRule,
     SearchTextRule,
     StatusRule,
     TagRule,
@@ -19,7 +20,7 @@ from chiaro.domain.filters import (
     TaskPage,
     TaskQuery,
 )
-from chiaro.infrastructure.models import TaskModel, UserModel
+from chiaro.infrastructure.models import ProjectModel, TaskModel, UserModel
 
 RuleTranslator = Callable[[Any], ColumnElement[bool]]
 
@@ -28,6 +29,14 @@ def _translate_deleted(rule: DeletedStateRule) -> ColumnElement[bool]:
     if rule.only_deleted:
         return TaskModel.deleted_at.is_not(None)
     return TaskModel.deleted_at.is_(None)
+
+
+def _translate_project(rule: ProjectRule) -> ColumnElement[bool]:
+    return TaskModel.project_id == rule.project_id
+
+
+def _in_project(project_id: UUID | None) -> tuple[ColumnElement[bool], ...]:
+    return () if project_id is None else (TaskModel.project_id == project_id,)
 
 
 def _translate_status(rule: StatusRule) -> ColumnElement[bool]:
@@ -59,6 +68,7 @@ def _translate_overdue(rule: OverdueRule) -> ColumnElement[bool]:
 
 FILTER_TRANSLATORS: dict[type[Any], RuleTranslator] = {
     DeletedStateRule: _translate_deleted,
+    ProjectRule: _translate_project,
     StatusRule: _translate_status,
     SearchTextRule: _translate_search,
     TagRule: _translate_tag,
@@ -87,6 +97,7 @@ def _to_task(model: TaskModel) -> Task:
         position=model.position,
         due_at=model.due_at.astimezone(UTC) if model.due_at is not None else None,
         tags=tuple(model.tags),
+        project_id=model.project_id,
         deleted_at=model.deleted_at.astimezone(UTC) if model.deleted_at is not None else None,
         created_at=model.created_at.astimezone(UTC),
         updated_at=model.updated_at.astimezone(UTC),
@@ -192,19 +203,23 @@ class SqlAlchemyTaskRepository:
             has_more=has_more,
         )
 
-    def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int:
+    def next_position(
+        self, *, owner_id: UUID, status: TaskStatus, project_id: UUID | None = None
+    ) -> int:
         stmt = select(func.max(TaskModel.position)).where(
             TaskModel.owner_id == owner_id,
             TaskModel.status == status.value,
             TaskModel.deleted_at.is_(None),
+            *_in_project(project_id),
         )
         current_max = self._session.scalar(stmt)
         return 0 if current_max is None else current_max + 1
 
-    def list_tags(self, *, owner_id: UUID) -> list[str]:
+    def list_tags(self, *, owner_id: UUID, project_id: UUID | None = None) -> list[str]:
         stmt = select(TaskModel.tags).where(
             TaskModel.owner_id == owner_id,
             TaskModel.deleted_at.is_(None),
+            *_in_project(project_id),
         )
         all_tags: set[str] = set()
         for row_tags in self._session.scalars(stmt).all():
@@ -230,6 +245,7 @@ class SqlAlchemyTaskRepository:
         model = TaskModel(
             id=task.id,
             owner_id=task.owner_id,
+            project_id=task.project_id,
             title=task.title,
             description=task.description,
             status=task.status.value,
@@ -306,6 +322,7 @@ class SqlAlchemyTaskRepository:
                     TaskModel.status == target_status.value,
                     TaskModel.deleted_at.is_(None),
                     TaskModel.id != task_id,
+                    *_in_project(moving.project_id),
                 )
                 .order_by(TaskModel.position.asc(), TaskModel.created_at.asc())
             ).all()
@@ -324,6 +341,7 @@ class SqlAlchemyTaskRepository:
                         TaskModel.status == source_status,
                         TaskModel.deleted_at.is_(None),
                         TaskModel.id != task_id,
+                        *_in_project(moving.project_id),
                     )
                     .order_by(TaskModel.position.asc(), TaskModel.created_at.asc())
                 ).all()
@@ -350,3 +368,79 @@ class SqlAlchemyTaskRepository:
         if sort == TaskSort.TITLE_ASC:
             return (func.lower(TaskModel.title).asc(), TaskModel.created_at.asc())
         return (TaskModel.position.asc(), TaskModel.created_at.asc())
+
+
+def _to_project(model: ProjectModel) -> Project:
+    return Project(
+        id=model.id,
+        owner_id=model.owner_id,
+        name=model.name,
+        color_todo=model.color_todo,
+        color_doing=model.color_doing,
+        color_done=model.color_done,
+        created_at=model.created_at.astimezone(UTC),
+    )
+
+
+class SqlAlchemyProjectRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_projects(self, *, owner_id: UUID) -> list[Project]:
+        stmt = (
+            select(ProjectModel)
+            .where(ProjectModel.owner_id == owner_id)
+            .order_by(ProjectModel.created_at.asc(), ProjectModel.id.asc())
+        )
+        return [_to_project(row) for row in self._session.scalars(stmt).all()]
+
+    def get(self, *, owner_id: UUID, project_id: UUID) -> Project | None:
+        model = self._session.scalar(
+            select(ProjectModel).where(
+                ProjectModel.id == project_id, ProjectModel.owner_id == owner_id
+            )
+        )
+        return _to_project(model) if model is not None else None
+
+    def lock(self, *, owner_id: UUID) -> None:
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"projects|{owner_id}"}
+        )
+
+    def add(self, project: Project) -> Project:
+        self._session.add(
+            ProjectModel(
+                id=project.id,
+                owner_id=project.owner_id,
+                name=project.name,
+                color_todo=project.color_todo,
+                color_doing=project.color_doing,
+                color_done=project.color_done,
+                created_at=project.created_at,
+            )
+        )
+        self._session.commit()
+        return project
+
+    def save(self, project: Project) -> Project:
+        self._session.execute(
+            update(ProjectModel)
+            .where(ProjectModel.id == project.id, ProjectModel.owner_id == project.owner_id)
+            .values(
+                name=project.name,
+                color_todo=project.color_todo,
+                color_doing=project.color_doing,
+                color_done=project.color_done,
+            )
+        )
+        self._session.commit()
+        return project
+
+    def delete(self, *, owner_id: UUID, project_id: UUID) -> None:
+        # Tasks go with the project through ON DELETE CASCADE.
+        self._session.execute(
+            delete(ProjectModel).where(
+                ProjectModel.id == project_id, ProjectModel.owner_id == owner_id
+            )
+        )
+        self._session.commit()

@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # Limits that keep the demo inside free hosting tiers.
     max_users: int = 50
+    max_projects_per_user: int = 10
     max_tasks_per_user: int = 100
     inactive_account_days: int = 90
     # Protects the scheduled clean-up endpoint. Vercel sends it in the Authorization header.

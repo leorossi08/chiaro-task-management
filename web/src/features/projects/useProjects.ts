@@ -1,0 +1,68 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { translateApiError } from "../../shared/i18n/errors";
+import * as projectsApi from "./api";
+import type { Project, ProjectChanges } from "./api";
+
+const STORAGE_KEY = "chiaro.project";
+
+function readSaved(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function useProjects() {
+  const { t } = useTranslation();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(readSaved);
+  const [error, setError] = useState<string | null>(null);
+
+  // Falls back to the first project when the saved one no longer exists.
+  const current = projects.find((p) => p.id === selectedId) ?? projects[0] ?? null;
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setProjects(await projectsApi.listProjects());
+    } catch (err) {
+      setError(translateApiError(err, t));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const select = useCallback((id: string) => {
+    setSelectedId(id);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, id);
+    } catch {
+      // The choice still applies, it just will not survive a reload.
+    }
+  }, []);
+
+  const create = useCallback(
+    async (name: string) => {
+      const created = await projectsApi.createProject(name);
+      setProjects((prev) => [...prev, created]);
+      select(created.id);
+    },
+    [select],
+  );
+
+  const update = useCallback(async (id: string, changes: ProjectChanges) => {
+    const updated = await projectsApi.updateProject(id, changes);
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    await projectsApi.deleteProject(id);
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  return { projects, current, error, load, select, create, update, remove };
+}

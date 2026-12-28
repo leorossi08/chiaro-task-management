@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import type { ToastMessage } from "../../shared/ui/Toast";
@@ -26,7 +26,7 @@ function emptyBoard(): ColumnsMap {
   return { todo: emptyColumn(), doing: emptyColumn(), done: emptyColumn() };
 }
 
-export function useTasks(filters: TaskFilters) {
+export function useTasks(filters: TaskFilters, projectId: string | null) {
   const { t } = useTranslation();
   const [columns, setColumns] = useState<ColumnsMap>(emptyBoard);
   const [trash, setTrash] = useState<ColumnState>(emptyColumn);
@@ -34,6 +34,9 @@ export function useTasks(filters: TaskFilters) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Ignores answers that arrive after the user already switched project or filter.
+  const latestRequest = useRef(0);
 
   const showToast = useCallback((next: Omit<ToastMessage, "id">) => {
     setToast({ ...next, id: String(Date.now()) });
@@ -46,20 +49,24 @@ export function useTasks(filters: TaskFilters) {
   }, [toast]);
 
   const refreshTags = useCallback(async () => {
+    if (!projectId) return;
     try {
-      const res = await tasksApi.listTags();
+      const res = await tasksApi.listTags(projectId);
       setTags(res.tags);
     } catch {
       // Non-blocking
     }
-  }, []);
+  }, [projectId]);
 
   const fetchAll = useCallback(async () => {
+    if (!projectId) return;
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
       if (filters.view === "trash") {
         const res = await tasksApi.listTasks({
+          project_id: projectId,
           deleted: true,
           search: filters.search,
           tag: filters.tag,
@@ -67,6 +74,7 @@ export function useTasks(filters: TaskFilters) {
           page: 1,
           page_size: COLUMN_PAGE_SIZE,
         });
+        if (request !== latestRequest.current) return;
         setTrash({
           items: res.items,
           total: res.total,
@@ -77,6 +85,7 @@ export function useTasks(filters: TaskFilters) {
       } else {
         const [todoRes, doingRes, doneRes, tagsRes] = await Promise.all([
           tasksApi.listTasks({
+            project_id: projectId,
             status: "todo",
             search: filters.search,
             tag: filters.tag,
@@ -86,6 +95,7 @@ export function useTasks(filters: TaskFilters) {
             page_size: COLUMN_PAGE_SIZE,
           }),
           tasksApi.listTasks({
+            project_id: projectId,
             status: "doing",
             search: filters.search,
             tag: filters.tag,
@@ -95,6 +105,7 @@ export function useTasks(filters: TaskFilters) {
             page_size: COLUMN_PAGE_SIZE,
           }),
           tasksApi.listTasks({
+            project_id: projectId,
             status: "done",
             search: filters.search,
             tag: filters.tag,
@@ -103,8 +114,9 @@ export function useTasks(filters: TaskFilters) {
             page: 1,
             page_size: COLUMN_PAGE_SIZE,
           }),
-          tasksApi.listTags(),
+          tasksApi.listTags(projectId),
         ]);
+        if (request !== latestRequest.current) return;
 
         setColumns({
           todo: {
@@ -132,11 +144,11 @@ export function useTasks(filters: TaskFilters) {
         setTags(tagsRes.tags);
       }
     } catch (err) {
-      setError(translateApiError(err, t));
+      if (request === latestRequest.current) setError(translateApiError(err, t));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
-  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, t]);
+  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, projectId, t]);
 
   useEffect(() => {
     void fetchAll();
@@ -153,6 +165,7 @@ export function useTasks(filters: TaskFilters) {
       }));
       try {
         const res = await tasksApi.listTasks({
+          project_id: projectId ?? undefined,
           status,
           search: filters.search,
           tag: filters.tag,
@@ -182,12 +195,12 @@ export function useTasks(filters: TaskFilters) {
         });
       }
     },
-    [columns, filters.overdue, filters.search, filters.sort, filters.tag, showToast, t],
+    [columns, filters.overdue, filters.search, filters.sort, filters.tag, projectId, showToast, t],
   );
 
   const createTask = useCallback(
     async (payload: CreateTaskPayload) => {
-      const created = await tasksApi.createTask(payload);
+      const created = await tasksApi.createTask({ ...payload, project_id: projectId ?? undefined });
       setColumns((prev) => ({
         ...prev,
         [created.status]: {
@@ -200,7 +213,7 @@ export function useTasks(filters: TaskFilters) {
       showToast({ text: t("tasks.toast.created") });
       return created;
     },
-    [refreshTags, showToast, t],
+    [projectId, refreshTags, showToast, t],
   );
 
   const updateTask = useCallback(

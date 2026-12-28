@@ -9,6 +9,7 @@ from chiaro.domain.errors import ConflictError, NotFoundError, ValidationError
 from chiaro.domain.filters import (
     DeletedStateRule,
     OverdueRule,
+    ProjectRule,
     SearchTextRule,
     StatusRule,
     TagRule,
@@ -42,9 +43,12 @@ class CreateTask:
         status: TaskStatus = TaskStatus.TODO,
         due_at: datetime | None = None,
         tags: list[str] | tuple[str, ...] = (),
+        project_id: UUID | None = None,
     ) -> Task:
         _ensure_room(self._reader, owner_id, self._max_tasks)
-        position = self._reader.next_position(owner_id=owner_id, status=status)
+        position = self._reader.next_position(
+            owner_id=owner_id, status=status, project_id=project_id
+        )
         task = Task.create(
             owner_id=owner_id,
             title=title,
@@ -53,6 +57,7 @@ class CreateTask:
             position=position,
             due_at=due_at,
             tags=tags,
+            project_id=project_id,
         )
         return self._writer.add(task)
 
@@ -84,6 +89,7 @@ class ListTasks:
         sort: TaskSort = TaskSort.POSITION,
         page: int = 1,
         page_size: int = 50,
+        project_id: UUID | None = None,
     ) -> TaskPage:
         if page < 1:
             raise ValidationError("Page must be greater than or equal to 1.", code="invalid_page")
@@ -94,6 +100,8 @@ class ListTasks:
             )
 
         rules: list[TaskFilterRule] = [DeletedStateRule(only_deleted=only_deleted)]
+        if project_id is not None:
+            rules.append(ProjectRule(project_id=project_id))
         if status is not None:
             rules.append(StatusRule(status=status))
         if search and search.strip():
@@ -116,8 +124,8 @@ class ListTags:
     def __init__(self, reader: TaskReader) -> None:
         self._reader = reader
 
-    def execute(self, *, owner_id: UUID) -> list[str]:
-        return self._reader.list_tags(owner_id=owner_id)
+    def execute(self, *, owner_id: UUID, project_id: UUID | None = None) -> list[str]:
+        return self._reader.list_tags(owner_id=owner_id, project_id=project_id)
 
 
 class UpdateTask:
@@ -150,7 +158,9 @@ class UpdateTask:
             tags=tags,
         )
         if status is not None and status != previous_status:
-            task.position = self._reader.next_position(owner_id=owner_id, status=status)
+            task.position = self._reader.next_position(
+                owner_id=owner_id, status=status, project_id=task.project_id
+            )
         return self._writer.save(task)
 
 
@@ -192,7 +202,9 @@ class DuplicateTask:
         if original is None or original.is_deleted:
             raise NotFoundError("Task not found.", code="task_not_found")
         _ensure_room(self._reader, owner_id, self._max_tasks)
-        position = self._reader.next_position(owner_id=owner_id, status=original.status)
+        position = self._reader.next_position(
+            owner_id=owner_id, status=original.status, project_id=original.project_id
+        )
         copy = original.duplicate(position=position)
         return self._writer.add(copy)
 
@@ -220,7 +232,9 @@ class RestoreTask:
         if task is None or not task.is_deleted:
             raise NotFoundError("Task not found in trash.", code="task_not_in_trash")
         task.restore()
-        task.position = self._reader.next_position(owner_id=owner_id, status=task.status)
+        task.position = self._reader.next_position(
+            owner_id=owner_id, status=task.status, project_id=task.project_id
+        )
         return self._writer.save(task)
 
 

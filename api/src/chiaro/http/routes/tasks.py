@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
+from chiaro.application.project_use_cases import GetProject, ListProjects
 from chiaro.application.task_use_cases import (
     CreateTask,
     DeleteTask,
@@ -21,6 +22,7 @@ from chiaro.domain.entities import TaskSort, TaskStatus
 from chiaro.http.dependencies import (
     get_app_settings,
     get_current_user_id,
+    get_project_repository,
     get_task_repository,
 )
 from chiaro.http.schemas import (
@@ -32,7 +34,7 @@ from chiaro.http.schemas import (
     UpdateTaskRequest,
 )
 from chiaro.infrastructure.config import Settings
-from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository
+from chiaro.infrastructure.repositories import SqlAlchemyProjectRepository, SqlAlchemyTaskRepository
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -49,6 +51,7 @@ def list_tasks(
     sort: TaskSort = TaskSort.POSITION,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=100),
+    project_id: UUID | None = None,
 ) -> TaskListResponse:
     result = ListTasks(reader=repo).execute(
         owner_id=user_id,
@@ -60,6 +63,7 @@ def list_tasks(
         sort=sort,
         page=page,
         page_size=page_size,
+        project_id=project_id,
     )
     return TaskListResponse(
         items=[TaskResponse.from_domain(task) for task in result.items],
@@ -74,8 +78,9 @@ def list_tasks(
 def list_tags(
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     repo: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+    project_id: UUID | None = None,
 ) -> TagListResponse:
-    tags = ListTags(reader=repo).execute(owner_id=user_id)
+    tags = ListTags(reader=repo).execute(owner_id=user_id, project_id=project_id)
     return TagListResponse(tags=tags)
 
 
@@ -85,7 +90,12 @@ def create_task(
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     repo: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
 ) -> TaskResponse:
+    if body.project_id is None:
+        project = ListProjects(projects).execute(owner_id=user_id)[0]
+    else:
+        project = GetProject(projects).execute(owner_id=user_id, project_id=body.project_id)
     task = CreateTask(reader=repo, writer=repo, max_tasks=settings.max_tasks_per_user).execute(
         owner_id=user_id,
         title=body.title,
@@ -93,6 +103,7 @@ def create_task(
         status=body.status,
         due_at=body.due_at,
         tags=body.tags,
+        project_id=project.id,
     )
     return TaskResponse.from_domain(task)
 

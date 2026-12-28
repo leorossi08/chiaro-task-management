@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from chiaro.domain.entities import Task, TaskStatus, User
+from chiaro.domain.entities import Project, Task, TaskStatus, User
 from chiaro.domain.filters import TaskPage, TaskQuery
 
 
@@ -15,9 +15,11 @@ class TaskReader(Protocol):
 
     def list_tasks(self, *, owner_id: UUID, query: TaskQuery) -> TaskPage: ...
 
-    def next_position(self, *, owner_id: UUID, status: TaskStatus) -> int: ...
+    def next_position(
+        self, *, owner_id: UUID, status: TaskStatus, project_id: UUID | None = None
+    ) -> int: ...
 
-    def list_tags(self, *, owner_id: UUID) -> list[str]: ...
+    def list_tags(self, *, owner_id: UUID, project_id: UUID | None = None) -> list[str]: ...
 
     def list_all(self, *, owner_id: UUID) -> list[Task]:
         """Every task of the owner, trash included."""
@@ -67,6 +69,26 @@ class UserRepository(Protocol):
         ...
 
     def delete_inactive(self, *, before: datetime) -> int: ...
+
+
+class ProjectRepository(Protocol):
+    def list_projects(self, *, owner_id: UUID) -> list[Project]:
+        """Oldest first."""
+        ...
+
+    def get(self, *, owner_id: UUID, project_id: UUID) -> Project | None: ...
+
+    def lock(self, *, owner_id: UUID) -> None:
+        """Serialize changes to the owner's list until the next write."""
+        ...
+
+    def add(self, project: Project) -> Project: ...
+
+    def save(self, project: Project) -> Project: ...
+
+    def delete(self, *, owner_id: UUID, project_id: UUID) -> None:
+        """Remove the project and its tasks."""
+        ...
 
 
 class PasswordHasher(Protocol):

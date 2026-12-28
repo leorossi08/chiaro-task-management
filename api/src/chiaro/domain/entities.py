@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
 from chiaro.domain.errors import ValidationError
+
+MAX_DESCRIPTION = 10_000
 
 
 def utc_now() -> datetime:
@@ -40,9 +43,9 @@ def normalize_description(raw: str | None) -> str:
     if raw is None:
         return ""
     desc = raw.strip()
-    if len(desc) > 2000:
+    if len(desc) > MAX_DESCRIPTION:
         raise ValidationError(
-            "Description must be at most 2000 characters.",
+            f"Description must be at most {MAX_DESCRIPTION} characters.",
             code="invalid_description",
         )
     return desc
@@ -63,6 +66,25 @@ def normalize_tags(raw_tags: list[str] | tuple[str, ...]) -> tuple[str, ...]:
     if len(cleaned) > 10:
         raise ValidationError("A task can have at most 10 tags.", code="too_many_tags")
     return tuple(cleaned)
+
+
+def normalize_project_name(raw: str) -> str:
+    name = " ".join(raw.strip().split())
+    if not name or len(name) > 60:
+        raise ValidationError(
+            "Project name must be between 1 and 60 characters.", code="invalid_project_name"
+        )
+    return name
+
+
+def normalize_color(raw: str | None) -> str | None:
+    """None means "use the default colour of the theme"."""
+    if raw is None:
+        return None
+    color = raw.strip().lower()
+    if not re.fullmatch(r"#[0-9a-f]{6}", color):
+        raise ValidationError("Colour must look like #a855f7.", code="invalid_color")
+    return color
 
 
 class TaskStatus(StrEnum):
@@ -106,6 +128,26 @@ class User:
 
 
 @dataclass
+class Project:
+    id: UUID
+    owner_id: UUID
+    name: str
+    """Empty for the automatic first project; the web app shows a translated name."""
+    color_todo: str | None = None
+    color_doing: str | None = None
+    color_done: str | None = None
+    created_at: datetime = field(default_factory=utc_now)
+
+    @classmethod
+    def create(cls, *, owner_id: UUID, name: str) -> Project:
+        return cls(id=uuid4(), owner_id=owner_id, name=normalize_project_name(name))
+
+    @classmethod
+    def first(cls, *, owner_id: UUID) -> Project:
+        return cls(id=uuid4(), owner_id=owner_id, name="")
+
+
+@dataclass
 class Task:
     id: UUID
     owner_id: UUID
@@ -116,6 +158,7 @@ class Task:
     due_at: datetime | None = None
     tags: tuple[str, ...] = field(default_factory=tuple)
     deleted_at: datetime | None = None
+    project_id: UUID | None = None
     created_at: datetime = field(default_factory=utc_now)
     updated_at: datetime = field(default_factory=utc_now)
 
@@ -130,6 +173,7 @@ class Task:
         position: int = 0,
         due_at: datetime | None = None,
         tags: list[str] | tuple[str, ...] = (),
+        project_id: UUID | None = None,
     ) -> Task:
         now = utc_now()
         normalized_due = due_at.astimezone(UTC) if due_at is not None else None
@@ -143,6 +187,7 @@ class Task:
             due_at=normalized_due,
             tags=normalize_tags(tags),
             deleted_at=None,
+            project_id=project_id,
             created_at=now,
             updated_at=now,
         )
@@ -202,6 +247,7 @@ class Task:
             position=position,
             due_at=self.due_at,
             tags=self.tags,
+            project_id=self.project_id,
         )
 
     def soft_delete(self) -> None:

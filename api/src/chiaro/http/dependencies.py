@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from chiaro.domain.errors import UnauthorizedError
 from chiaro.infrastructure.config import Settings
-from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository, SqlAlchemyUserRepository
+from chiaro.infrastructure.repositories import (
+    SqlAlchemyProjectRepository,
+    SqlAlchemyTaskRepository,
+    SqlAlchemyUserRepository,
+)
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 
 
@@ -34,6 +38,12 @@ def get_task_repository(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> SqlAlchemyTaskRepository:
     return SqlAlchemyTaskRepository(session)
+
+
+def get_project_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SqlAlchemyProjectRepository:
+    return SqlAlchemyProjectRepository(session)
 
 
 def get_password_hasher(request: Request) -> Argon2PasswordHasher:

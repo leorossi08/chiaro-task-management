@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
-from chiaro.domain.entities import Task, TaskStatus, User
+from chiaro.domain.entities import MAX_DESCRIPTION, Project, Task, TaskStatus, User
 
 
 class RegisterRequest(BaseModel):
@@ -47,15 +47,16 @@ class UserResponse(BaseModel):
 
 class CreateTaskRequest(BaseModel):
     title: str = Field(min_length=1, max_length=160)
-    description: str = Field(default="", max_length=2000)
+    description: str = Field(default="", max_length=MAX_DESCRIPTION)
     status: TaskStatus = TaskStatus.TODO
     due_at: datetime | None = None
     tags: list[str] = Field(default_factory=list, max_length=10)
+    project_id: UUID | None = None
 
 
 class UpdateTaskRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=160)
-    description: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=MAX_DESCRIPTION)
     status: TaskStatus | None = None
     due_at: datetime | None = None
     clear_due_at: bool = False
@@ -69,6 +70,7 @@ class MoveTaskRequest(BaseModel):
 
 class TaskResponse(BaseModel):
     id: UUID
+    project_id: UUID | None
     title: str
     description: str
     status: TaskStatus
@@ -84,6 +86,7 @@ class TaskResponse(BaseModel):
     def from_domain(cls, task: Task) -> TaskResponse:
         return cls(
             id=task.id,
+            project_id=task.project_id,
             title=task.title,
             description=task.description,
             status=task.status,
@@ -109,6 +112,38 @@ class TagListResponse(BaseModel):
     tags: list[str]
 
 
+class CreateProjectRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class UpdateProjectRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    color_todo: str | None = Field(default=None, max_length=7)
+    color_doing: str | None = Field(default=None, max_length=7)
+    color_done: str | None = Field(default=None, max_length=7)
+
+
+class ProjectResponse(BaseModel):
+    id: UUID
+    name: str
+    color_todo: str | None
+    color_doing: str | None
+    color_done: str | None
+    created_at: datetime
+
+    @classmethod
+    def from_domain(cls, project: Project) -> ProjectResponse:
+        return cls(
+            id=project.id,
+            name=project.name,
+            color_todo=project.color_todo,
+            color_doing=project.color_doing,
+            color_done=project.color_done,
+            created_at=project.created_at,
+        )
+
+
 class ExportResponse(BaseModel):
     profile: UserResponse
+    projects: list[ProjectResponse]
     tasks: list[TaskResponse]

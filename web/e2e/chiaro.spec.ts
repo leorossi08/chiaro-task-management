@@ -218,3 +218,48 @@ test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) =
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
 });
+
+test("projetos, cores e detalhes em markdown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome").fill("Pessoa Projeto");
+  await page.getByLabel("E-mail").fill(`proj.${Date.now()}@chiaro.app`);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+
+  const picker = page.getByLabel("Projeto", { exact: true });
+  await expect(picker).toContainText("Meu quadro");
+
+  await page.getByRole("button", { name: "Novo projeto" }).click();
+  await page.getByLabel("Nome do projeto").fill("Site novo");
+  await page.getByRole("button", { name: "Criar projeto" }).click();
+  await expect(picker.locator("option:checked")).toHaveText("Site novo");
+
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+  await page.getByLabel("Título").fill("Planejar o site");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  const card = page.getByTestId("task-card").filter({ hasText: "Planejar o site" });
+
+  const border = () => card.evaluate((el) => getComputedStyle(el).borderTopColor);
+  const before = await border();
+  await page.getByRole("button", { name: "Nome e cores" }).click();
+  await page.getByRole("button", { name: "A fazer: #f97316" }).click();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect.poll(border).not.toBe(before);
+
+  await page.getByRole("button", { name: "Detalhes de Planejar o site" }).click();
+  await page.getByLabel("Detalhes", { exact: true }).fill("## Objetivo\n\n- [x] **pronto**");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  const preview = page.getByTestId("details-preview");
+  await expect(preview.getByRole("heading", { name: "Objetivo" })).toBeVisible();
+  await expect(preview.getByRole("checkbox")).toBeChecked();
+  await page.getByRole("button", { name: "Fechar" }).click();
+
+  // Each project has its own board, and the choice survives a reload.
+  await picker.selectOption({ label: "Meu quadro" });
+  await expect(card).toHaveCount(0);
+  await picker.selectOption({ label: "Site novo" });
+  await page.reload();
+  await expect(card).toBeVisible();
+});

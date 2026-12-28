@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
@@ -29,6 +29,10 @@ import { Toast } from "../../shared/ui/Toast";
 import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
 import { Pomodoro } from "../pomodoro/Pomodoro";
+import { ProjectBar } from "../projects/ProjectBar";
+import { ProjectModal } from "../projects/ProjectModal";
+import { useProjects } from "../projects/useProjects";
+import { DetailsModal } from "./DetailsModal";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { TaskCardOverlay } from "./TaskCard";
@@ -58,6 +62,8 @@ export function BoardPage() {
 
   const { filters, updateFilters, clearFilters } = useUrlFilters();
   const sidebar = useSidebarState();
+  const projects = useProjects();
+  const project = projects.current;
   const {
     columns,
     trash,
@@ -76,7 +82,7 @@ export function BoardPage() {
     deleteTaskOptimistic,
     restoreTask,
     purgeTask,
-  } = useTasks(filters);
+  } = useTasks(filters, project?.id ?? null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -88,6 +94,16 @@ export function BoardPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [detailsTask, setDetailsTask] = useState<Task | null>(null);
+  const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
+  const dialogOpen = modalOpen || detailsTask !== null || projectModal !== null;
+
+  // Only the colours that were chosen; the others keep the theme default.
+  const columnColors = Object.fromEntries(
+    COLUMNS.map((col) => [`--color-${col.status}`, project?.[`color_${col.status}`]]).filter(
+      ([, color]) => color,
+    ),
+  ) as CSSProperties;
 
   const activeTasksCount = columns.todo.total + columns.doing.total + columns.done.total;
   const overdueTasksCount = useMemo(
@@ -176,7 +192,7 @@ export function BoardPage() {
     onFocusSearch: () => searchInputRef.current?.focus(),
     onToggleSidebar: sidebar.toggleCollapsed,
     onToggleHelp: () => setShortcutsOpen((prev) => !prev),
-    disabled: modalOpen || profileOpen || sidebar.mobileOpen,
+    disabled: dialogOpen || profileOpen || sidebar.mobileOpen,
   });
 
   function handleDragStart(event: DragStartEvent) {
@@ -238,7 +254,10 @@ export function BoardPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden">
+    <div
+      style={columnColors}
+      className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden"
+    >
       <Header
         sectionLabel={sectionLabel}
         userName={user?.name}
@@ -274,7 +293,19 @@ export function BoardPage() {
         />
 
         <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-col gap-3">
+            {project ? (
+              <ProjectBar
+                projects={projects.projects}
+                currentId={project.id}
+                onSelect={(id) => {
+                  updateFilters({ tag: "" });
+                  projects.select(id);
+                }}
+                onEdit={() => setProjectModal("edit")}
+                onNew={() => setProjectModal("new")}
+              />
+            ) : null}
             <FilterBar
               filters={filters}
               tags={tags}
@@ -315,16 +346,16 @@ export function BoardPage() {
             </div>
           ) : null}
 
-          {error ? (
+          {error || projects.error ? (
             <div
               role="alert"
               className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-danger-line bg-surface px-4 py-3 text-sm text-danger"
             >
               <span className="inline-flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
-                {error}
+                {error || projects.error}
               </span>
-              <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+              <Button variant="secondary" size="sm" onClick={() => void (projects.error ? projects.load() : refresh())}>
                 <RefreshCw className="h-3.5 w-3.5" />
                 {t("common.retry")}
               </Button>
@@ -332,7 +363,7 @@ export function BoardPage() {
           ) : null}
 
           {loading ? (
-            <BoardSkeleton />
+            projects.error ? null : <BoardSkeleton />
           ) : filters.view === "trash" ? (
             <TrashView
               items={trash.items}
@@ -363,6 +394,7 @@ export function BoardPage() {
                     isDropTarget={Boolean(draggingTask && overColumn === col.status)}
                     onAddClick={openCreateModal}
                     onEdit={openEditModal}
+                    onDetails={setDetailsTask}
                     onDuplicate={(id) => void duplicateTask(id)}
                     onDelete={(task) => void deleteTaskOptimistic(task)}
                     onQuickMove={handleQuickMove}
@@ -385,7 +417,7 @@ export function BoardPage() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
-      {filters.view === "board" && !modalOpen && !toast && !sidebar.mobileOpen ? (
+      {filters.view === "board" && !dialogOpen && !toast && !sidebar.mobileOpen ? (
         <button
           type="button"
           onClick={() => openCreateModal(activeColumn)}
@@ -405,6 +437,26 @@ export function BoardPage() {
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />
+
+      <DetailsModal
+        task={detailsTask}
+        onClose={() => setDetailsTask(null)}
+        onSave={async (taskId, description) => {
+          await updateTask(taskId, { description });
+        }}
+      />
+
+      {project ? (
+        <ProjectModal
+          mode={projectModal}
+          project={project}
+          canDelete={projects.projects.length > 1}
+          onClose={() => setProjectModal(null)}
+          onCreate={projects.create}
+          onUpdate={projects.update}
+          onDelete={projects.remove}
+        />
+      ) : null}
 
       <ProfileModal
         open={profileOpen}

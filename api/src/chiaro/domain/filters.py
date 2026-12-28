@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
+from uuid import UUID
 
 from chiaro.domain.entities import Task, TaskSort, TaskStatus, utc_now
 
@@ -19,6 +20,14 @@ class DeletedStateRule:
 
     def matches(self, task: Task) -> bool:
         return task.is_deleted if self.only_deleted else not task.is_deleted
+
+
+@dataclass(frozen=True)
+class ProjectRule:
+    project_id: UUID
+
+    def matches(self, task: Task) -> bool:
+        return task.project_id == self.project_id
 
 
 @dataclass(frozen=True)
