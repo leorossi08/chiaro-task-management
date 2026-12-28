@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { Button } from "../../shared/ui/Button";
 import { Modal } from "../../shared/ui/Modal";
-import { Textarea } from "../../shared/ui/Textarea";
+import { MarkdownEditor } from "./MarkdownEditor";
 import type { Task } from "./types";
 
 // Loaded on first use, to keep the initial download small.
@@ -59,15 +59,13 @@ export function DetailsModal({ task, onClose, onSave }: DetailsModalProps) {
     <Modal open={task !== null} title={task?.title ?? ""} onClose={close}>
       {editing ? (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <Textarea
+          <MarkdownEditor
             id="task-details"
             label={t("details.label")}
             rows={12}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={setDraft}
             placeholder={t("details.placeholder")}
-            maxLength={10000}
-            className="font-mono"
             autoFocus
           />
           <p className="text-xs text-subtle">{t("details.hint")}</p>

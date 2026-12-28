@@ -148,6 +148,12 @@ export const ptBR = {
     deleteConfirm: "Confirmar exclusão",
     deleteWarning: "Isto apaga o projeto e todas as tarefas dele, inclusive as da lixeira. Não dá para desfazer.",
   },
+  markdownEditor: {
+    mode: "Modo do editor",
+    raw: "Raw",
+    preview: "Preview",
+    empty: "Nada para visualizar ainda.",
+  },
   details: {
     label: "Detalhes",
     open: "Detalhes de {{title}}",

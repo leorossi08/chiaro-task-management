@@ -1,6 +1,6 @@
-import type { TextareaHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
-interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface TextareaProps extends ComponentProps<"textarea"> {
   label?: string;
 }
 

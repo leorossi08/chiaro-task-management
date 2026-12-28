@@ -6,7 +6,7 @@ import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/d
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
-import { Textarea } from "../../shared/ui/Textarea";
+import { MarkdownEditor } from "./MarkdownEditor";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 export interface TaskFormValues {
@@ -125,14 +125,13 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
           autoFocus
         />
 
-        <Textarea
+        <MarkdownEditor
           id="task-description"
           label={t("tasks.form.descriptionLabel")}
           rows={3}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={setDescription}
           placeholder={t("tasks.form.descriptionPlaceholder")}
-          maxLength={10000}
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
