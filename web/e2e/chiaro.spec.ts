@@ -250,6 +250,11 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
 
   await page.getByRole("button", { name: "Detalhes de Planejar o site" }).click();
   await page.getByLabel("Detalhes", { exact: true }).fill("## Objetivo\n\n- [x] **pronto**");
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const live = page.getByTestId("markdown-live-preview");
+  await expect(live.getByRole("heading", { name: "Objetivo" })).toBeVisible();
+  await page.getByRole("button", { name: "Raw", exact: true }).click();
+  await expect(page.getByLabel("Detalhes", { exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Salvar" }).click();
   const preview = page.getByTestId("details-preview");
   await expect(preview.getByRole("heading", { name: "Objetivo" })).toBeVisible();
