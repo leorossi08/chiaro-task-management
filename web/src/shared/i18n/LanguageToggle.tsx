@@ -55,7 +55,12 @@ const OPTIONS: ReadonlyArray<{
   { code: "en-US", shortKey: "language.enUS.short", labelKey: "language.enUS.label" },
 ];
 
-export function LanguageToggle() {
+interface LanguageToggleProps {
+  /** Shows the full language names, for places with room such as the settings. */
+  fullLabels?: boolean;
+}
+
+export function LanguageToggle({ fullLabels = false }: LanguageToggleProps) {
   const { t, i18n } = useTranslation();
   const active: AppLanguage =
     i18n.language === "pt-BR" || i18n.language === "en-US"
@@ -66,7 +71,7 @@ export function LanguageToggle() {
     <div
       role="group"
       aria-label={t("language.groupLabel")}
-      className="inline-flex items-center gap-1"
+      className={fullLabels ? "flex flex-col gap-2 sm:flex-row" : "inline-flex items-center gap-1"}
     >
       {OPTIONS.map((option) => {
         const isActive = active === option.code;
@@ -79,14 +84,20 @@ export function LanguageToggle() {
             onClick={() => {
               void changeAppLanguage(option.code);
             }}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border bg-transparent px-2 font-mono text-xs transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-1 focus-visible:outline-fg focus-visible:outline-offset-2 ${
+            className={`inline-flex items-center rounded-[8px] border bg-transparent transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-1 focus-visible:outline-fg focus-visible:outline-offset-2 ${
+              fullLabels ? "h-11 gap-2 px-3 text-sm sm:h-10 sm:flex-1" : "h-8 gap-1.5 px-2 font-mono text-xs"
+            } ${
               isActive
                 ? "border-fg text-fg"
-                : "border-transparent text-muted hover:text-fg"
+                : `${fullLabels ? "border-line" : "border-transparent"} text-muted hover:text-fg`
             }`}
           >
             {option.code === "pt-BR" ? <BrazilFlag /> : <UsFlag />}
-            <span className="hidden sm:inline">{t(option.shortKey)}</span>
+            {fullLabels ? (
+              <span>{t(option.labelKey)}</span>
+            ) : (
+              <span className="hidden sm:inline">{t(option.shortKey)}</span>
+            )}
           </button>
         );
       })}
