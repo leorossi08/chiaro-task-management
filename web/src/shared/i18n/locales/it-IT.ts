@@ -124,7 +124,7 @@ export const itIT = {
       },
       where: {
         title: "Dove si trovano",
-        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database. L’e-mail di recupero della password è inviata da Brevo, azienda francese, che riceve il tuo indirizzo e-mail e il messaggio.",
+        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database. L’e-mail di recupero della password è inviata da Brevo, azienda francese, che riceve il tuo indirizzo e-mail e il messaggio. Se clicchi su “Aggiungi a Google Calendar”, il titolo e la scadenza dell’attività vanno a Google.",
       },
       retention: {
         title: "Per quanto tempo",
@@ -293,6 +293,7 @@ export const itIT = {
       projectLabel: "Progetto",
       dueDateLabel: "Data di scadenza",
       dueTimeLabel: "Ora (facoltativa)",
+      addToGoogleCalendar: "Aggiungi a Google Calendar",
       tagsLabel: "Tag",
       tagsPlaceholderEmpty: "docs, api, web (Invio)",
       tagsPlaceholderMore: "Aggiungi tag",

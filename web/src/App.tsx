@@ -4,12 +4,11 @@ import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { AuthPage } from "./features/auth/AuthPage";
 import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 import { clearResetToken, readResetToken } from "./features/auth/resetLink";
-import { readSavedLanguage } from "./shared/i18n";
 import { BoardPage } from "./features/tasks/BoardPage";
 
 function AppShell() {
   const { user, loading, logout } = useAuth();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [resetToken, setResetToken] = useState(readResetToken);
   const [passwordChanged, setPasswordChanged] = useState(false);
 
@@ -25,12 +24,6 @@ function AppShell() {
     window.addEventListener("hashchange", openLink);
     return () => window.removeEventListener("hashchange", openLink);
   }, []);
-
-  // Signed out, the app is in Portuguese. Signed in, it follows the choice made in the settings.
-  const signedIn = Boolean(user) && !resetToken;
-  useEffect(() => {
-    void i18n.changeLanguage((signedIn && readSavedLanguage()) || "pt-BR");
-  }, [signedIn, i18n]);
 
   async function finishReset(changed: boolean) {
     // The new password ended every session: leave the one this screen still shows.

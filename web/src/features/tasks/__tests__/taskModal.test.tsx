@@ -61,4 +61,17 @@ describe("TaskModal", () => {
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }));
   });
+
+  it("offers Google Calendar only once there is a title and a date", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    const link = () => screen.queryByRole("link", { name: /google/i });
+
+    await user.type(document.querySelector("#task-title")!, "Pagar conta");
+    expect(link()).toBeNull();
+    await user.type(document.querySelector("#task-due-date")!, "2026-12-31");
+
+    expect(link()?.getAttribute("href")).toContain("dates=20261231%2F20270101");
+    expect(link()?.getAttribute("rel")).toBe("noopener noreferrer");
+  });
 });

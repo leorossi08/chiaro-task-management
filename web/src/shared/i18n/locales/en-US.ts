@@ -124,7 +124,7 @@ export const enUS = {
       },
       where: {
         title: "Where it is kept",
-        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database. The password recovery e-mail is sent by Brevo, a French company, which receives your e-mail address and the message.",
+        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database. The password recovery e-mail is sent by Brevo, a French company, which receives your e-mail address and the message. If you click “Add to Google Calendar”, the task title and deadline go to Google.",
       },
       retention: {
         title: "For how long",
@@ -293,6 +293,7 @@ export const enUS = {
       projectLabel: "Project",
       dueDateLabel: "Due date",
       dueTimeLabel: "Time (optional)",
+      addToGoogleCalendar: "Add to Google Calendar",
       tagsLabel: "Tags",
       tagsPlaceholderEmpty: "docs, api, web (Enter)",
       tagsPlaceholderMore: "Add tag",
