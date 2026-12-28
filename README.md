@@ -30,6 +30,10 @@ Clique na bolinha ao lado do nome da coluna para trocar a cor.
 
 ![Painel do pomodoro aberto no canto inferior direito](docs/media/pomodoro.png)
 
+### Desempenho
+
+![Horas de foco e tarefas concluídas por dia](docs/media/stats.png)
+
 ### No celular
 
 <p>
@@ -45,6 +49,7 @@ Clique na bolinha ao lado do nome da coluna para trocar a cor.
 - **Detalhes em Markdown** em cada tarefa, com visualização formatada e botão Raw/Preview enquanto você escreve.
 - **Tema claro e escuro**, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
 - **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
+- **Desempenho**: horas de pomodoro e tarefas concluídas em 7 dias, 30 dias ou 12 semanas, por projeto, comparadas com o período anterior. O histórico começa na migração `0005`.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
 - **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
@@ -70,6 +75,7 @@ api/
 web/
   src/
     features/auth/   autenticação e perfil
+    features/stats/  tela de desempenho e gráficos
     features/tasks/  quadro, filtros na URL, arrastar e soltar, lixeira e atalhos
     shared/i18n/     configuração i18next tipada, locales pt-BR/en-US, Intl e LanguageToggle
     shared/layout/   Header, Sidebar sanfona e Footer responsivos

@@ -1,3 +1,5 @@
+import { newId } from "../../shared/lib/id";
+
 export type Phase = "focus" | "shortBreak" | "longBreak";
 
 export const DURATIONS: Record<Phase, number> = {
@@ -13,6 +15,10 @@ export interface TimerState {
   /** Time left while paused. */
   remaining: number;
   focusDone: number;
+  /** Set when a focus starts. Tabs sharing the timer share it, so the focus is saved once. */
+  focusId?: string;
+  /** Project open when the focus was last started or resumed. */
+  projectId?: string | null;
 }
 
 export const initialState: TimerState = {
@@ -26,8 +32,15 @@ export function timeLeft(state: TimerState, now: number): number {
   return state.endsAt === null ? state.remaining : Math.max(0, state.endsAt - now);
 }
 
-export function start(state: TimerState, now: number): TimerState {
-  return { ...state, endsAt: now + state.remaining };
+export function start(
+  state: TimerState,
+  now: number,
+  projectId: string | null = null,
+): TimerState {
+  const running = { ...state, endsAt: now + state.remaining };
+  return state.phase === "focus"
+    ? { ...running, focusId: state.focusId ?? newId(), projectId }
+    : running;
 }
 
 export function pause(state: TimerState, now: number): TimerState {

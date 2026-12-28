@@ -34,6 +34,7 @@ import { Pomodoro } from "../pomodoro/Pomodoro";
 import { ProjectBar } from "../projects/ProjectBar";
 import { ProjectModal } from "../projects/ProjectModal";
 import { useProjects } from "../projects/useProjects";
+import { StatsView } from "../stats/StatsView";
 import { DetailsModal } from "./DetailsModal";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
@@ -99,6 +100,9 @@ export function BoardPage() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
+  const [focusSaved, setFocusSaved] = useState(0);
+  const handleFocusSaved = useCallback(() => setFocusSaved((count) => count + 1), []);
+  const statsOpen = filters.view === "stats";
   const dialogOpen = modalOpen || detailsTask !== null || projectModal !== null;
 
   // Only the colours that were chosen; the others keep the theme default.
@@ -120,9 +124,11 @@ export function BoardPage() {
   const sectionLabel =
     filters.view === "trash"
       ? t("navigation.trash")
-      : filters.overdue
-        ? t("navigation.overdue")
-        : t("navigation.board");
+      : statsOpen
+        ? t("navigation.stats")
+        : filters.overdue
+          ? t("navigation.overdue")
+          : t("navigation.board");
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -267,7 +273,8 @@ export function BoardPage() {
 
   return (
     <div
-      style={columnColors}
+      // The performance page covers every project, so it keeps the theme colours.
+      style={statsOpen ? undefined : columnColors}
       className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden"
     >
       <Header
@@ -298,6 +305,7 @@ export function BoardPage() {
           onCloseMobile={sidebar.closeMobile}
           onSelectBoard={() => updateFilters({ view: "board", overdue: false, tag: "" })}
           onSelectOverdue={() => updateFilters({ view: "board", overdue: true })}
+          onSelectStats={() => updateFilters({ view: "stats", overdue: false, tag: "" })}
           onSelectTrash={() => updateFilters({ view: "trash", overdue: false })}
           onSelectTag={(tag) => updateFilters({ view: "board", tag })}
           onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -306,27 +314,29 @@ export function BoardPage() {
         />
 
         <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
-          <div className="flex shrink-0 flex-col gap-3">
-            {project ? (
-              <ProjectBar
-                projects={projects.projects}
-                currentId={project.id}
-                onSelect={(id) => {
-                  updateFilters({ tag: "" });
-                  projects.select(id);
-                }}
-                onEdit={() => setProjectModal("edit")}
-                onNew={() => setProjectModal("new")}
+          {statsOpen ? null : (
+            <div className="flex shrink-0 flex-col gap-3">
+              {project ? (
+                <ProjectBar
+                  projects={projects.projects}
+                  currentId={project.id}
+                  onSelect={(id) => {
+                    updateFilters({ tag: "" });
+                    projects.select(id);
+                  }}
+                  onEdit={() => setProjectModal("edit")}
+                  onNew={() => setProjectModal("new")}
+                />
+              ) : null}
+              <FilterBar
+                filters={filters}
+                tags={tags}
+                searchInputRef={searchInputRef}
+                onChange={updateFilters}
+                onClear={clearFilters}
               />
-            ) : null}
-            <FilterBar
-              filters={filters}
-              tags={tags}
-              searchInputRef={searchInputRef}
-              onChange={updateFilters}
-              onClear={clearFilters}
-            />
-          </div>
+            </div>
+          )}
 
           {!loading && filters.view === "board" ? (
             <div
@@ -375,7 +385,12 @@ export function BoardPage() {
             </div>
           ) : null}
 
-          {loading ? (
+          {statsOpen ? (
+            <StatsView
+              projects={projects.projects}
+              refreshKey={`${columns.done.total}:${focusSaved}`}
+            />
+          ) : loading ? (
             projects.error ? null : <BoardSkeleton />
           ) : filters.view === "trash" ? (
             <TrashView
@@ -443,7 +458,13 @@ export function BoardPage() {
         </button>
       ) : null}
 
-      <Pomodoro />
+      {user ? (
+        <Pomodoro
+          userId={user.id}
+          projectId={project?.id ?? null}
+          onFocusSaved={handleFocusSaved}
+        />
+      ) : null}
 
       <TaskModal
         open={modalOpen}
