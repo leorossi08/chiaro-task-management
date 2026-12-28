@@ -1,0 +1,64 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../../../shared/i18n";
+import { TaskModal } from "../TaskModal";
+
+const projects = [
+  { id: "p1", name: "Casa" },
+  { id: "p2", name: "Trabalho" },
+].map((p) => ({
+  ...p,
+  color_todo: null,
+  color_doing: null,
+  color_done: null,
+  created_at: "2026-01-01T00:00:00Z",
+}));
+
+function renderModal() {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(
+    <TaskModal
+      open
+      initialStatus="todo"
+      task={null}
+      projects={projects}
+      currentProjectId="p1"
+      onClose={() => {}}
+      onSubmit={onSubmit}
+    />,
+  );
+  return onSubmit;
+}
+
+describe("TaskModal", () => {
+  afterEach(cleanup);
+
+  it("saves a date without a time as the end of that day, in the chosen project", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal();
+
+    expect(document.querySelector<HTMLSelectElement>("#task-project")?.value).toBe("p1");
+    await user.type(document.querySelector("#task-title")!, "Pagar conta");
+    await user.selectOptions(document.querySelector("#task-project")!, "p2");
+    await user.type(document.querySelector("#task-due-date")!, "2026-12-31");
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        project_id: "p2",
+        due_at: new Date("2026-12-31T23:59").toISOString(),
+      }),
+    );
+  });
+
+  it("sends no due date when none is picked", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal();
+
+    await user.type(document.querySelector("#task-title")!, "Sem prazo");
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }));
+  });
+});

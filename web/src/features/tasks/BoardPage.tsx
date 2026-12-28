@@ -267,6 +267,7 @@ export function BoardPage() {
         status: values.status,
         due_at: values.due_at,
         tags: values.tags,
+        project_id: values.project_id,
       });
     }
   }
@@ -470,6 +471,8 @@ export function BoardPage() {
         open={modalOpen}
         initialStatus={modalInitialStatus}
         task={editingTask}
+        projects={projects.projects}
+        currentProjectId={project?.id ?? null}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />

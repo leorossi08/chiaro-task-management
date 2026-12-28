@@ -200,7 +200,13 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
 
   const createTask = useCallback(
     async (payload: CreateTaskPayload) => {
-      const created = await tasksApi.createTask({ ...payload, project_id: projectId ?? undefined });
+      const targetId = payload.project_id ?? projectId ?? undefined;
+      const created = await tasksApi.createTask({ ...payload, project_id: targetId });
+      // A task sent to another project must not show up on this board.
+      if (targetId !== (projectId ?? undefined)) {
+        showToast({ text: t("tasks.toast.createdElsewhere") });
+        return created;
+      }
       setColumns((prev) => ({
         ...prev,
         [created.status]: {

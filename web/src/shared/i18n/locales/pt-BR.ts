@@ -264,7 +264,9 @@ export const ptBR = {
       descriptionLabel: "Descrição",
       descriptionPlaceholder: "Contexto ou próximos passos (opcional)",
       columnLabel: "Coluna",
-      dueLabel: "Prazo",
+      projectLabel: "Projeto",
+      dueDateLabel: "Data do prazo",
+      dueTimeLabel: "Hora (opcional)",
       tagsLabel: "Tags",
       tagsPlaceholderEmpty: "docs, api, web (Enter)",
       tagsPlaceholderMore: "Adicionar tag",
@@ -282,6 +284,7 @@ export const ptBR = {
     },
     toast: {
       created: "Tarefa criada.",
+      createdElsewhere: "Tarefa criada em outro projeto.",
       updated: "Tarefa atualizada.",
       duplicated: "Tarefa duplicada.",
       restored: "Tarefa restaurada.",

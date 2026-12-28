@@ -6,6 +6,7 @@ import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/d
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
+import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
@@ -16,22 +17,39 @@ export interface TaskFormValues {
   due_at: string | null;
   clear_due_at: boolean;
   tags: string[];
+  /** Only sent when creating a task. */
+  project_id?: string;
 }
+
+/** A date without a time means the end of that day. */
+const END_OF_DAY = "23:59";
 
 interface TaskModalProps {
   open: boolean;
   initialStatus: TaskStatus;
   task: Task | null;
+  projects: Project[];
+  currentProjectId: string | null;
   onClose: () => void;
   onSubmit: (values: TaskFormValues) => Promise<void>;
 }
 
-export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: TaskModalProps) {
+export function TaskModal({
+  open,
+  initialStatus,
+  task,
+  projects,
+  currentProjectId,
+  onClose,
+  onSubmit,
+}: TaskModalProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>(initialStatus);
-  const [dueLocal, setDueLocal] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -43,18 +61,22 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
       setTitle(task.title);
       setDescription(task.description);
       setStatus(task.status);
-      setDueLocal(toDateTimeLocalValue(task.due_at));
+      const [date = "", time = ""] = toDateTimeLocalValue(task.due_at).split("T");
+      setDueDate(date);
+      setDueTime(time);
       setTags(task.tags);
     } else {
       setTitle("");
       setDescription("");
       setStatus(initialStatus);
-      setDueLocal("");
+      setDueDate("");
+      setDueTime("");
+      setProjectId(currentProjectId ?? "");
       setTags([]);
     }
     setTagInput("");
     setError(null);
-  }, [open, task, initialStatus]);
+  }, [open, task, initialStatus, currentProjectId]);
 
   function addTagFromInput() {
     const cleaned = tagInput.trim().toLowerCase();
@@ -87,7 +109,9 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
     const finalTags =
       pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
 
-    const dueIso = fromDateTimeLocalValue(dueLocal);
+    const dueIso = dueDate
+      ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`)
+      : null;
     const clearDue = Boolean(task?.due_at && !dueIso);
 
     try {
@@ -98,6 +122,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
         due_at: dueIso,
         clear_due_at: clearDue,
         tags: finalTags,
+        project_id: task ? undefined : projectId || undefined,
       });
       onClose();
     } catch (err) {
@@ -156,12 +181,49 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
             </select>
           </div>
 
+          {task ? null : (
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="task-project"
+                className="font-mono text-xs uppercase tracking-wider text-muted"
+              >
+                {t("tasks.form.projectLabel")}
+              </label>
+              <select
+                id="task-project"
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                className="h-11 sm:h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-base sm:text-sm text-fg focus:border-fg focus:outline-none"
+              >
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name || t("projects.defaultName")}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            id="task-due"
-            label={t("tasks.form.dueLabel")}
-            type="datetime-local"
-            value={dueLocal}
-            onChange={(e) => setDueLocal(e.target.value)}
+            id="task-due-date"
+            label={t("tasks.form.dueDateLabel")}
+            type="date"
+            value={dueDate}
+            onChange={(e) => {
+              setDueDate(e.target.value);
+              if (!e.target.value) setDueTime("");
+            }}
+          />
+          <Input
+            id="task-due-time"
+            label={t("tasks.form.dueTimeLabel")}
+            type="time"
+            value={dueTime}
+            disabled={!dueDate}
+            onChange={(e) => setDueTime(e.target.value)}
+            className="disabled:opacity-50"
           />
         </div>
 

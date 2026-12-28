@@ -266,7 +266,9 @@ export const itIT = {
       descriptionLabel: "Descrizione",
       descriptionPlaceholder: "Contesto o prossimi passi (facoltativo)",
       columnLabel: "Colonna",
-      dueLabel: "Scadenza",
+      projectLabel: "Progetto",
+      dueDateLabel: "Data di scadenza",
+      dueTimeLabel: "Ora (facoltativa)",
       tagsLabel: "Tag",
       tagsPlaceholderEmpty: "docs, api, web (Invio)",
       tagsPlaceholderMore: "Aggiungi tag",
@@ -284,6 +286,7 @@ export const itIT = {
     },
     toast: {
       created: "Attività creata.",
+      createdElsewhere: "Attività creata in un altro progetto.",
       updated: "Attività aggiornata.",
       duplicated: "Attività duplicata.",
       restored: "Attività ripristinata.",

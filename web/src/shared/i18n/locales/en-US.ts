@@ -266,7 +266,9 @@ export const enUS = {
       descriptionLabel: "Description",
       descriptionPlaceholder: "Context or next steps (optional)",
       columnLabel: "Column",
-      dueLabel: "Due date",
+      projectLabel: "Project",
+      dueDateLabel: "Due date",
+      dueTimeLabel: "Time (optional)",
       tagsLabel: "Tags",
       tagsPlaceholderEmpty: "docs, api, web (Enter)",
       tagsPlaceholderMore: "Add tag",
@@ -284,6 +286,7 @@ export const enUS = {
     },
     toast: {
       created: "Task created.",
+      createdElsewhere: "Task created in another project.",
       updated: "Task updated.",
       duplicated: "Task duplicated.",
       restored: "Task restored.",
