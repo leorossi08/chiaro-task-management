@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Tag,
   Trash2,
   User,
@@ -36,6 +37,7 @@ interface SidebarProps {
   onSelectTrash: () => void;
   onSelectTag: (tag: string) => void;
   onOpenShortcuts: () => void;
+  onOpenSettings: () => void;
   onOpenProfile: () => void;
 }
 
@@ -57,6 +59,7 @@ export function Sidebar({
   onSelectTrash,
   onSelectTag,
   onOpenShortcuts,
+  onOpenSettings,
   onOpenProfile,
 }: SidebarProps) {
   const { t, i18n } = useTranslation();
@@ -235,6 +238,19 @@ export function Sidebar({
             <span className="flex min-w-0 items-center gap-2.5">
               <Keyboard className="h-4 w-4 shrink-0" />
               {!isCompact ? <span className="truncate">{t("navigation.shortcuts")}</span> : null}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={run(onOpenSettings)}
+            aria-label={t("navigation.settings")}
+            title={isCompact ? t("navigation.settings") : undefined}
+            className={`${itemBase} border-transparent text-muted hover:bg-surface hover:text-fg`}
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <Settings className="h-4 w-4 shrink-0" />
+              {!isCompact ? <span className="truncate">{t("navigation.settings")}</span> : null}
             </span>
           </button>
 

@@ -22,6 +22,7 @@ import { getActiveLanguage } from "../../shared/i18n/index";
 import { Footer } from "../../shared/layout/Footer";
 import { Header } from "../../shared/layout/Header";
 import { Sidebar } from "../../shared/layout/Sidebar";
+import { SettingsModal } from "../../shared/layout/SettingsModal";
 import { useSidebarState } from "../../shared/layout/useSidebarState";
 import { Button } from "../../shared/ui/Button";
 import { BoardSkeleton } from "../../shared/ui/Skeleton";
@@ -93,6 +94,7 @@ export function BoardPage() {
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
@@ -192,7 +194,7 @@ export function BoardPage() {
     onFocusSearch: () => searchInputRef.current?.focus(),
     onToggleSidebar: sidebar.toggleCollapsed,
     onToggleHelp: () => setShortcutsOpen((prev) => !prev),
-    disabled: dialogOpen || profileOpen || sidebar.mobileOpen,
+    disabled: dialogOpen || profileOpen || settingsOpen || sidebar.mobileOpen,
   });
 
   function handleDragStart(event: DragStartEvent) {
@@ -289,6 +291,7 @@ export function BoardPage() {
           onSelectTrash={() => updateFilters({ view: "trash", overdue: false })}
           onSelectTag={(tag) => updateFilters({ view: "board", tag })}
           onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
         />
 
@@ -463,6 +466,8 @@ export function BoardPage() {
         onClose={() => setProfileOpen(false)}
         onUpdated={(message) => showToast({ text: message })}
       />
+
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 

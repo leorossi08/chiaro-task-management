@@ -9,6 +9,7 @@ export const enUS = {
     version: "v1.0",
   },
   language: {
+    title: "Language",
     groupLabel: "Select language",
     ptBR: {
       short: "PT",
@@ -44,6 +45,7 @@ export const enUS = {
     noTags: "No tags yet",
     allTags: "All tags",
     shortcuts: "Shortcuts",
+    settings: "Settings",
     profile: "Profile",
   },
   footer: {

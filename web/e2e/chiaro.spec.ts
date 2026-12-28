@@ -76,11 +76,16 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await page.getByTestId("desktop-sidebar").getByRole("button", { name: "Quadro" }).click();
   await expect(page.getByText("Escrever o README (2)", { exact: true })).toBeVisible();
 
+  // The board has no language picker: it lives in the menu, under settings
+  await expect(page.getByRole("button", { name: /Inglês|English/i })).toHaveCount(0);
+  await desktopSidebar.getByRole("button", { name: "Configurações" }).click();
+
   // Switch to EN live without reload using keyboard, then verify persistence across reload
   const enBtn = page.getByRole("button", { name: /Inglês|English/i });
   await enBtn.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "New task", exact: true })).toBeVisible();
   // User-created task content remains untouched and stayed in DONE after reload
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
@@ -133,6 +138,13 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   await expect(page.getByTestId("mobile-sidebar")).toBeVisible();
   await page.getByTestId("mobile-sidebar").getByRole("button", { name: "Fechar menu" }).click();
   await expect(page.getByTestId("mobile-sidebar")).not.toBeVisible();
+
+  // Settings open from the drawer, with the language picker inside
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByTestId("mobile-sidebar").getByRole("button", { name: "Configurações" }).click();
+  const settings = page.getByRole("dialog", { name: "Configurações" });
+  await expect(settings.getByRole("button", { name: /Inglês/ })).toBeVisible();
+  await settings.getByRole("button", { name: "Fechar" }).click();
 
   // Mobile tabs
   const tablist = page.getByRole("tablist", { name: "Colunas do quadro" });
