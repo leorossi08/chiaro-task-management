@@ -4,13 +4,19 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 
 ## Demonstração
 
-![Criando, arrastando e buscando tarefas, usando o pomodoro e trocando o idioma](docs/media/demo.gif)
+![Entrando, criando e arrastando tarefas, buscando, usando o pomodoro, vendo o desempenho e trocando o fundo e o idioma](docs/media/demo.gif)
 
 [Ver em vídeo (MP4)](docs/media/demo.mp4)
 
 | Quadro | Login |
 | --- | --- |
 | ![Quadro com três colunas](docs/media/board.png) | ![Tela de login](docs/media/login.png) |
+
+### Prazo e Google Agenda
+
+Com título e data preenchidos, um link abre o Google Agenda com o evento pronto, sem login no Google pelo Chiaro.
+
+![Janela de nova tarefa com prazo e o link Adicionar ao Google Agenda](docs/media/new-task.png)
 
 ### Detalhes em Markdown
 
@@ -21,6 +27,12 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 Clique na bolinha ao lado do nome da coluna para trocar a cor.
 
 ![Paleta de cores aberta na bolinha da coluna A fazer](docs/media/project.png)
+
+### Idioma e tons de fundo
+
+Em Configurações: três idiomas e três tons para o tema escuro e para o claro.
+
+![Configurações com os idiomas e os tons de fundo](docs/media/settings.png)
 
 ### Tema claro
 
@@ -45,17 +57,18 @@ Clique na bolinha ao lado do nome da coluna para trocar a cor.
 ## Funcionalidades
 
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
+- **Recuperar senha**: link por e-mail (Brevo), válido por 30 minutos e uma vez só; trocar a senha encerra as sessões abertas.
 - **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
 - **Detalhes em Markdown** em cada tarefa, com visualização formatada e botão Raw/Preview enquanto você escreve.
-- **Tema claro e escuro**, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
+- **Tema claro e escuro**, com três tons de fundo em cada um, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
 - **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
 - **Desempenho**: horas de pomodoro e tarefas concluídas em 7 dias, 30 dias ou 12 semanas, por projeto, comparadas com o período anterior. O histórico começa na migração `0005`.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
 - **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
-- **Prazos e organização**: data e hora opcionais com destaque de atrasadas, busca textual, tags, ordenação e filtros sincronizados na URL.
+- **Prazos e organização**: data e hora opcionais com destaque de atrasadas, link para adicionar ao Google Agenda, busca textual, tags, ordenação e filtros sincronizados na URL.
 - **Lixeira**: exclusão reversível (soft delete), desfazer imediato por aviso, restauração e exclusão permanente.
-- **Internacionalização (`pt-BR`, `en-US` e `it-IT`)**: seletor de idioma em Menu → Configurações e na tela de entrada, com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
+- **Internacionalização (`pt-BR`, `en-US` e `it-IT`)**: português por padrão, seletor de idioma em Menu → Configurações e no ícone de configurações da tela de entrada, com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
 - **Qualidade de uso**: atalhos de teclado (`N` nova tarefa, `/` buscar, `[` recolher/expandir menu lateral, `?` ajuda, `Esc` fechar), estados de carregamento e erro e atualização otimista com reversão automática.
 - **Observabilidade**: logs estruturados em JSON, propagação de `X-Request-ID`, códigos de erro estáveis na API e endpoints `/health` e `/health/ready`.
 
@@ -99,6 +112,8 @@ docker compose up --build
 ```
 
 O banco tem três usuários: `chiaro_admin` (administração), `chiaro_owner` (migrações) e `chiaro_app` (API, só lê e grava dados). Se você já tinha um volume de uma versão anterior, apague-o com `docker compose down -v` (**isso apaga os dados**).
+
+Para o e-mail de recuperação de senha, preencha `BREVO_KEY` no `.env` (chave da API do Brevo); sem ela, nada é enviado.
 
 Os limites de tentativas de login e cadastro são guardados no banco. Para publicar na internet, veja [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
