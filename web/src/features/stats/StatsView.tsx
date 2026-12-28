@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { formatNumber } from "../../shared/i18n/format";
-import { getActiveLanguage } from "../../shared/i18n/index";
+import { getActiveLanguage, isSupportedLanguage, type AppLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import type { Project } from "../projects/api";
 import { getStats, type DayActivity } from "./api";
@@ -40,8 +40,7 @@ interface Loaded {
 
 export function StatsView({ projects, refreshKey }: StatsViewProps) {
   const { t, i18n } = useTranslation();
-  const locale =
-    i18n.language === "pt-BR" || i18n.language === "en-US" ? i18n.language : getActiveLanguage();
+  const locale = isSupportedLanguage(i18n.language) ? i18n.language : getActiveLanguage();
   const [period, setPeriod] = useState<Period>(7);
   const [projectId, setProjectId] = useState("");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -139,7 +138,7 @@ export function StatsView({ projects, refreshKey }: StatsViewProps) {
   );
 }
 
-function Report({ loaded, locale }: { loaded: Loaded; locale: "pt-BR" | "en-US" }) {
+function Report({ loaded, locale }: { loaded: Loaded; locale: AppLanguage }) {
   const { t } = useTranslation();
   const { period, days } = loaded;
   const current = sumDays(days.slice(-period));
