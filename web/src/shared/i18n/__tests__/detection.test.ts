@@ -38,10 +38,12 @@ describe("language detection", () => {
     ).toBe("pt-BR");
   });
 
-  it("maps any pt* browser language to pt-BR and any non-pt language to en-US", () => {
+  it("maps pt* to pt-BR, it* to it-IT and any other browser language to en-US", () => {
     const empty = createMemoryStorage();
     expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["pt"] })).toBe("pt-BR");
     expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["pt-BR"] })).toBe("pt-BR");
+    expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["it"] })).toBe("it-IT");
+    expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["it-CH"] })).toBe("it-IT");
     expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["es-ES"] })).toBe("en-US");
     expect(resolveInitialLanguage({ storage: empty, navigatorLanguages: ["en-GB"] })).toBe("en-US");
   });

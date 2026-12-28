@@ -17,6 +17,10 @@ export const ptBR = {
       short: "EN",
       label: "Inglês (Estados Unidos)",
     },
+    itIT: {
+      short: "IT",
+      label: "Italiano (Itália)",
+    },
   },
   common: {
     close: "Fechar",

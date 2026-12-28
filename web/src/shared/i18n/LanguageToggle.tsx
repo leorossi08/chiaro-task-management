@@ -1,5 +1,6 @@
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { changeAppLanguage, getActiveLanguage, type AppLanguage } from "./index";
+import { changeAppLanguage, getActiveLanguage, isSupportedLanguage, type AppLanguage } from "./index";
 
 function BrazilFlag() {
   return (
@@ -46,13 +47,46 @@ function UsFlag() {
   );
 }
 
+function ItalyFlag() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="11"
+      viewBox="0 0 20 14"
+      className="shrink-0 rounded-[2px]"
+    >
+      <rect width="20" height="14" fill="#f4f5f0" />
+      <rect width="6.67" height="14" fill="#008c45" />
+      <rect x="13.33" width="6.67" height="14" fill="#cd212a" />
+    </svg>
+  );
+}
+
 const OPTIONS: ReadonlyArray<{
   code: AppLanguage;
-  shortKey: "language.ptBR.short" | "language.enUS.short";
-  labelKey: "language.ptBR.label" | "language.enUS.label";
+  Flag: () => ReactElement;
+  shortKey: `language.${"ptBR" | "enUS" | "itIT"}.short`;
+  labelKey: `language.${"ptBR" | "enUS" | "itIT"}.label`;
 }> = [
-  { code: "pt-BR", shortKey: "language.ptBR.short", labelKey: "language.ptBR.label" },
-  { code: "en-US", shortKey: "language.enUS.short", labelKey: "language.enUS.label" },
+  {
+    code: "pt-BR",
+    Flag: BrazilFlag,
+    shortKey: "language.ptBR.short",
+    labelKey: "language.ptBR.label",
+  },
+  {
+    code: "en-US",
+    Flag: UsFlag,
+    shortKey: "language.enUS.short",
+    labelKey: "language.enUS.label",
+  },
+  {
+    code: "it-IT",
+    Flag: ItalyFlag,
+    shortKey: "language.itIT.short",
+    labelKey: "language.itIT.label",
+  },
 ];
 
 interface LanguageToggleProps {
@@ -62,16 +96,13 @@ interface LanguageToggleProps {
 
 export function LanguageToggle({ fullLabels = false }: LanguageToggleProps) {
   const { t, i18n } = useTranslation();
-  const active: AppLanguage =
-    i18n.language === "pt-BR" || i18n.language === "en-US"
-      ? i18n.language
-      : getActiveLanguage();
+  const active = isSupportedLanguage(i18n.language) ? i18n.language : getActiveLanguage();
 
   return (
     <div
       role="group"
       aria-label={t("language.groupLabel")}
-      className={fullLabels ? "flex flex-col gap-2 sm:flex-row" : "inline-flex items-center gap-1"}
+      className={fullLabels ? "flex flex-col gap-2" : "inline-flex items-center gap-1"}
     >
       {OPTIONS.map((option) => {
         const isActive = active === option.code;
@@ -85,14 +116,14 @@ export function LanguageToggle({ fullLabels = false }: LanguageToggleProps) {
               void changeAppLanguage(option.code);
             }}
             className={`inline-flex items-center rounded-[8px] border bg-transparent transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-1 focus-visible:outline-fg focus-visible:outline-offset-2 ${
-              fullLabels ? "h-11 gap-2 px-3 text-sm sm:h-10 sm:flex-1" : "h-8 gap-1.5 px-2 font-mono text-xs"
+              fullLabels ? "h-11 gap-2 px-3 text-sm sm:h-10" : "h-8 gap-1.5 px-2 font-mono text-xs"
             } ${
               isActive
                 ? "border-fg text-fg"
                 : `${fullLabels ? "border-line" : "border-transparent"} text-muted hover:text-fg`
             }`}
           >
-            {option.code === "pt-BR" ? <BrazilFlag /> : <UsFlag />}
+            <option.Flag />
             {fullLabels ? (
               <span>{t(option.labelKey)}</span>
             ) : (
