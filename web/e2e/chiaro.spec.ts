@@ -292,3 +292,52 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
     "true",
   );
 });
+
+test("desempenho: conta o foco terminado e a tarefa concluída", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Português|Portuguese/i }).click();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome").fill("Pessoa Dados");
+  await page.getByLabel("E-mail").fill(`stats.${Date.now()}@chiaro.app`);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+
+  await page.getByTestId("desktop-sidebar").getByRole("button", { name: "Desempenho" }).click();
+  await expect(page).toHaveURL(/view=stats/);
+  const report = page.getByRole("region", { name: "Desempenho" });
+  await expect(report.getByText("Nada concluído neste período.")).toBeVisible();
+
+  // The first send fails, as if offline; the focus must survive the reload.
+  await page.route("**/focus-sessions/*", (route) => route.abort());
+  await page.getByRole("button", { name: "Abrir pomodoro" }).click();
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  const attempt = page.waitForRequest("**/focus-sessions/*");
+  await page.clock.fastForward("25:01");
+  await attempt;
+  await expect(page.getByText("Focos concluídos: 1")).toBeVisible();
+  await page.unroute("**/focus-sessions/*");
+  await page.reload();
+  await expect(report.getByText("1 foco", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+  await page.getByLabel("Título").fill("Tarefa pronta");
+  await page.getByLabel("Coluna", { exact: true }).selectOption("done");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(report.getByRole("group", { name: "Tarefas concluídas por dia. 1 tarefa" })).toBeVisible();
+
+  await report.getByRole("group", { name: /Foco por dia/ }).press("End");
+  await expect(report.getByRole("status").first()).toContainText("25min");
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const period of ["30 dias", "12 semanas"]) {
+    await report.getByRole("button", { name: period }).click();
+    await expect(report.getByText("1 foco", { exact: true })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+});

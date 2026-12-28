@@ -20,6 +20,16 @@ describe("pomodoro timer", () => {
     expect(breaks).toEqual(["shortBreak", "shortBreak", "shortBreak", "longBreak"]);
   });
 
+  it("identifies each focus once, even when paused", () => {
+    const running = start(initialState, 0, "p1");
+    expect(running.focusId).toBeTruthy();
+    const resumed = start(pause(running, 1_000), 2_000, "p2");
+    expect(resumed).toMatchObject({ focusId: running.focusId, projectId: "p2" });
+    const rest = start(advance(resumed, true), 3_000);
+    expect(rest.focusId).toBeUndefined();
+    expect(start(advance(rest, true), 4_000).focusId).not.toBe(running.focusId);
+  });
+
   it("does not count a skipped focus", () => {
     expect(advance(initialState, false).focusDone).toBe(0);
   });

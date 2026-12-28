@@ -12,6 +12,8 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "invalid_credentials",
   "too_many_attempts",
   "signups_closed",
+  "invalid_focus_session",
+  "focus_limit_reached",
   "task_limit_reached",
   "project_limit_reached",
   "project_not_found",
