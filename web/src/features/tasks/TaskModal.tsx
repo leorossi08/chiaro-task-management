@@ -132,7 +132,7 @@ export function TaskModal({ open, initialStatus, task, onClose, onSubmit }: Task
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t("tasks.form.descriptionPlaceholder")}
-          maxLength={2000}
+          maxLength={10000}
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

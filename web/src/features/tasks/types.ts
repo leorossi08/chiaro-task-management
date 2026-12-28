@@ -6,6 +6,7 @@ export type ViewMode = "board" | "trash";
 
 export interface Task {
   id: string;
+  project_id: string | null;
   title: string;
   description: string;
   status: TaskStatus;

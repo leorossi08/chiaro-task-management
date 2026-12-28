@@ -16,6 +16,7 @@ interface TaskColumnProps {
   isDropTarget?: boolean;
   onAddClick: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
+  onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
   onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
@@ -35,6 +36,7 @@ export function TaskColumn({
   isDropTarget = false,
   onAddClick,
   onEdit,
+  onDetails,
   onDuplicate,
   onDelete,
   onQuickMove,
@@ -112,6 +114,7 @@ export function TaskColumn({
                   key={task.id}
                   task={task}
                   onEdit={onEdit}
+                  onDetails={onDetails}
                   onDuplicate={onDuplicate}
                   onDelete={onDelete}
                   onQuickMove={onQuickMove}

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Calendar,
   Copy,
+  FileText,
   GripVertical,
   Pencil,
   Tag,
@@ -14,11 +15,13 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
+import { plainText } from "./plainText";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 interface TaskCardProps {
   task: Task;
   onEdit: (task: Task) => void;
+  onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
   onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
@@ -72,7 +75,7 @@ export function TaskCardOverlay({ task }: { task: Task }) {
 
       {task.description ? (
         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
-          {task.description}
+          {plainText(task.description)}
         </p>
       ) : null}
 
@@ -108,6 +111,7 @@ export function TaskCardOverlay({ task }: { task: Task }) {
 export function TaskCard({
   task,
   onEdit,
+  onDetails,
   onDuplicate,
   onDelete,
   onQuickMove,
@@ -171,7 +175,7 @@ export function TaskCard({
 
       {task.description ? (
         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
-          {task.description}
+          {plainText(task.description)}
         </p>
       ) : null}
 
@@ -221,6 +225,17 @@ export function TaskCard({
             <span>{nextColLabel}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => onDetails(task)}
+            aria-label={t("details.open", { title: task.title })}
+            title={t("details.label")}
+            className={`inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] hover:bg-hover hover:text-fg cursor-pointer touch-manipulation ${
+              task.description ? "text-fg" : "text-muted"
+            }`}
+          >
+            <FileText className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => onEdit(task)}

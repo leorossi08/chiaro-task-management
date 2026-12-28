@@ -2,6 +2,7 @@ import { apiRequest } from "../../shared/lib/api";
 import type { Task, TaskListResponse, TaskSort, TaskStatus } from "./types";
 
 export interface ListTasksParams {
+  project_id?: string;
   status?: TaskStatus;
   search?: string;
   tag?: string;
@@ -14,6 +15,7 @@ export interface ListTasksParams {
 
 export function listTasks(params: ListTasksParams = {}): Promise<TaskListResponse> {
   const qs = new URLSearchParams();
+  if (params.project_id) qs.set("project_id", params.project_id);
   if (params.status) qs.set("status", params.status);
   if (params.search?.trim()) qs.set("search", params.search.trim());
   if (params.tag?.trim()) qs.set("tag", params.tag.trim());
@@ -26,11 +28,12 @@ export function listTasks(params: ListTasksParams = {}): Promise<TaskListRespons
   return apiRequest<TaskListResponse>(`/tasks${query ? `?${query}` : ""}`);
 }
 
-export function listTags(): Promise<{ tags: string[] }> {
-  return apiRequest<{ tags: string[] }>("/tasks/tags");
+export function listTags(projectId: string): Promise<{ tags: string[] }> {
+  return apiRequest<{ tags: string[] }>(`/tasks/tags?project_id=${projectId}`);
 }
 
 export interface CreateTaskPayload {
+  project_id?: string;
   title: string;
   description?: string;
   status?: TaskStatus;

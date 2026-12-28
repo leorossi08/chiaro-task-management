@@ -12,6 +12,14 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 | --- | --- |
 | ![Quadro com três colunas](docs/media/board.png) | ![Tela de login](docs/media/login.png) |
 
+### Detalhes em Markdown
+
+![Detalhes de uma tarefa com título, checklist e tabela](docs/media/details.png)
+
+### Projetos e cores
+
+![Editando o nome e as cores de um projeto](docs/media/project.png)
+
 ### Tema claro
 
 ![Quadro no tema claro](docs/media/board-light.png)
@@ -31,6 +39,8 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 ## Funcionalidades
 
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
+- **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
+- **Detalhes em Markdown** em cada tarefa, com visualização formatada.
 - **Tema claro e escuro**, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
 - **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
