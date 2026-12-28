@@ -8,8 +8,11 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
 
   await page.goto("/");
 
-  // The sign-in screen is only in Portuguese, even with the browser in English
+  // Portuguese even with the browser in English; the languages are behind the settings icon
   await expect(page.getByRole("button", { name: /Português|Portuguese/i })).toHaveCount(0);
+  await page.getByRole("button", { name: "Configurações" }).click();
+  await expect(page.getByRole("button", { name: /Português|Portuguese/i })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 
   await page.getByRole("button", { name: "Criar conta" }).click();

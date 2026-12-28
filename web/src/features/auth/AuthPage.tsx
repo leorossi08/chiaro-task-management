@@ -1,4 +1,7 @@
+import { Settings } from "lucide-react";
+import { LanguageToggle } from "../../shared/i18n/LanguageToggle";
 import { ThemeToggle } from "../../shared/theme/ThemeToggle";
+import { Modal } from "../../shared/ui/Modal";
 import { Logo } from "../../shared/ui/Logo";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +24,7 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   function show(next: "login" | "register" | "forgot") {
     setMode(next);
@@ -54,7 +58,18 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
       <header className="shrink-0 border-b border-line bg-bg/95 pt-safe">
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
           <Logo />
-          <ThemeToggle />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={t("navigation.settings")}
+              title={t("navigation.settings")}
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-[8px] border border-line text-muted hover:border-faint hover:text-fg sm:h-8 sm:w-8"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -186,6 +201,14 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
 
       <Footer minimal />
       <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <Modal
+        open={settingsOpen}
+        title={t("navigation.settings")}
+        onClose={() => setSettingsOpen(false)}
+      >
+        <h3 className="mb-2 text-sm font-medium text-fg">{t("language.title")}</h3>
+        <LanguageToggle fullLabels />
+      </Modal>
     </div>
   );
 }

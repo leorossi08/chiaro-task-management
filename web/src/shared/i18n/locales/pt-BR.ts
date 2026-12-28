@@ -122,7 +122,7 @@ export const ptBR = {
       },
       where: {
         title: "Onde ficam",
-        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco. O e-mail de recuperação de senha é enviado pela Brevo, empresa francesa, que recebe seu endereço de e-mail e o conteúdo da mensagem.",
+        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco. O e-mail de recuperação de senha é enviado pela Brevo, empresa francesa, que recebe seu endereço de e-mail e o conteúdo da mensagem. Se você clica em “Adicionar ao Google Agenda”, o título e o prazo da tarefa vão para o Google.",
       },
       retention: {
         title: "Por quanto tempo",
@@ -291,6 +291,7 @@ export const ptBR = {
       projectLabel: "Projeto",
       dueDateLabel: "Data do prazo",
       dueTimeLabel: "Hora (opcional)",
+      addToGoogleCalendar: "Adicionar ao Google Agenda",
       tagsLabel: "Tags",
       tagsPlaceholderEmpty: "docs, api, web (Enter)",
       tagsPlaceholderMore: "Adicionar tag",

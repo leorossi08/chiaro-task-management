@@ -1,7 +1,8 @@
-import { X } from "lucide-react";
+import { CalendarPlus, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -77,6 +78,11 @@ export function TaskModal({
     setTagInput("");
     setError(null);
   }, [open, task, initialStatus, currentProjectId]);
+
+  // Follows what is on the form, so it also works before the task is saved.
+  const calendarDue = dueDate
+    ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`)
+    : null;
 
   function addTagFromInput() {
     const cleaned = tagInput.trim().toLowerCase();
@@ -226,6 +232,18 @@ export function TaskModal({
             className="disabled:opacity-50"
           />
         </div>
+
+        {calendarDue && title.trim() ? (
+          <a
+            href={googleCalendarUrl(title.trim(), calendarDue)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="-mt-1 inline-flex min-h-9 items-center gap-1.5 self-start text-sm text-muted underline hover:text-fg"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            {t("tasks.form.addToGoogleCalendar")}
+          </a>
+        ) : null}
 
         <div className="flex flex-col gap-1.5">
           <label
