@@ -2,6 +2,7 @@ import { ThemeToggle } from "../theme/ThemeToggle";
 import { Logo } from "../ui/Logo";
 import {
   AlertCircle,
+  BarChart3,
   ChevronDown,
   ChevronRight,
   Keyboard,
@@ -21,7 +22,7 @@ import { getActiveLanguage } from "../i18n/index";
 interface SidebarProps {
   collapsed: boolean;
   mobileOpen: boolean;
-  activeView: "board" | "trash";
+  activeView: "board" | "trash" | "stats";
   overdueActive: boolean;
   selectedTag: string;
   tags: string[];
@@ -33,6 +34,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onSelectBoard: () => void;
   onSelectOverdue: () => void;
+  onSelectStats: () => void;
   onSelectTrash: () => void;
   onSelectTag: (tag: string) => void;
   onOpenShortcuts: () => void;
@@ -54,6 +56,7 @@ export function Sidebar({
   onCloseMobile,
   onSelectBoard,
   onSelectOverdue,
+  onSelectStats,
   onSelectTrash,
   onSelectTag,
   onOpenShortcuts,
@@ -129,6 +132,24 @@ export function Sidebar({
                 {formatNumber(overdueTasksCount, locale)}
               </span>
             ) : null}
+          </button>
+
+          <button
+            type="button"
+            onClick={run(onSelectStats)}
+            aria-current={activeView === "stats" ? "page" : undefined}
+            aria-label={t("navigation.stats")}
+            title={isCompact ? t("navigation.stats") : undefined}
+            className={`${itemBase} ${
+              activeView === "stats"
+                ? "border-line bg-surface text-fg"
+                : "border-transparent text-muted hover:bg-surface hover:text-fg"
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <BarChart3 className="h-4 w-4 shrink-0" />
+              {!isCompact ? <span className="truncate">{t("navigation.stats")}</span> : null}
+            </span>
           </button>
 
           <button

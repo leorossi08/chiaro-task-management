@@ -1,10 +1,16 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 
+from chiaro.domain.activity import (
+    MAX_FOCUS_SECONDS,
+    DayActivity,
+    FocusSession,
+    TaskCompletion,
+)
 from chiaro.domain.entities import MAX_DESCRIPTION, Project, Task, TaskStatus, User
 
 
@@ -143,7 +149,61 @@ class ProjectResponse(BaseModel):
         )
 
 
+class RecordFocusRequest(BaseModel):
+    seconds: int = Field(ge=1, le=MAX_FOCUS_SECONDS)
+    ended_at: AwareDatetime
+    project_id: UUID | None = None
+
+
+class DayActivityResponse(BaseModel):
+    date: date
+    focus_seconds: int
+    focus_count: int
+    tasks_completed: int
+
+    @classmethod
+    def from_domain(cls, day: DayActivity) -> DayActivityResponse:
+        return cls(
+            date=day.day,
+            focus_seconds=day.focus_seconds,
+            focus_count=day.focus_count,
+            tasks_completed=day.tasks_completed,
+        )
+
+
+class StatsResponse(BaseModel):
+    days: list[DayActivityResponse]
+
+
+class FocusSessionResponse(BaseModel):
+    id: UUID
+    project_id: UUID | None
+    seconds: int
+    ended_at: datetime
+
+    @classmethod
+    def from_domain(cls, session: FocusSession) -> FocusSessionResponse:
+        return cls(
+            id=session.id,
+            project_id=session.project_id,
+            seconds=session.seconds,
+            ended_at=session.ended_at,
+        )
+
+
+class TaskCompletionResponse(BaseModel):
+    task_id: UUID
+    project_id: UUID | None
+    completed_at: datetime
+
+    @classmethod
+    def from_domain(cls, done: TaskCompletion) -> TaskCompletionResponse:
+        return cls(task_id=done.task_id, project_id=done.project_id, completed_at=done.completed_at)
+
+
 class ExportResponse(BaseModel):
     profile: UserResponse
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
+    focus_sessions: list[FocusSessionResponse]
+    task_completions: list[TaskCompletionResponse]
