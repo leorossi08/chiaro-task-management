@@ -18,7 +18,9 @@ Quadro de tarefas com FastAPI e React: autenticação, busca, prazos, internacio
 
 ### Projetos e cores
 
-![Editando o nome e as cores de um projeto](docs/media/project.png)
+Clique na bolinha ao lado do nome da coluna para trocar a cor.
+
+![Paleta de cores aberta na bolinha da coluna A fazer](docs/media/project.png)
 
 ### Tema claro
 

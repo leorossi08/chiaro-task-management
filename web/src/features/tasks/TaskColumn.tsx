@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
+import { ColumnColorPicker } from "../projects/ColumnColorPicker";
 import { TaskCard } from "./TaskCard";
 import type { Task, TaskStatus } from "./types";
 import type { ColumnState } from "./useTasks";
@@ -13,7 +14,9 @@ interface TaskColumnProps {
   status: TaskStatus;
   label: string;
   column: ColumnState;
+  color: string | null;
   isDropTarget?: boolean;
+  onColorChange: (status: TaskStatus, color: string | null) => void;
   onAddClick: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   onDetails: (task: Task) => void;
@@ -23,17 +26,13 @@ interface TaskColumnProps {
   onLoadMore: (status: TaskStatus) => void;
 }
 
-const COLUMN_DOT: Record<TaskStatus, string> = {
-  todo: "bg-todo",
-  doing: "bg-doing",
-  done: "bg-done",
-};
-
 export function TaskColumn({
   status,
   label,
   column,
+  color,
   isDropTarget = false,
+  onColorChange,
   onAddClick,
   onEdit,
   onDetails,
@@ -68,7 +67,12 @@ export function TaskColumn({
     >
       <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${COLUMN_DOT[status]}`} />
+          <ColumnColorPicker
+            status={status}
+            label={label}
+            color={color}
+            onChange={(next) => onColorChange(status, next)}
+          />
           <h2 className="font-mono text-xs font-medium uppercase tracking-widest text-muted">
             {label}
           </h2>
