@@ -28,6 +28,7 @@ function SidebarHarness() {
         onSelectTrash={() => undefined}
         onSelectTag={() => undefined}
         onOpenShortcuts={() => undefined}
+        onOpenSettings={() => undefined}
         onOpenProfile={() => undefined}
       />
     </I18nextProvider>
