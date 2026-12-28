@@ -29,21 +29,22 @@ class JwtTokenService:
         self._secret = secret
         self._expires_minutes = expires_minutes
 
-    def create_token(self, user_id: UUID) -> str:
+    def create_token(self, *, user_id: UUID, session_id: UUID) -> str:
         now = datetime.now(UTC)
         payload = {
             "sub": str(user_id),
+            "jti": str(session_id),
             "iat": now,
             "exp": now + timedelta(minutes=self._expires_minutes),
         }
         return str(jwt.encode(payload, self._secret, algorithm="HS256"))
 
-    def verify_token(self, token: str) -> UUID:
+    def read_session_id(self, token: str) -> UUID:
         try:
             payload = jwt.decode(token, self._secret, algorithms=["HS256"])
-            subject = payload.get("sub")
-            if not isinstance(subject, str):
+            session_id = payload.get("jti")
+            if not isinstance(session_id, str):
                 raise UnauthorizedError("Invalid session.", code="session_invalid")
-            return UUID(subject)
+            return UUID(session_id)
         except (jwt.PyJWTError, ValueError) as exc:
             raise UnauthorizedError("Session expired or invalid.", code="session_invalid") from exc

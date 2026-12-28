@@ -11,7 +11,7 @@ from chiaro.domain.activity import (
     FocusSession,
     TaskCompletion,
 )
-from chiaro.domain.entities import MAX_DESCRIPTION, Project, Task, TaskStatus, User
+from chiaro.domain.entities import MAX_DESCRIPTION, LoginSession, Project, Task, TaskStatus, User
 
 
 class RegisterRequest(BaseModel):
@@ -49,6 +49,26 @@ class UserResponse(BaseModel):
             created_at=user.created_at,
             updated_at=user.updated_at,
         )
+
+
+class ExportedProfile(UserResponse):
+    last_seen_at: datetime
+
+    @classmethod
+    def from_domain(cls, user: User) -> ExportedProfile:
+        return cls(
+            **UserResponse.from_domain(user).model_dump(),
+            last_seen_at=user.last_seen_at,
+        )
+
+
+class SessionResponse(BaseModel):
+    created_at: datetime
+    expires_at: datetime
+
+    @classmethod
+    def from_domain(cls, session: LoginSession) -> SessionResponse:
+        return cls(created_at=session.created_at, expires_at=session.expires_at)
 
 
 class CreateTaskRequest(BaseModel):
@@ -202,7 +222,8 @@ class TaskCompletionResponse(BaseModel):
 
 
 class ExportResponse(BaseModel):
-    profile: UserResponse
+    profile: ExportedProfile
+    sessions: list[SessionResponse]
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
     focus_sessions: list[FocusSessionResponse]

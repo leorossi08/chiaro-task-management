@@ -93,7 +93,7 @@ export const itIT = {
     yourData: "I tuoi dati",
     export: "Scarica i miei dati",
     deleteAccount: "Elimina account",
-    deleteWarning: "Questa operazione elimina il tuo account e tutte le attività. Non si può annullare.",
+    deleteWarning: "Questa operazione elimina il tuo account e tutte le attività. Non si può annullare. Se vuoi conservare i tuoi dati, scaricali prima. I backup crittografati del fornitore del database possono durare fino a 30 giorni.",
     deleteConfirm: "Elimina definitivamente",
     updatedAt: "Aggiornato a dicembre 2026.",
     sections: {
@@ -103,7 +103,7 @@ export const itIT = {
       },
       data: {
         title: "Cosa conserviamo",
-        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro e la data dell'ultimo accesso. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP. Usiamo un cookie di accesso (7 giorni) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento.",
+        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento.",
       },
       why: {
         title: "Perché",
@@ -111,15 +111,15 @@ export const itIT = {
       },
       where: {
         title: "Dove si trovano",
-        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende straniere, quindi può avvenire un trasferimento internazionale di dati.",
+        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database.",
       },
       retention: {
         title: "Per quanto tempo",
-        body: "Finché non elimini l'account o non lo usi per 90 giorni. I dati sui tentativi di accesso vengono eliminati in circa un giorno. I backup e i log dei fornitori possono durare un po' di più.",
+        body: "Finché non elimini l'account o non lo usi per 90 giorni. Quando elimini definitivamente un'attività, conserviamo solo la data in cui è stata completata, per la schermata Andamento; anche questa viene eliminata con l'account. I dati sui tentativi di accesso e i login scaduti vengono eliminati in circa un giorno. Dopo l'eliminazione, i backup crittografati del fornitore del database possono durare fino a 30 giorni.",
       },
       rights: {
         title: "I tuoi diritti",
-        body: "Puoi consultare, scaricare, correggere ed eliminare i tuoi dati dal menu del profilo. Per gli altri diritti previsti dall'art. 18 della LGPD, scrivi a {{email}}. Puoi anche rivolgerti all'ANPD, l'autorità brasiliana per la protezione dei dati.",
+        body: "Puoi consultare, scaricare ed eliminare i tuoi dati e correggere il tuo nome dal menu del profilo. Per correggere l'e-mail e per gli altri diritti previsti dall'art. 18 della LGPD, scrivi a {{email}}. Puoi anche rivolgerti all'ANPD, l'autorità brasiliana per la protezione dei dati.",
       },
     },
   },
@@ -318,7 +318,7 @@ export const itIT = {
     wrong_password: "Password errata.",
     user_not_found: "Utente non trovato.",
     auth_required: "Autenticazione richiesta.",
-    session_invalid: "Sessione scaduta o non valida.",
+    session_invalid: "La sessione è scaduta. Ricarica la pagina per accedere di nuovo.",
     invalid_title: "Il titolo dell'attività deve avere tra 1 e 160 caratteri.",
     invalid_description: "La descrizione può avere al massimo 10000 caratteri.",
     invalid_tag: "Ogni tag può avere al massimo 32 caratteri.",

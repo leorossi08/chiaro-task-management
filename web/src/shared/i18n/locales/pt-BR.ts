@@ -91,7 +91,7 @@ export const ptBR = {
     yourData: "Seus dados",
     export: "Baixar meus dados",
     deleteAccount: "Excluir conta",
-    deleteWarning: "Isto apaga sua conta e todas as tarefas. Não dá para desfazer.",
+    deleteWarning: "Isto apaga sua conta e todas as tarefas. Não dá para desfazer. Se quiser guardar seus dados, baixe-os antes. Cópias de segurança criptografadas do provedor do banco podem durar até 30 dias.",
     deleteConfirm: "Excluir definitivamente",
     updatedAt: "Atualizado em dezembro de 2026.",
     sections: {
@@ -101,7 +101,7 @@ export const ptBR = {
       },
       data: {
         title: "O que guardamos",
-        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, quando você conclui tarefas e focos do pomodoro e a data do último acesso. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP. Usamos um cookie de login (7 dias) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores.",
+        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, quando você conclui tarefas e focos do pomodoro, a data do último acesso e quando cada login começa e expira. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP e o que você busca. Usamos um cookie de login (1 dia) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores.",
       },
       why: {
         title: "Para quê",
@@ -109,15 +109,15 @@ export const ptBR = {
       },
       where: {
         title: "Onde ficam",
-        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas estrangeiras, então pode haver transferência internacional de dados.",
+        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco.",
       },
       retention: {
         title: "Por quanto tempo",
-        body: "Até você excluir a conta ou ficar 90 dias sem usar. O controle de tentativas é apagado em cerca de um dia. Cópias de segurança e registros dos provedores podem durar um pouco mais.",
+        body: "Até você excluir a conta ou ficar 90 dias sem usar. Ao excluir uma tarefa de vez, guardamos só a data em que ela foi concluída, para a tela Desempenho; isso sai com a conta. O controle de tentativas e os logins expirados são apagados em cerca de um dia. Depois da exclusão, cópias de segurança criptografadas do provedor do banco podem durar até 30 dias.",
       },
       rights: {
         title: "Seus direitos",
-        body: "Você pode acessar, baixar, corrigir e excluir seus dados pelo menu de perfil. Para o restante dos direitos do art. 18 da LGPD, escreva para {{email}}. Você também pode procurar a ANPD.",
+        body: "Você pode acessar, baixar e excluir seus dados e corrigir seu nome pelo menu de perfil. Para corrigir o e-mail e para o restante dos direitos do art. 18 da LGPD, escreva para {{email}}. Você também pode procurar a ANPD.",
       },
     },
   },
@@ -316,7 +316,7 @@ export const ptBR = {
     wrong_password: "Senha incorreta.",
     user_not_found: "Usuário não encontrado.",
     auth_required: "Autenticação necessária.",
-    session_invalid: "Sessão expirada ou inválida.",
+    session_invalid: "Sua sessão expirou. Recarregue a página para entrar de novo.",
     invalid_title: "O título da tarefa deve ter entre 1 e 160 caracteres.",
     invalid_description: "A descrição pode ter no máximo 10000 caracteres.",
     invalid_tag: "Cada tag pode ter no máximo 32 caracteres.",

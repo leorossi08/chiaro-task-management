@@ -4,11 +4,11 @@ import { sendFocus } from "./focusQueue";
 import * as timer from "./timer";
 import type { TimerState } from "./timer";
 
-const STORAGE_KEY = "chiaro.pomodoro";
+export const POMODORO_STORAGE_KEY = "chiaro.pomodoro";
 
 function load(): TimerState {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "") as TimerState;
+    const saved = JSON.parse(window.localStorage.getItem(POMODORO_STORAGE_KEY) ?? "") as TimerState;
     if (saved.phase in timer.DURATIONS && typeof saved.remaining === "number") {
       // A focus already running when this version arrived has no id yet.
       const unnamed = saved.phase === "focus" && saved.endsAt !== null && !saved.focusId;
@@ -45,7 +45,7 @@ export function usePomodoro({ userId, projectId, onFocusSaved }: PomodoroOptions
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify(state));
     } catch {
       // The timer still works, it just will not survive a reload.
     }

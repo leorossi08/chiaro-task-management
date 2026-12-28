@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+import io
+import logging
+from collections.abc import Generator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from chiaro.application.auth_use_cases import RegisterUser
+from chiaro.domain.entities import utc_now
+from chiaro.infrastructure.db import Base
+from chiaro.infrastructure.models import SessionModel
+from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
+
+PASSWORD = "senha-secreta-1"
+ANA = {"name": "Ana", "email": "ana@chiaro.app", "password": PASSWORD}
+
+
+@pytest.fixture()
+def logs(api_client: TestClient) -> Generator[io.StringIO, None, None]:
+    del api_client  # The application configures the handler this fixture reads.
+    handler = logging.getLogger("chiaro").handlers[0]
+    assert isinstance(handler, logging.StreamHandler)
+    output = io.StringIO()
+    previous = handler.setStream(output)
+    yield output
+    if previous is not None:
+        handler.setStream(previous)
+
+
+def test_logout_ends_the_session_everywhere(api_client: TestClient) -> None:
+    api_client.post("/auth/register", json=ANA)
+    copied = api_client.cookies["chiaro_session"]
+    api_client.post("/auth/logout")
+
+    api_client.cookies.set("chiaro_session", copied)
+    assert api_client.get("/auth/me").status_code == 401
+    # Signing out twice is harmless.
+    assert api_client.post("/auth/logout").status_code == 204
+
+
+def test_logout_keeps_other_devices_signed_in(api_client: TestClient) -> None:
+    api_client.post("/auth/register", json=ANA)
+    first_device = api_client.cookies["chiaro_session"]
+    api_client.cookies.clear()
+    api_client.post("/auth/login", json={"email": ANA["email"], "password": PASSWORD})
+    api_client.post("/auth/logout")
+
+    api_client.cookies.clear()
+    api_client.cookies.set("chiaro_session", first_device)
+    assert api_client.get("/auth/me").status_code == 200
+
+
+def test_session_lasts_one_day(api_client: TestClient, pg_session: Session) -> None:
+    res = api_client.post("/auth/register", json=ANA)
+    assert "Max-Age=86400" in res.headers["set-cookie"]
+    stored = pg_session.scalars(select(SessionModel)).one()
+    assert stored.expires_at - stored.created_at == timedelta(days=1)
+
+    pg_session.execute(update(SessionModel).values(expires_at=utc_now()))
+    pg_session.commit()
+    assert api_client.get("/auth/me").status_code == 401
+
+
+def test_simultaneous_sign_ups_with_one_email(
+    api_client: TestClient, logs: io.StringIO, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every request passes the first check, as when they arrive at the same moment.
+    monkeypatch.setattr(SqlAlchemyUserRepository, "get_by_email", lambda self, email: None)
+    with ThreadPoolExecutor(4) as pool:
+        found = list(
+            pool.map(lambda _: api_client.post("/auth/register", json=ANA).status_code, range(4))
+        )
+    assert sorted(found) == [201, 409, 409, 409]
+    assert "ana@" not in logs.getvalue()
+
+
+def test_text_the_database_refuses_is_a_validation_error(
+    api_client: TestClient, logs: io.StringIO
+) -> None:
+    api_client.post("/auth/register", json=ANA)
+    res = api_client.post("/tasks", json={"title": "Consulta", "description": "privado\x00"})
+    assert res.status_code == 422
+    assert res.json()["error"] == "validation_error"
+    assert "privado" not in logs.getvalue()
+
+
+def test_unexpected_errors_are_logged_without_their_message(
+    api_client: TestClient, logs: io.StringIO, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("ana@chiaro.app") from ValueError(PASSWORD)
+
+    monkeypatch.setattr(RegisterUser, "execute", fail)
+    res = api_client.post("/auth/register", json=ANA, headers={"X-Request-ID": "req-500"})
+    assert res.status_code == 500
+    assert res.json()["error"] == "internal_error"
+    assert res.headers["X-Request-ID"] == "req-500"
+    written = logs.getvalue()
+    assert "RuntimeError < ValueError" in written
+    assert "routes/auth.py" in written
+    assert "ana@" not in written
+    assert PASSWORD not in written
+
+
+def test_refused_password_is_not_sent_back(api_client: TestClient) -> None:
+    res = api_client.post("/auth/register", json={**ANA, "password": "curta1"})
+    assert res.status_code == 422
+    assert res.json()["detail"][0]["loc"] == ["body", "password"]
+    assert "curta1" not in res.text
+
+
+# Where each table with personal data appears in the download, and what stays out of it.
+EXPORTED_AS = {
+    "users": "profile",
+    "sessions": "sessions",
+    "projects": "projects",
+    "tasks": "tasks",
+    "focus_sessions": "focus_sessions",
+    "task_completions": "task_completions",
+}
+LEFT_OUT = {
+    ("users", "password_hash"),  # Would help whoever steals the file guess the password.
+    ("sessions", "id"),  # Identifies a login that is still open.
+}
+
+
+def test_download_has_every_stored_field(api_client: TestClient, pg_session: Session) -> None:
+    api_client.post("/auth/register", json=ANA)
+    api_client.get("/projects")
+    api_client.post("/tasks", json={"title": "Feita", "status": "done"})
+    session_id = UUID(int=1)
+    focus = {"seconds": 1500, "ended_at": utc_now().isoformat()}
+    assert api_client.put(f"/focus-sessions/{session_id}", json=focus).status_code == 204
+    exported = api_client.get("/auth/me/export").json()
+
+    # Attempts hold only hashed keys that expire, with no link to the account.
+    personal = {name: t for name, t in Base.metadata.tables.items() if name != "auth_attempts"}
+    assert set(personal) == set(EXPORTED_AS), "decide how the new table enters the download"
+    for name, table in personal.items():
+        assert pg_session.scalar(select(func.count()).select_from(table)) == 1
+        part = exported[EXPORTED_AS[name]]
+        fields = set(part if isinstance(part, dict) else part[0])
+        for column in table.columns:
+            points_to_owner = any(fk.column.table.name == "users" for fk in column.foreign_keys)
+            if points_to_owner or (name, column.name) in LEFT_OUT:
+                continue
+            assert column.name in fields, f"{name}.{column.name} is missing from the download"

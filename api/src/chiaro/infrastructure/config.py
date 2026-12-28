@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from chiaro.infrastructure.database_url import normalize_database_url
@@ -13,7 +13,8 @@ class Settings(BaseSettings):
 
     database_url: str
     jwt_secret: str
-    jwt_expires_minutes: int = 60 * 24 * 7
+    # One day at most: signing in again limits how long a stolen session is useful.
+    jwt_expires_minutes: int = Field(default=60 * 24, gt=0, le=60 * 24)
     cookie_name: str = "chiaro_session"
     cookie_secure: bool = True
     cookie_samesite: str = "lax"

@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
+from sqlalchemy.exc import DataError
 
 from chiaro.domain.errors import (
     ConflictError,
@@ -97,7 +98,23 @@ def create_app(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
                 "error": "validation_error",
-                "detail": exc.errors(),
+                # Only these keys: "input" would send back what was typed, passwords included.
+                "detail": [
+                    {"type": error["type"], "loc": error["loc"], "msg": error["msg"]}
+                    for error in exc.errors()
+                ],
+                "request_id": request_id_ctx.get(),
+            },
+        )
+
+    @app.exception_handler(DataError)
+    async def handle_data_error(_request: Request, _exc: Exception) -> JSONResponse:
+        # Text that PostgreSQL cannot store, such as the NUL character.
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": "validation_error",
+                "detail": "Some value cannot be stored.",
                 "request_id": request_id_ctx.get(),
             },
         )
