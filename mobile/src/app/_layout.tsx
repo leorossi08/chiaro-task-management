@@ -1,0 +1,60 @@
+import { useFonts } from "expo-font";
+import { SplashScreen, Stack } from "expo-router";
+import { useEffect } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { session } from "@/currentSession";
+import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
+import "@/i18n";
+import { ToastProvider } from "@/ui/Toast";
+import { AppTheme } from "@/ui/theme";
+
+SplashScreen.preventAutoHideAsync();
+void session.boot();
+
+export default function RootLayout() {
+  const [fontsReady, fontsError] = useFonts({
+    "Inter-Regular": require("../../../web/public/fonts/Inter-Regular.otf"),
+    "Inter-Medium": require("../../../web/public/fonts/Inter-Medium.otf"),
+    "Inter-SemiBold": require("../../../web/public/fonts/Inter-SemiBold.otf"),
+    "JetBrainsMono-Regular": require("../../../web/public/fonts/JetBrainsMono-Regular.ttf"),
+  });
+  if (!fontsReady && !fontsError) return null;
+  return (
+    <SafeAreaProvider>
+      <AppTheme>
+        <ToastProvider>
+          <AccountProvider>
+            <Screens />
+          </AccountProvider>
+        </ToastProvider>
+      </AppTheme>
+    </SafeAreaProvider>
+  );
+}
+
+function Screens() {
+  const { phase } = useSession();
+  const ready = useAccountReady();
+  const waiting = phase === "loading" || (phase === "ready" && !ready);
+
+  useEffect(() => {
+    if (!waiting) SplashScreen.hide();
+  }, [waiting]);
+
+  if (waiting) return null;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={phase === "ready"}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="trash" />
+        <Stack.Screen name="sync" />
+        <Stack.Screen name="reconnect" />
+      </Stack.Protected>
+      <Stack.Protected guard={phase === "signedOut"}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+      <Stack.Screen name="privacy" />
+    </Stack>
+  );
+}

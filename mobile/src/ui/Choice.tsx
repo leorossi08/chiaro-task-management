@@ -1,0 +1,48 @@
+import { Pressable, View } from "react-native";
+import { Label, Text } from "./Text";
+import { useColors } from "./theme";
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}
+
+/** One of a few options, all visible. */
+export function Choice<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
+  const colors = useColors();
+  return (
+    <View style={{ gap: 6 }}>
+      <Label>{label}</Label>
+      <View role="radiogroup" aria-label={label} style={{ flexDirection: "row", gap: 8 }}>
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              role="radio"
+              aria-checked={selected}
+              onPress={() => onChange(option.value)}
+              style={{
+                flex: 1,
+                minHeight: 48,
+                padding: 6,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: selected ? colors.fg : colors.line,
+                backgroundColor: selected ? colors.hover : "transparent",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text size={14} color={selected ? "fg" : "muted"} style={{ textAlign: "center" }}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

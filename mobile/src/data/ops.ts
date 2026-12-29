@@ -1,0 +1,201 @@
+import type { Db } from "./db";
+import type { ProjectChanges, TaskFields, TaskStatus } from "./types";
+
+/**
+ * A change made on the phone. It is applied to the local copy at once and waits in the outbox
+ * until the API accepts it. `at` is when the person did it; the ids are created here, so
+ * sending the same change twice never duplicates anything.
+ */
+export type Op =
+  | { type: "project.create"; id: string; at: string; name: string }
+  | { type: "project.update"; id: string; at: string; changes: ProjectChanges }
+  | { type: "task.create"; id: string; at: string; project_id: string; fields: TaskFields }
+  | { type: "task.update"; id: string; at: string; changes: Partial<TaskFields> }
+  | { type: "task.move"; id: string; at: string; status: TaskStatus; position: number }
+  | { type: "task.delete" | "task.restore" | "task.purge"; id: string; at: string };
+
+export interface ApiCall {
+  method: "POST" | "PATCH" | "DELETE";
+  path: string;
+  body?: unknown;
+}
+
+/** The hour a task entered Done, so that work finished offline counts on the right day. */
+function completion(status: TaskStatus | undefined, at: string) {
+  return status === "done" ? { completed_at: at } : {};
+}
+
+export function toApiCall(op: Op): ApiCall {
+  const task = `/tasks/${op.id}`;
+  switch (op.type) {
+    case "project.create":
+      return { method: "POST", path: "/projects", body: { id: op.id, name: op.name } };
+    case "project.update":
+      return { method: "PATCH", path: `/projects/${op.id}`, body: op.changes };
+    case "task.create":
+      return {
+        method: "POST",
+        path: "/tasks",
+        body: {
+          id: op.id,
+          project_id: op.project_id,
+          ...op.fields,
+          ...completion(op.fields.status, op.at),
+        },
+      };
+    case "task.update":
+      return {
+        method: "PATCH",
+        path: task,
+        body: {
+          ...op.changes,
+          ...(op.changes.due_at === null ? { clear_due_at: true } : {}),
+          ...completion(op.changes.status, op.at),
+        },
+      };
+    case "task.move":
+      return {
+        method: "POST",
+        path: `${task}/move`,
+        body: { status: op.status, position: op.position, ...completion(op.status, op.at) },
+      };
+    case "task.delete":
+      return { method: "DELETE", path: task };
+    case "task.restore":
+      return { method: "POST", path: `${task}/restore` };
+    case "task.purge":
+      return { method: "DELETE", path: `${task}/purge` };
+  }
+}
+
+/** Repeats on the local copy what the API will do. A missing item is simply skipped. */
+export async function applyOp(db: Db, op: Op): Promise<void> {
+  switch (op.type) {
+    case "project.create":
+      await db.runAsync("INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)", [
+        op.id,
+        op.name.trim(),
+        op.at,
+      ]);
+      return;
+    case "project.update":
+      for (const key of ["name", "color_todo", "color_doing", "color_done"] as const) {
+        const value = op.changes[key];
+        if (value !== undefined) {
+          await db.runAsync(`UPDATE projects SET ${key} = ? WHERE id = ?`, [value, op.id]);
+        }
+      }
+      return;
+    case "task.create": {
+      const { title, description, status, due_at, tags } = op.fields;
+      await db.runAsync(
+        `INSERT OR IGNORE INTO tasks
+           (id, project_id, title, description, status, position, due_at, tags, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          op.id,
+          op.project_id,
+          title,
+          description,
+          status,
+          await endOfColumn(db, op.project_id, status),
+          due_at,
+          JSON.stringify(tags),
+          op.at,
+          op.at,
+        ],
+      );
+      return;
+    }
+    case "task.update": {
+      const task = await place(db, op.id);
+      if (!task || task.deleted_at) return;
+      const { status, tags, ...text } = op.changes;
+      for (const key of ["title", "description", "due_at"] as const) {
+        const value = text[key];
+        if (value !== undefined) {
+          await db.runAsync(`UPDATE tasks SET ${key} = ? WHERE id = ?`, [value, op.id]);
+        }
+      }
+      if (tags) {
+        await db.runAsync("UPDATE tasks SET tags = ? WHERE id = ?", [JSON.stringify(tags), op.id]);
+      }
+      if (status && status !== task.status) {
+        await db.runAsync("UPDATE tasks SET status = ?, position = ? WHERE id = ?", [
+          status,
+          await endOfColumn(db, task.project_id, status),
+          op.id,
+        ]);
+      }
+      return;
+    }
+    case "task.move": {
+      const task = await place(db, op.id);
+      if (!task || task.deleted_at) return;
+      const target = await column(db, task.project_id, op.status, op.id);
+      target.splice(Math.min(op.position, target.length), 0, op.id);
+      await db.runAsync("UPDATE tasks SET status = ? WHERE id = ?", [op.status, op.id]);
+      await renumber(db, target);
+      if (task.status !== op.status) {
+        await renumber(db, await column(db, task.project_id, task.status, op.id));
+      }
+      return;
+    }
+    case "task.delete":
+      await db.runAsync("UPDATE tasks SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", [
+        op.at,
+        op.id,
+      ]);
+      return;
+    case "task.restore": {
+      const task = await place(db, op.id);
+      if (!task?.deleted_at) return;
+      await db.runAsync("UPDATE tasks SET deleted_at = NULL, position = ? WHERE id = ?", [
+        await endOfColumn(db, task.project_id, task.status),
+        op.id,
+      ]);
+      return;
+    }
+    case "task.purge":
+      await db.runAsync("DELETE FROM tasks WHERE id = ?", [op.id]);
+  }
+}
+
+interface Place {
+  project_id: string | null;
+  status: TaskStatus;
+  deleted_at: string | null;
+}
+
+async function place(db: Db, id: string): Promise<Place | undefined> {
+  const [row] = await db.getAllAsync<Place>(
+    "SELECT project_id, status, deleted_at FROM tasks WHERE id = ?",
+    [id],
+  );
+  return row;
+}
+
+async function column(db: Db, project: string | null, status: TaskStatus, except: string) {
+  const rows = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM tasks
+     WHERE project_id IS ? AND status = ? AND deleted_at IS NULL AND id <> ?
+     ORDER BY position, created_at`,
+    [project, status, except],
+  );
+  return rows.map((row) => row.id);
+}
+
+async function renumber(db: Db, ids: string[]) {
+  for (const [index, id] of ids.entries()) {
+    await db.runAsync("UPDATE tasks SET position = ? WHERE id = ?", [index, id]);
+  }
+}
+
+async function endOfColumn(db: Db, project: string | null, status: TaskStatus): Promise<number> {
+  const [row] = await db.getAllAsync<{ next: number }>(
+    `SELECT COALESCE(MAX(position), -1) + 1 AS next FROM tasks
+     WHERE project_id IS ? AND status = ? AND deleted_at IS NULL`,
+    [project, status],
+  );
+  return row?.next ?? 0;
+}

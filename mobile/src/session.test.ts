@@ -1,0 +1,130 @@
+import { afterEach, beforeEach, expect, it } from "vitest";
+import type { Db } from "./data/db";
+import type { Op } from "./data/ops";
+import { Session } from "./session";
+import type { Credentials } from "./sync/access";
+import { ApiError, type Send } from "./sync/api";
+import { FakeApi } from "./test/fakeApi";
+import { nodeDb } from "./test/nodeDb";
+
+let api: FakeApi;
+let saved: Credentials | null;
+let databases: Map<string, Db>;
+let accessValid: boolean;
+let revoked: number;
+let session: Session;
+
+const send: Send = async (request) => {
+  if (request.path === "/auth/device-sessions" && request.method === "POST") {
+    accessValid = true;
+    const { email } = request.body as { email: string };
+    const user = { id: email === "ana@chiaro.app" ? "u1" : "u2", name: "Ana", email };
+    return { status: 201, etag: null, data: { user, access_token: "a", key: "k" } as never };
+  }
+  if (!accessValid) throw new ApiError(401, "device_key_invalid");
+  if (request.method === "DELETE" && request.path === "/auth/device-sessions") {
+    revoked += 1;
+    return { status: 204, etag: null, data: undefined as never };
+  }
+  return api.send(request);
+};
+
+function open() {
+  session = new Session({
+    send,
+    vault: {
+      read: async () => saved,
+      write: async (next) => void (saved = next),
+      clear: async () => void (saved = null),
+    },
+    async openDatabase(userId) {
+      const db = databases.get(userId) ?? nodeDb();
+      databases.set(userId, db);
+      return { ...db, closeAsync: async () => undefined };
+    },
+    deleteDatabase: async (userId) => void databases.delete(userId),
+    onWake: () => () => undefined,
+  });
+  return session.boot();
+}
+
+beforeEach(() => {
+  api = new FakeApi();
+  saved = null;
+  databases = new Map();
+  accessValid = true;
+  revoked = 0;
+});
+
+afterEach(() => session.logout());
+
+const change: Op = { type: "project.create", id: "p2", at: "2027-01-01T00:00:00Z", name: "Casa" };
+const account = () => {
+  if (!session.state.account) throw new Error("signed out");
+  return session.state.account;
+};
+
+async function loseAccess() {
+  accessValid = false;
+  await account().syncer.sync();
+}
+
+it("opens signed out, signs in and stays signed in", async () => {
+  await open();
+  expect(session.state.phase).toBe("signedOut");
+  await session.login(" ana@chiaro.app ", "segredo");
+  expect(session.state).toMatchObject({ phase: "ready", account: { needsLogin: false } });
+  await open();
+  expect(session.state.phase).toBe("ready");
+  expect(JSON.stringify(saved)).not.toContain("segredo");
+});
+
+it("keeps unsent changes when the access ends and sends them after a new sign-in", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().syncer.sync();
+  await account().store.write(change);
+  await loseAccess();
+  expect(account().needsLogin).toBe(true);
+  await open(); // The same after closing the app.
+  expect(account().needsLogin).toBe(true);
+
+  await session.login("ana@chiaro.app", "segredo");
+  await account().syncer.sync();
+  expect(account().needsLogin).toBe(false);
+  expect(api.projects.map((project) => project.name)).toContain("Casa");
+});
+
+it("never shows one person's tasks to another", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().store.write(change);
+  await loseAccess();
+  await session.login("bia@chiaro.app", "segredo");
+  expect([...databases.keys()]).toEqual(["u2"]);
+  expect(await account().store.outbox()).toEqual([]);
+});
+
+it("erases the copy after 30 days without access", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await loseAccess();
+  saved = { ...saved!, refusedAt: new Date(Date.now() - 31 * 86_400_000).toISOString() };
+  await open();
+  expect(session.state.phase).toBe("signedOut");
+  expect(databases.size).toBe(0);
+  expect(saved).toBeNull();
+});
+
+it("erases everything on leaving, even without internet", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await session.logout();
+  expect(revoked).toBe(1);
+  await session.login("ana@chiaro.app", "segredo");
+  accessValid = false;
+  await session.logout();
+  expect(session.state.phase).toBe("signedOut");
+  expect(databases.size).toBe(0);
+  expect(saved).toBeNull();
+});
