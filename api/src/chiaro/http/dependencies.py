@@ -7,11 +7,12 @@ from uuid import UUID
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session, sessionmaker
 
-from chiaro.domain.errors import UnauthorizedError
+from chiaro.domain.errors import AppOutdatedError, UnauthorizedError
 from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
+    SqlAlchemyDeviceSessionRepository,
     SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
@@ -84,17 +85,53 @@ def get_session_repository(
     return SqlAlchemySessionRepository(session, minutes=settings.jwt_expires_minutes)
 
 
+def get_device_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> SqlAlchemyDeviceSessionRepository:
+    return SqlAlchemyDeviceSessionRepository(
+        session,
+        access_minutes=settings.jwt_expires_minutes,
+        key_days=settings.device_key_days,
+    )
+
+
+def get_bearer_token(request: Request) -> str | None:
+    """The phone app sends its access in this header; the site uses a cookie."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token.strip() or None if scheme.lower() == "bearer" else None
+
+
+def _version(raw: str) -> tuple[int, ...]:
+    parts = raw.split(".")
+    return tuple(int(p) for p in parts) if all(p.isdecimal() for p in parts) else (0,)
+
+
+def check_app_version(
+    request: Request, settings: Annotated[Settings, Depends(get_app_settings)]
+) -> None:
+    """Phones do not update together with the server. The site does not send this header."""
+    sent = request.headers.get("x-app-version")
+    if sent is not None and _version(sent) < _version(settings.min_app_version):
+        raise AppOutdatedError("Update the app to continue.", code="app_outdated")
+
+
 def get_current_user_id(
     request: Request,
     settings: Annotated[Settings, Depends(get_app_settings)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
+    devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
 ) -> UUID:
-    cookie_token = request.cookies.get(settings.cookie_name)
-    if not cookie_token:
+    bearer = get_bearer_token(request)
+    token = bearer or request.cookies.get(settings.cookie_name)
+    if not token:
         raise UnauthorizedError("Authentication required.", code="auth_required")
     # Signing out ends the session, and deleting the account ends all of them on every device.
-    user_id = sessions.find_user(tokens.read_session_id(cookie_token))
+    session_id = tokens.read_session_id(token)
+    user_id = sessions.find_user(session_id)
     if user_id is None:
         raise UnauthorizedError("Session expired or invalid.", code="session_invalid")
+    if bearer:
+        devices.confirm(session_id)
     return user_id

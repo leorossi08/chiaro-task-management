@@ -12,7 +12,15 @@ from chiaro.domain.activity import (
     FocusSession,
     TaskCompletion,
 )
-from chiaro.domain.entities import MAX_DESCRIPTION, LoginSession, Project, Task, TaskStatus, User
+from chiaro.domain.entities import (
+    MAX_DESCRIPTION,
+    Device,
+    LoginSession,
+    Project,
+    Task,
+    TaskStatus,
+    User,
+)
 
 
 class RegisterRequest(BaseModel):
@@ -82,7 +90,34 @@ class SessionResponse(BaseModel):
         return cls(created_at=session.created_at, expires_at=session.expires_at)
 
 
+class DeviceResponse(BaseModel):
+    created_at: datetime
+    renewed_at: datetime
+    expires_at: datetime
+
+    @classmethod
+    def from_domain(cls, device: Device) -> DeviceResponse:
+        return cls(
+            created_at=device.created_at,
+            renewed_at=device.renewed_at,
+            expires_at=device.expires_at,
+        )
+
+
+class RenewDeviceRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=128)
+
+
+class DeviceSessionResponse(BaseModel):
+    user: UserResponse
+    access_token: str
+    key: str
+
+
 class CreateTaskRequest(BaseModel):
+    # Chosen by the phone app, so that sending the same task again does not duplicate it.
+    id: UUID | None = None
+    completed_at: AwareDatetime | None = None
     title: str = Field(min_length=1, max_length=160)
     description: str = Field(default="", max_length=MAX_DESCRIPTION)
     status: TaskStatus = TaskStatus.TODO
@@ -97,12 +132,14 @@ class UpdateTaskRequest(BaseModel):
     status: TaskStatus | None = None
     due_at: datetime | None = None
     clear_due_at: bool = False
+    completed_at: AwareDatetime | None = None
     tags: list[str] | None = Field(default=None, max_length=10)
 
 
 class MoveTaskRequest(BaseModel):
     status: TaskStatus
     position: int = Field(ge=0)
+    completed_at: AwareDatetime | None = None
 
 
 class TaskResponse(BaseModel):
@@ -150,6 +187,7 @@ class TagListResponse(BaseModel):
 
 
 class CreateProjectRequest(BaseModel):
+    id: UUID | None = None
     name: str = Field(min_length=1, max_length=60)
 
 
@@ -178,6 +216,14 @@ class ProjectResponse(BaseModel):
             color_done=project.color_done,
             created_at=project.created_at,
         )
+
+
+class SyncResponse(BaseModel):
+    """Everything the phone app keeps a copy of. `tasks` includes the trash."""
+
+    user: UserResponse
+    projects: list[ProjectResponse]
+    tasks: list[TaskResponse]
 
 
 class RecordFocusRequest(BaseModel):
@@ -235,6 +281,7 @@ class TaskCompletionResponse(BaseModel):
 class ExportResponse(BaseModel):
     profile: ExportedProfile
     sessions: list[SessionResponse]
+    devices: list[DeviceResponse]
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
     focus_sessions: list[FocusSessionResponse]

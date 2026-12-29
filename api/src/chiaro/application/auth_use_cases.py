@@ -4,8 +4,14 @@ from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
 
-from chiaro.application.ports import PasswordHasher, SessionRepository, TokenService, UserRepository
-from chiaro.domain.entities import User, normalize_email, utc_now
+from chiaro.application.ports import (
+    DeviceSessionRepository,
+    PasswordHasher,
+    SessionRepository,
+    TokenService,
+    UserRepository,
+)
+from chiaro.domain.entities import DeviceAccess, User, normalize_email, utc_now
 from chiaro.domain.errors import (
     ConflictError,
     ForbiddenError,
@@ -32,6 +38,19 @@ class AuthResult:
 def _open_session(user: User, tokens: TokenService, sessions: SessionRepository) -> AuthResult:
     session_id = sessions.start(user.id)
     return AuthResult(user=user, token=tokens.create_token(user_id=user.id, session_id=session_id))
+
+
+def check_password(
+    users: UserRepository, hasher: PasswordHasher, *, email: str, password: str
+) -> User:
+    user = users.get_by_email(email.strip().lower())
+    if user is None:
+        # As slow as a real check: the response time must not reveal who has an account.
+        hasher.hash(password)
+    if user is None or not hasher.verify(password, user.password_hash):
+        raise UnauthorizedError("Invalid email or password.", code="invalid_credentials")
+    users.mark_seen(user.id, utc_now())
+    return user
 
 
 class RegisterUser:
@@ -83,15 +102,56 @@ class LoginUser:
         self._sessions = sessions
 
     def execute(self, *, email: str, password: str) -> AuthResult:
-        normalized_email = email.strip().lower()
-        user = self._users.get_by_email(normalized_email)
-        if user is None:
-            # As slow as a real check: the response time must not reveal who has an account.
-            self._hasher.hash(password)
-        if user is None or not self._hasher.verify(password, user.password_hash):
-            raise UnauthorizedError("Invalid email or password.", code="invalid_credentials")
-        self._users.mark_seen(user.id, utc_now())
+        user = check_password(self._users, self._hasher, email=email, password=password)
         return _open_session(user, self._tokens, self._sessions)
+
+
+@dataclass(frozen=True)
+class DeviceAuthResult:
+    user: User
+    token: str
+    key: str
+
+
+class ConnectDevice:
+    """Signs a phone in. It keeps the key and never the password."""
+
+    def __init__(
+        self,
+        users: UserRepository,
+        hasher: PasswordHasher,
+        tokens: TokenService,
+        devices: DeviceSessionRepository,
+    ) -> None:
+        self._users = users
+        self._hasher = hasher
+        self._tokens = tokens
+        self._devices = devices
+
+    def execute(self, *, email: str, password: str) -> DeviceAuthResult:
+        user = check_password(self._users, self._hasher, email=email, password=password)
+        return _device_result(user, self._devices.connect(user.id), self._tokens)
+
+
+class RenewDevice:
+    def __init__(
+        self, users: UserRepository, tokens: TokenService, devices: DeviceSessionRepository
+    ) -> None:
+        self._users = users
+        self._tokens = tokens
+        self._devices = devices
+
+    def execute(self, *, key: str) -> DeviceAuthResult:
+        access = self._devices.renew(key)
+        user = None if access is None else self._users.get_by_id(access.user_id)
+        if access is None or user is None:
+            raise UnauthorizedError("Sign in again on this device.", code="device_key_invalid")
+        return _device_result(user, access, self._tokens)
+
+
+def _device_result(user: User, access: DeviceAccess, tokens: TokenService) -> DeviceAuthResult:
+    token = tokens.create_token(user_id=user.id, session_id=access.session_id)
+    return DeviceAuthResult(user=user, token=token, key=access.key)
 
 
 class LogoutUser:

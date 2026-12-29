@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Generator
+from contextlib import contextmanager
 from time import monotonic, sleep
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -21,6 +23,7 @@ from chiaro.http.dependencies import (
     get_activity_repository,
     get_app_settings,
     get_current_user_id,
+    get_device_repository,
     get_email_sender,
     get_password_hasher,
     get_password_reset_repository,
@@ -32,6 +35,7 @@ from chiaro.http.dependencies import (
 )
 from chiaro.http.schemas import (
     DeleteAccountRequest,
+    DeviceResponse,
     ExportedProfile,
     ExportResponse,
     FocusSessionResponse,
@@ -50,6 +54,7 @@ from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
+    SqlAlchemyDeviceSessionRepository,
     SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
@@ -61,11 +66,25 @@ from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _client_ip(request: Request, settings: Settings) -> str:
+def client_ip(request: Request, settings: Settings) -> str:
     forwarded = request.headers.get("x-forwarded-for")
     if settings.vercel and forwarded:
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+@contextmanager
+def limited_login(request: Request, settings: Settings, email: str) -> Generator[None, None, None]:
+    """The same limits for the site and the phone app."""
+    ip = client_ip(request, settings)
+    account = f"{ip}|{email.strip().lower()}"
+    # Count before checking the password so parallel requests cannot slip past the limit.
+    request.app.state.login_ip_limiter.hit(ip)
+    request.app.state.login_account_limiter.hit(account)
+    yield
+    # Only reached when the password was right.
+    request.app.state.login_account_limiter.reset(account)
+    request.app.state.login_ip_limiter.forgive(ip)
 
 
 def _set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -92,7 +111,7 @@ def register(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UserResponse:
-    request.app.state.register_limiter.hit(_client_ip(request, settings))
+    request.app.state.register_limiter.hit(client_ip(request, settings))
     # Frees places held by abandoned accounts before checking the cap.
     PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
     use_case = RegisterUser(
@@ -119,14 +138,8 @@ def login(
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UserResponse:
     use_case = LoginUser(users=users, hasher=hasher, tokens=tokens, sessions=sessions)
-    ip = _client_ip(request, settings)
-    account = f"{ip}|{str(body.email).strip().lower()}"
-    # Count before checking the password so parallel requests cannot slip past the limit.
-    request.app.state.login_ip_limiter.hit(ip)
-    request.app.state.login_account_limiter.hit(account)
-    result = use_case.execute(email=str(body.email), password=body.password)
-    request.app.state.login_account_limiter.reset(account)
-    request.app.state.login_ip_limiter.forgive(ip)
+    with limited_login(request, settings, str(body.email)):
+        result = use_case.execute(email=str(body.email), password=body.password)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
 
@@ -142,7 +155,7 @@ def forgot_password(
 ) -> None:
     started = monotonic()
     # Counted before looking the account up, so the limit is the same for any address.
-    request.app.state.forgot_ip_limiter.hit(_client_ip(request, settings))
+    request.app.state.forgot_ip_limiter.hit(client_ip(request, settings))
     request.app.state.forgot_account_limiter.hit(str(body.email).strip().lower())
     use_case = RequestPasswordReset(users, resets, email, app_url=settings.app_url)
     use_case.execute(email=str(body.email), language=body.language)
@@ -158,7 +171,7 @@ def reset_password(
     resets: Annotated[SqlAlchemyPasswordResetRepository, Depends(get_password_reset_repository)],
     hasher: Annotated[Argon2PasswordHasher, Depends(get_password_hasher)],
 ) -> None:
-    ip = _client_ip(request, settings)
+    ip = client_ip(request, settings)
     request.app.state.reset_limiter.hit(ip)
     email = ResetPassword(resets, hasher).execute(token=body.token, password=body.password)
     # Whoever was locked out for guessing the old password can sign in right away.
@@ -207,11 +220,13 @@ def export_me(
     projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
     activity: Annotated[SqlAlchemyActivityRepository, Depends(get_activity_repository)],
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
+    devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
 ) -> ExportResponse:
     user = GetProfile(users=users).execute(user_id=user_id)
     return ExportResponse(
         profile=ExportedProfile.from_domain(user),
         sessions=[SessionResponse.from_domain(s) for s in sessions.list_active(user_id)],
+        devices=[DeviceResponse.from_domain(d) for d in devices.list_active(user_id)],
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
         focus_sessions=[

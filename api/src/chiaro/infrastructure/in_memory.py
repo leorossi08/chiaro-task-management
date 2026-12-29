@@ -115,12 +115,14 @@ class InMemoryTaskRepository:
                 tags.update(task.tags)
         return sorted(tags)
 
-    def add(self, task: Task) -> Task:
+    def add(self, task: Task, *, completed_at: datetime | None = None) -> Task:
+        del completed_at  # Completions are not kept in memory.
         stored = deepcopy(task)
         self._tasks[stored.id] = stored
         return deepcopy(stored)
 
-    def save(self, task: Task) -> Task:
+    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
+        del completed_at
         stored = deepcopy(task)
         self._tasks[stored.id] = stored
         return deepcopy(stored)
@@ -139,7 +141,9 @@ class InMemoryTaskRepository:
         task_id: UUID,
         target_status: TaskStatus,
         target_position: int,
+        completed_at: datetime | None = None,
     ) -> Task | None:
+        del completed_at
         moving = self._tasks.get(task_id)
         if moving is None or moving.owner_id != owner_id or moving.is_deleted:
             return None

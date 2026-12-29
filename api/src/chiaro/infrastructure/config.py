@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     jwt_secret: str
     # One day at most: signing in again limits how long a stolen session is useful.
     jwt_expires_minutes: int = Field(default=60 * 24, gt=0, le=60 * 24)
+    # A phone that stays this long without renewing has to sign in again.
+    device_key_days: int = Field(default=90, gt=0)
+    # App versions below this one are told to update.
+    min_app_version: str = "0.0.0"
     cookie_name: str = "chiaro_session"
     cookie_secure: bool = True
     cookie_samesite: str = "lax"

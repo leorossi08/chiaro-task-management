@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from chiaro.application.ports import TaskReader, TaskWriter
-from chiaro.domain.entities import Task, TaskSort, TaskStatus
+from chiaro.domain.entities import Task, TaskSort, TaskStatus, utc_now
 from chiaro.domain.errors import ConflictError, NotFoundError, ValidationError
 from chiaro.domain.filters import (
     DeletedStateRule,
@@ -19,6 +19,11 @@ from chiaro.domain.filters import (
 )
 
 DEFAULT_MAX_TASKS = 100
+
+
+def _done_at(completed_at: datetime | None) -> datetime | None:
+    """A phone with the clock ahead must not record a completion in the future."""
+    return None if completed_at is None else min(completed_at, utc_now())
 
 
 def _ensure_room(reader: TaskReader, owner_id: UUID, max_tasks: int) -> None:
@@ -44,8 +49,17 @@ class CreateTask:
         due_at: datetime | None = None,
         tags: list[str] | tuple[str, ...] = (),
         project_id: UUID | None = None,
+        task_id: UUID | None = None,
+        completed_at: datetime | None = None,
     ) -> Task:
-        _ensure_room(self._reader, owner_id, self._max_tasks)
+        """With a `task_id`, sending the same task again returns the one already stored."""
+        count = self._reader.lock_and_count(owner_id=owner_id)
+        if task_id is not None:
+            stored = self._reader.get_by_id(owner_id=owner_id, task_id=task_id)
+            if stored is not None:
+                return stored
+        if count >= self._max_tasks:
+            raise ConflictError("Task limit reached.", code="task_limit_reached")
         position = self._reader.next_position(
             owner_id=owner_id, status=status, project_id=project_id
         )
@@ -58,8 +72,9 @@ class CreateTask:
             due_at=due_at,
             tags=tags,
             project_id=project_id,
+            id=task_id,
         )
-        return self._writer.add(task)
+        return self._writer.add(task, completed_at=_done_at(completed_at))
 
 
 class GetTask:
@@ -144,6 +159,7 @@ class UpdateTask:
         due_at: datetime | None = None,
         clear_due_at: bool = False,
         tags: list[str] | tuple[str, ...] | None = None,
+        completed_at: datetime | None = None,
     ) -> Task:
         task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
@@ -161,7 +177,7 @@ class UpdateTask:
             task.position = self._reader.next_position(
                 owner_id=owner_id, status=status, project_id=task.project_id
             )
-        return self._writer.save(task)
+        return self._writer.save(task, completed_at=_done_at(completed_at))
 
 
 class MoveTask:
@@ -175,6 +191,7 @@ class MoveTask:
         task_id: UUID,
         target_status: TaskStatus,
         target_position: int,
+        completed_at: datetime | None = None,
     ) -> Task:
         if target_position < 0:
             raise ValidationError("Task position cannot be negative.", code="invalid_position")
@@ -183,6 +200,7 @@ class MoveTask:
             task_id=task_id,
             target_status=target_status,
             target_position=target_position,
+            completed_at=_done_at(completed_at),
         )
         if moved is None:
             raise NotFoundError("Task not found.", code="task_not_found")

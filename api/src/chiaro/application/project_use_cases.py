@@ -43,11 +43,16 @@ class CreateProject:
         self._projects = projects
         self._max_projects = max_projects
 
-    def execute(self, *, owner_id: UUID, name: str) -> Project:
-        project = Project.create(owner_id=owner_id, name=name)
+    def execute(self, *, owner_id: UUID, name: str, project_id: UUID | None = None) -> Project:
+        """With a `project_id`, sending it again returns the project already stored."""
+        project = Project.create(owner_id=owner_id, name=name, id=project_id)
         ListProjects(self._projects).execute(owner_id=owner_id)
         self._projects.lock(owner_id=owner_id)
-        if len(self._projects.list_projects(owner_id=owner_id)) >= self._max_projects:
+        found = self._projects.list_projects(owner_id=owner_id)
+        stored = next((p for p in found if p.id == project.id), None)
+        if stored is not None:
+            return stored
+        if len(found) >= self._max_projects:
             raise ConflictError("Project limit reached.", code="project_limit_reached")
         return self._projects.add(project)
 

@@ -12,7 +12,12 @@ from chiaro.domain.entities import utc_now
 from chiaro.domain.errors import UnauthorizedError
 from chiaro.http.dependencies import get_app_settings, get_user_repository
 from chiaro.infrastructure.config import Settings
-from chiaro.infrastructure.models import AuthAttemptModel, PasswordResetModel, SessionModel
+from chiaro.infrastructure.models import (
+    AuthAttemptModel,
+    DeviceSessionModel,
+    PasswordResetModel,
+    SessionModel,
+)
 from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
 router = APIRouter(prefix="/maintenance", tags=["maintenance"])
@@ -37,6 +42,7 @@ def purge(
             )
         )
         session.execute(delete(SessionModel).where(SessionModel.expires_at < utc_now()))
+        session.execute(delete(DeviceSessionModel).where(DeviceSessionModel.expires_at < utc_now()))
         session.execute(delete(PasswordResetModel).where(PasswordResetModel.expires_at < utc_now()))
     removed = PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
     return {"removed_accounts": removed}

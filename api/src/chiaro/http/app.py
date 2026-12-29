@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -8,6 +8,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import DataError
 
 from chiaro.domain.errors import (
+    AppOutdatedError,
     ConflictError,
     DomainError,
     ForbiddenError,
@@ -16,8 +17,9 @@ from chiaro.domain.errors import (
     UnauthorizedError,
     ValidationError,
 )
+from chiaro.http.dependencies import check_app_version
 from chiaro.http.middleware import RequestContextMiddleware
-from chiaro.http.routes import activity, auth, health, maintenance, projects, tasks
+from chiaro.http.routes import activity, auth, devices, health, maintenance, projects, sync, tasks
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
 from chiaro.infrastructure.email import BrevoEmailSender
@@ -32,6 +34,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     ConflictError: status.HTTP_409_CONFLICT,
     ForbiddenError: status.HTTP_403_FORBIDDEN,
     TooManyAttemptsError: status.HTTP_429_TOO_MANY_REQUESTS,
+    AppOutdatedError: status.HTTP_426_UPGRADE_REQUIRED,
 }
 
 
@@ -46,7 +49,7 @@ def create_app(
     resolved_engine = engine or create_db_engine(resolved_settings.database_url)
     session_factory = create_session_factory(resolved_engine)
 
-    app = FastAPI(title="Chiaro API", version="0.1.0")
+    app = FastAPI(title="Chiaro API", version="0.1.0", dependencies=[Depends(check_app_version)])
     app.state.settings = resolved_settings
     app.state.engine = resolved_engine
     app.state.session_factory = session_factory
@@ -88,7 +91,7 @@ def create_app(
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "ETag"],
     )
     app.add_middleware(RequestContextMiddleware)
 
@@ -137,6 +140,8 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(devices.router)
+    app.include_router(sync.router)
     app.include_router(projects.router)
     app.include_router(tasks.router)
     app.include_router(activity.router)

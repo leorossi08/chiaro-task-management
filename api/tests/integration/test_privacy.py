@@ -120,6 +120,7 @@ def test_refused_password_is_not_sent_back(api_client: TestClient) -> None:
 EXPORTED_AS = {
     "users": "profile",
     "sessions": "sessions",
+    "device_sessions": "devices",
     "projects": "projects",
     "tasks": "tasks",
     "focus_sessions": "focus_sessions",
@@ -128,6 +129,10 @@ EXPORTED_AS = {
 LEFT_OUT = {
     ("users", "password_hash"),  # Would help whoever steals the file guess the password.
     ("sessions", "id"),  # Identifies a login that is still open.
+    ("device_sessions", "id"),
+    ("device_sessions", "session_id"),
+    ("device_sessions", "key_hash"),
+    ("device_sessions", "previous_key_hash"),
 }
 
 
@@ -135,6 +140,8 @@ def test_download_has_every_stored_field(api_client: TestClient, pg_session: Ses
     api_client.post("/auth/register", json=ANA)
     api_client.get("/projects")
     api_client.post("/tasks", json={"title": "Feita", "status": "done"})
+    login = {"email": ANA["email"], "password": PASSWORD}
+    assert api_client.post("/auth/device-sessions", json=login).status_code == 201
     session_id = UUID(int=1)
     focus = {"seconds": 1500, "ended_at": utc_now().isoformat()}
     assert api_client.put(f"/focus-sessions/{session_id}", json=focus).status_code == 204
@@ -146,7 +153,7 @@ def test_download_has_every_stored_field(api_client: TestClient, pg_session: Ses
     personal = {name: t for name, t in Base.metadata.tables.items() if name not in skipped}
     assert set(personal) == set(EXPORTED_AS), "decide how the new table enters the download"
     for name, table in personal.items():
-        assert pg_session.scalar(select(func.count()).select_from(table)) == 1
+        assert pg_session.scalar(select(func.count()).select_from(table)), f"{name} is empty"
         part = exported[EXPORTED_AS[name]]
         fields = set(part if isinstance(part, dict) else part[0])
         for column in table.columns:

@@ -39,7 +39,9 @@ def create_project(
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> ProjectResponse:
     use_case = CreateProject(repo, max_projects=settings.max_projects_per_user)
-    return ProjectResponse.from_domain(use_case.execute(owner_id=user_id, name=body.name))
+    return ProjectResponse.from_domain(
+        use_case.execute(owner_id=user_id, name=body.name, project_id=body.id)
+    )
 
 
 @router.patch("/{project_id}", response_model=ProjectResponse)
