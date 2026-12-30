@@ -20,7 +20,7 @@ import { Choice } from "@/ui/Choice";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
 import { Label, Text } from "@/ui/Text";
-import { THEME_CHOICES, useThemeChoice } from "@/ui/theme";
+import { FONT_SIZES, THEME_CHOICES, useFontSize, useThemeChoice } from "@/ui/theme";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -29,6 +29,7 @@ export default function ProfileScreen() {
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
+  const { fontSize, chooseFontSize } = useFontSize();
   const { ask } = useReminders();
   const [leaving, setLeaving] = useState(false);
   const themeLabels = {
@@ -52,6 +53,12 @@ export default function ProfileScreen() {
         value={choice}
         options={THEME_CHOICES.map((value) => ({ value, label: themeLabels[value] }))}
         onChange={choose}
+      />
+      <Choice
+        label={t("theme.fontSize")}
+        value={fontSize}
+        options={FONT_SIZES.map((value) => ({ value, label: t(`theme.fontSizes.${value}`) }))}
+        onChange={chooseFontSize}
       />
       <Choice
         label={t("language.title")}
