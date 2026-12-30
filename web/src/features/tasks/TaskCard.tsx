@@ -2,7 +2,6 @@ import { defaultAnimateLayoutChanges, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   AlertCircle,
-  ArrowRight,
   Calendar,
   Check,
   Copy,
@@ -29,25 +28,13 @@ interface TaskCardProps {
   projectName?: string;
   /** How far it moves away for a card dragged from another column. Only during a drag. */
   shift?: number;
-  /** Puts a button to finish the task in the place of the one that moves it. */
+  /** Puts a button to finish the task beside its title. */
   onFinish?: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
 }
-
-/** The last column has no shortcut. */
-const NEXT_STATUS: Partial<
-  Record<
-    TaskStatus,
-    { status: TaskStatus; titleKey: "tasks.columns.doingTitle" | "tasks.columns.doneTitle" }
-  >
-> = {
-  todo: { status: "doing", titleKey: "tasks.columns.doingTitle" },
-  doing: { status: "done", titleKey: "tasks.columns.doneTitle" },
-};
 
 const SHIFT = "transform 200ms cubic-bezier(0.2, 0, 0, 1)";
 
@@ -141,7 +128,6 @@ export function TaskCard({
   onDetails,
   onDuplicate,
   onDelete,
-  onQuickMove,
 }: TaskCardProps) {
   const { t, i18n } = useTranslation();
   const locale =
@@ -161,8 +147,6 @@ export function TaskCard({
   };
 
   const formattedDue = formatDueDate(task.due_at, locale);
-  const nextCol = NEXT_STATUS[task.status];
-  const nextColLabel = nextCol ? t(nextCol.titleKey) : "";
   const currentColumnDef = COLUMNS.find((col) => col.status === task.status);
   const currentColLabel = currentColumnDef ? t(currentColumnDef.labelKey) : task.status;
 
@@ -262,22 +246,6 @@ export function TaskCard({
           onPointerDown={stopDragPropagation}
           onMouseDown={stopDragPropagation}
         >
-          {onFinish || !nextCol ? null : (
-            <button
-              type="button"
-              onClick={() => onQuickMove(task.id, nextCol.status)}
-              aria-label={t("tasks.card.quickMoveLabel", {
-                title: task.title,
-                column: nextColLabel,
-              })}
-              title={t("tasks.card.quickMoveTitle", { column: nextColLabel })}
-              className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-line px-2 font-mono text-[11px] text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation"
-            >
-              <ArrowRight className="h-3 w-3" />
-              <span>{nextColLabel}</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => onDetails(task)}

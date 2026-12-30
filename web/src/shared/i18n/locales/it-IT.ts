@@ -328,7 +328,6 @@ export const itIT = {
       dragLabel: "Trascina {{title}}",
       currentColumnTitle: "Colonna attuale: {{column}}",
       quickMoveLabel: "Sposta {{title}} in {{column}}",
-      quickMoveTitle: "Sposta in {{column}}",
       editLabel: "Modifica {{title}}",
       editTitle: "Modifica",
       duplicateLabel: "Duplica {{title}}",

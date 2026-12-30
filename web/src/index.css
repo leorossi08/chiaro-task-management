@@ -172,12 +172,6 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .coarse-pointer-only {
-    display: none !important;
-  }
-}
-
 /* Subtle dark scrollbars for independent column and carousel scrolling */
 .thin-scrollbar {
   scrollbar-width: thin;

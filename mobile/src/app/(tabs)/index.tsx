@@ -10,7 +10,7 @@ import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Task, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
-import { COLUMNS, nextColumn, useColumnColors } from "@/features/projects/colors";
+import { COLUMNS, useColumnColors } from "@/features/projects/colors";
 import { Dot, ProjectSheets, useProjectName } from "@/features/projects/ProjectSheets";
 import { filterTasks, NO_FILTERS } from "@/features/search/filter";
 import { SearchBar } from "@/features/search/SearchBar";
@@ -114,7 +114,6 @@ export default function BoardScreen() {
         .flatMap((task) => task.tags),
     ),
   ].sort((a, b) => a.localeCompare(b));
-  const next = nextColumn(active);
 
   /** Another column a dragged card asks for: at a side of the list or on a tab. */
   function columnAsked(finger: Point, boxOf: BoxOf): TaskStatus | null {
@@ -346,10 +345,8 @@ export default function BoardScreen() {
                       task={item}
                       now={now}
                       color={columnColors[active]}
-                      nextLabel={next && t(next.titleKey)}
                       drags={!filtering}
                       onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                      onNext={() => next && actions.move(item, next.status)}
                       onActions={() => setActionsFor(item.id)}
                     />
                   </Animated.View>

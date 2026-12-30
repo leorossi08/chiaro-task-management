@@ -17,12 +17,6 @@ export const SWATCHES = [
 
 export const colorKey = (status: TaskStatus) => `color_${status}` as const;
 
-/** Where the shortcut on the card takes a task. The last column has no shortcut. */
-export function nextColumn(status: TaskStatus) {
-  const order = COLUMNS.findIndex((column) => column.status === status);
-  return COLUMNS[order + 1];
-}
-
 export const useColumnColors = (project: Project | null) => columnColors(project, useColors());
 
 /** The colours chosen for the project, or the theme's. */

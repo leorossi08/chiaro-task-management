@@ -219,14 +219,6 @@ export function BoardPage() {
     }
   }, [activeColumn]);
 
-  const handleQuickMove = useCallback(
-    (taskId: string, nextStatus: TaskStatus) => {
-      const targetPosition = columns[nextStatus].items.length;
-      void moveTaskOptimistic(taskId, nextStatus, targetPosition);
-    },
-    [columns, moveTaskOptimistic],
-  );
-
   useKeyboardShortcuts({
     onNewTask: () => openCreateModal(activeColumn),
     onFocusSearch: () => searchInputRef.current?.focus(),
@@ -534,7 +526,6 @@ export function BoardPage() {
                     onDetails={setDetailsTask}
                     onDuplicate={(id) => void duplicateTask(id)}
                     onDelete={(task) => void deleteTaskOptimistic(task)}
-                    onQuickMove={handleQuickMove}
                     onLoadMore={(status) => void loadMoreColumn(status)}
                   />
                 ))}

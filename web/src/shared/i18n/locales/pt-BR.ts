@@ -326,7 +326,6 @@ export const ptBR = {
       dragLabel: "Arrastar {{title}}",
       currentColumnTitle: "Coluna atual: {{column}}",
       quickMoveLabel: "Mover {{title}} para {{column}}",
-      quickMoveTitle: "Mover para {{column}}",
       editLabel: "Editar {{title}}",
       editTitle: "Editar",
       duplicateLabel: "Duplicar {{title}}",
