@@ -390,6 +390,24 @@ test("calendário: modelo de projeto, prazo no título, arrastar para outro dia 
   await drag("2026-12-18", "2026-12-16");
   await expect(page.getByRole("region", { name: "Dia escolhido" })).toContainText("10:00");
 
+  // In a repetition only this time moves: the next one goes back to the rule.
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+  await page.getByLabel("Título").fill("Aluguel");
+  await page.getByLabel("Data do prazo").fill("2026-12-08");
+  await page.getByLabel("Repetir").selectOption("monthly");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(chipOn("2026-12-08")).toHaveText("Aluguel");
+  await drag("2026-12-08", "2026-12-11");
+  await page.getByRole("button", { name: /11 de dezembro/ }).click();
+  const rent = page.getByTestId("task-card").filter({ hasText: "Aluguel" });
+  await expect(rent).toContainText("todo dia 8");
+  await chipOn("2026-12-11").click();
+  await page.getByLabel("Coluna", { exact: true }).selectOption("done");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await page.getByRole("button", { name: "Próximo mês" }).click();
+  await expect(chipOn("2027-01-08")).toHaveText("Aluguel");
+  await page.getByRole("button", { name: "Mês anterior" }).click();
+
   // A new task starts on the chosen day.
   await page.getByRole("button", { name: /15 de dezembro/ }).click();
   await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
