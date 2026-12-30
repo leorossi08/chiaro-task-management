@@ -68,10 +68,20 @@ const pt = {
     clearTime: "Tirar a hora",
     keepEditing: "Continuar editando",
     discard: "Descartar",
+    titleExample: "Pagar luz sexta 10h",
+    readDue: "Prazo: {{when}}",
+    ignoreDue: "Tirar o prazo e manter o texto",
   },
   projects: {
     title: "Projetos",
     online: "Excluir um projeto precisa de internet.",
+    startWith: "Começar com",
+    empty: "Vazio",
+    taskCount_one: "{{count}} tarefa",
+    taskCount_other: "{{count}} tarefas",
+    tooManyProjects: "Você já tem {{max}} projetos, que é o limite.",
+    tooManyTasks:
+      "Este modelo passa do limite de {{max}} tarefas, que inclui as da lixeira. Escolha Vazio ou exclua tarefas.",
   },
   auth: {
     showPassword: "Mostrar senha",
@@ -163,10 +173,20 @@ const en: Strings = {
     clearTime: "Remove time",
     keepEditing: "Keep editing",
     discard: "Discard",
+    titleExample: "Pay the bill Friday 10am",
+    readDue: "Due: {{when}}",
+    ignoreDue: "Remove the due date and keep the text",
   },
   projects: {
     title: "Projects",
     online: "Deleting a project needs internet.",
+    startWith: "Start with",
+    empty: "Empty",
+    taskCount_one: "{{count}} task",
+    taskCount_other: "{{count}} tasks",
+    tooManyProjects: "You already have {{max}} projects, which is the limit.",
+    tooManyTasks:
+      "This template goes over the limit of {{max}} tasks, which includes the trash. Choose Empty or delete some tasks.",
   },
   auth: {
     showPassword: "Show password",
@@ -256,10 +276,20 @@ const it: Strings = {
     clearTime: "Togli l'ora",
     keepEditing: "Continua a modificare",
     discard: "Scarta",
+    titleExample: "Pagare la luce venerdì alle 10",
+    readDue: "Scadenza: {{when}}",
+    ignoreDue: "Togli la scadenza e tieni il testo",
   },
   projects: {
     title: "Progetti",
     online: "Per eliminare un progetto serve internet.",
+    startWith: "Inizia con",
+    empty: "Vuoto",
+    taskCount_one: "{{count}} attività",
+    taskCount_other: "{{count}} attività",
+    tooManyProjects: "Hai già {{max}} progetti, che è il limite.",
+    tooManyTasks:
+      "Questo modello supera il limite di {{max}} attività, cestino incluso. Scegli Vuoto o elimina qualche attività.",
   },
   auth: {
     showPassword: "Mostra password",

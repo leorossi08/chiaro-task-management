@@ -1,8 +1,8 @@
+import { parseTask } from "@web/shared/lib/parseTask";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
-import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS } from "@/features/projects/colors";
@@ -10,15 +10,17 @@ import { useProjectName } from "@/features/projects/ProjectSheets";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags } from "@/features/tasks/form";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
-import { errorMessage } from "@/i18n";
+import { useNow } from "@/features/tasks/useNow";
+import { errorMessage, useLanguage } from "@/i18n";
+import { formatDue } from "@/i18n/format";
 import { Button } from "@/ui/Button";
+import { Chip } from "@/ui/Chip";
 import { Choice } from "@/ui/Choice";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
-import { Label, Text } from "@/ui/Text";
-import { useColors } from "@/ui/theme";
+import { Label } from "@/ui/Text";
 
 export default function TaskScreen() {
   const { id, status } = useLocalSearchParams<{ id?: string; status?: TaskStatus }>();
@@ -31,10 +33,11 @@ export default function TaskScreen() {
 function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: TaskStatus }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const colors = useColors();
   const { projects, project } = useAccount();
   const nameOf = useProjectName();
   const actions = useTaskActions();
+  const language = useLanguage();
+  const now = useNow();
   const [initial] = useState<TaskFields>(() => ({
     title: task?.title ?? "",
     description: task?.description ?? "",
@@ -46,6 +49,7 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
   const [tagInput, setTagInput] = useState("");
   const [projectId, setProjectId] = useState(project?.id);
   const [error, setError] = useState<string | null>(null);
+  const [readsTitle, setReadsTitle] = useState(!task);
   const [leaving, setLeaving] = useState(false);
   /** Saved or given up: nothing is left to lose. */
   const [finished, setFinished] = useState(false);
@@ -54,6 +58,9 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
     setFields((current) => ({ ...current, ...changes }));
     setError(null);
   };
+  /** A due date written in the title of a new task. One chosen in the field below wins. */
+  const read =
+    readsTitle && fields.due_at === null ? parseTask(fields.title, language, now) : null;
   const dirty =
     !finished && (tagInput.trim() !== "" || Object.keys(changesBetween(initial, fields)).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
@@ -76,7 +83,12 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
   function save() {
     const tags = addTags(tagInput);
     if (!tags) return;
-    const complete = { ...fields, title: fields.title.trim(), tags };
+    const complete = {
+      ...fields,
+      title: read?.title ?? fields.title.trim(),
+      due_at: read?.due.toISOString() ?? fields.due_at,
+      tags,
+    };
     if (!complete.title) return setError(errorMessage("invalid_title"));
     if (task) actions.update(task, changesBetween(initial, complete));
     else if (projectId) actions.create(projectId, complete);
@@ -102,12 +114,26 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
     >
       <Field
         label={t("tasks.form.titleLabel")}
-        placeholder={t("tasks.form.titlePlaceholder")}
+        placeholder={t(task ? "tasks.form.titlePlaceholder" : "mobile.form.titleExample")}
         value={fields.title}
         onChangeText={(title) => edit({ title })}
         maxLength={160}
         autoFocus={!task}
       />
+      {read ? (
+        <Chip
+          text={t("mobile.form.readDue", {
+            when: formatDue(
+              read.due.toISOString(),
+              language,
+              t("mobile.days", { returnObjects: true }),
+              now,
+            ),
+          })}
+          label={t("mobile.form.ignoreDue")}
+          onPress={() => setReadsTitle(false)}
+        />
+      ) : null}
       <Field
         label={t("tasks.form.descriptionLabel")}
         placeholder={t("tasks.form.descriptionPlaceholder")}
@@ -143,27 +169,12 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
       {fields.tags.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {fields.tags.map((tag) => (
-            <Pressable
+            <Chip
               key={tag}
-              role="button"
-              aria-label={t("tasks.form.removeTagLabel", { tag })}
+              text={tag}
+              label={t("tasks.form.removeTagLabel", { tag })}
               onPress={() => edit({ tags: fields.tags.filter((other) => other !== tag) })}
-              style={{
-                minHeight: 44,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                paddingHorizontal: 12,
-                borderWidth: 1,
-                borderRadius: 8,
-                borderColor: colors.line,
-              }}
-            >
-              <Text size={13} font="mono">
-                {tag}
-              </Text>
-              <X size={14} color={colors.muted} />
-            </Pressable>
+            />
           ))}
         </View>
       ) : null}
