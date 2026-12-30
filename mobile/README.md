@@ -63,9 +63,9 @@ Os detalhes de uma tarefa abrem formatados. **Raw** mostra o texto para editar, 
 Segurar um card e arrastar funciona em dois lugares. Segurar e soltar sem arrastar abre as ações da tarefa.
 
 - **Calendário, em Mês:** soltar em um dia muda a data e mantém a hora. Parar no lado do mês ou em uma das setas passa para o mês vizinho. Em uma tarefa que se repete, só aquela vez muda de dia; a regra continua a mesma.
-- **Quadro:** muda o lugar do card na coluna. Uma linha mostra onde ele vai ficar. Com a busca ou um filtro ligado, o quadro não deixa arrastar, porque os lugares de verdade estão escondidos.
+- **Quadro:** muda o lugar do card na coluna. Os outros cards abrem espaço onde ele vai ficar. Parar no lado direito da tela, ou na aba de outra coluna, abre aquela coluna; no lado esquerdo, abre a anterior. O tempo de espera é o mesmo do site em tela de celular (`web/src/shared/lib/columnTurn.ts`). Com a busca ou um filtro ligado, o quadro não deixa arrastar, porque os lugares de verdade estão escondidos.
 
-Quem não consegue arrastar continua com a edição da data e com **Subir** e **Descer** nas ações. O gesto fica em `src/ui/DragArea.tsx`.
+Quem não consegue arrastar continua com a edição da data e com **Mover para**, **Subir** e **Descer** nas ações (os três pontinhos do card). O gesto fica em `src/ui/DragArea.tsx`.
 
 ## Hoje, widget e bloqueio
 

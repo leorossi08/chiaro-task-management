@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n, { getActiveLanguage } from "../../../shared/i18n";
@@ -54,39 +54,62 @@ describe("TaskModal", () => {
     );
   });
 
-  it("offers the reminders that fit the due date, starting from the usual ones", async () => {
+  it("adds reminders with one tap, and asks for the hour when they need it", async () => {
     await i18n.changeLanguage("pt-BR");
     const user = userEvent.setup();
     const onSubmit = renderModal();
-    const group = () => screen.queryByRole("group", { name: "Lembretes" });
-    const pressed = () =>
-      [...group()!.querySelectorAll("[aria-pressed=true]")].map((button) => button.textContent);
-    expect(group()).toBeNull();
+    const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+    const chosen = () =>
+      within(screen.getByRole("list", { name: "Lembretes" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect(screen.queryByText("Lembretes")).toBeNull();
 
-    await user.type(document.querySelector("#task-title")!, "Dentista");
-    await user.type(document.querySelector("#task-due-date")!, "2026-12-31");
-    expect(pressed()).toEqual(["No dia, às 9h"]);
-    await user.type(document.querySelector("#task-due-time")!, "15:00");
-    expect(pressed()).toEqual(["10 min antes"]);
+    // The date comes from the title, and stays when the hour is chosen below.
+    await user.type(document.querySelector("#task-title")!, "Dentista 31/12/2099");
+    expect(chosen()).toEqual([expect.stringMatching(/^No dia.*31.*09:00$/)]);
     expect(screen.getByText("Padrão da conta")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Adicionar lembrete/ }));
+    await user.click(button("30 min antes"));
+    expect(screen.getByText("Para avisar 30 min antes, escolha a hora do prazo.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Hora do prazo"), { target: { value: "15:00" } });
+    await user.click(button("Usar esta hora"));
+    expect(chosen()).toEqual([
+      expect.stringMatching(/^Na hora.*15:00$/),
+      expect.stringMatching(/^30 min antes.*14:30$/),
+    ]);
 
-    await user.click(screen.getByRole("button", { name: "1 dia antes" }));
-    await user.click(screen.getByRole("button", { name: "Outro tempo" }));
+    await user.click(button("Outro tempo"));
     await user.type(screen.getByLabelText("Quantidade"), "0{Enter}");
     expect(screen.getByText(/de 1 minuto a 30 dias/)).toBeTruthy();
     await user.clear(screen.getByLabelText("Quantidade"));
     await user.selectOptions(screen.getByLabelText("Unidade"), "hours");
-    await user.type(screen.getByLabelText("Quantidade"), "3{Enter}");
+    await user.type(screen.getByLabelText("Quantidade"), "4{Enter}");
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(pressed()).toEqual(["10 min antes", "3 horas antes", "1 dia antes"]);
+    await user.click(button("Tirar Na hora"));
+    await user.click(screen.getByRole("tab", { name: "horas" }));
+    await user.click(button("1 hora antes"));
+    await user.click(screen.getByRole("tab", { name: "dias" }));
+    for (const name of ["2 dias antes", "7 dias antes"]) await user.click(button(name));
+    expect(button("Outro tempo").disabled).toBe(true);
+    await user.click(screen.getByRole("tab", { name: "minutos" }));
+    expect(button("5 min antes").disabled).toBe(true);
 
-    await user.click(screen.getByRole("button", { name: "Na hora" }));
-    await user.click(screen.getByRole("button", { name: "1 hora antes" }));
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Outro tempo" }).disabled).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Criar tarefa" }));
+    await user.click(button("Criar tarefa"));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ reminders: [0, 10, 60, 180, 1440] }),
+      expect.objectContaining({
+        title: "Dentista",
+        due_at: new Date("2099-12-31T15:00").toISOString(),
+        reminders: [30, 60, 240, 2880, 10080],
+      }),
     );
+  });
+
+  it("says when a reminder is already past", async () => {
+    await i18n.changeLanguage("pt-BR");
+    renderModal();
+    fireEvent.change(document.querySelector("#task-due-date")!, { target: { value: "2020-01-02" } });
+    expect(screen.getByText("já passou")).toBeTruthy();
   });
 
   it("repeats on the chosen weekdays, starting from the one of the due date", async () => {

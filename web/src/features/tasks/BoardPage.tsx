@@ -14,7 +14,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { AlertCircle, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
@@ -22,6 +22,8 @@ import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { Footer } from "../../shared/layout/Footer";
 import { Header } from "../../shared/layout/Header";
+import { MobileBoardHeader } from "../../shared/layout/MobileBoardHeader";
+import { MobileTabBar } from "../../shared/layout/MobileTabBar";
 import { Sidebar } from "../../shared/layout/Sidebar";
 import { SettingsModal } from "../../shared/layout/SettingsModal";
 import { useSidebarState } from "../../shared/layout/useSidebarState";
@@ -32,27 +34,43 @@ import { BoardSkeleton } from "../../shared/ui/Skeleton";
 import { Toast } from "../../shared/ui/Toast";
 import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
+import { ProfileView } from "../auth/ProfileView";
 import { dayKey } from "../calendar/dates";
 import { columnColors } from "../calendar/DueCard";
 import { MonthView } from "../calendar/MonthView";
 import { TodayView } from "../calendar/TodayView";
 import { useCalendar } from "../calendar/useCalendar";
 import { Pomodoro } from "../pomodoro/Pomodoro";
+import { PomodoroView } from "../pomodoro/PomodoroView";
+import { usePomodoro } from "../pomodoro/usePomodoro";
+import {
+  MobileColumnColorsSheet,
+  MobileProjectListSheet,
+} from "../projects/MobileProjectSheets";
 import { ProjectBar } from "../projects/ProjectBar";
 import { ProjectModal } from "../projects/ProjectModal";
 import { useProjects } from "../projects/useProjects";
 import { StatsView } from "../stats/StatsView";
 import { DetailsModal } from "./DetailsModal";
 import { FilterBar } from "./FilterBar";
+import { MobileSearchBar } from "./MobileSearchBar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { TaskCardOverlay } from "./TaskCard";
+import { oneColumn } from "./oneColumn";
 import { TaskColumn } from "./TaskColumn";
 import { TaskModal, type TaskFormValues } from "./TaskModal";
 import { TrashView } from "./TrashView";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
+import { useColumnTurn } from "./useColumnTurn";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useTasks } from "./useTasks";
 import { useUrlFilters } from "./useUrlFilters";
+
+const OPENING_COLOR: Record<TaskStatus, string> = {
+  todo: "bg-todo",
+  doing: "bg-doing",
+  done: "bg-done",
+};
 
 const boardCollisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -99,6 +117,11 @@ export function BoardPage() {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [activeColumn, setActiveColumn] = useState<TaskStatus>("todo");
   const [draggingTask, setDraggingTask] = useState<Task | null>(null);
+  /** Or by the mouse, but not by the keyboard. */
+  const [draggedByFinger, setDraggedByFinger] = useState(false);
+  /** The open place for the dragged card in another column. */
+  const [slot, setSlot] = useState<{ status: TaskStatus; index: number } | null>(null);
+  const [draggedHeight, setDraggedHeight] = useState(0);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
@@ -108,12 +131,27 @@ export function BoardPage() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
+  const [mobileSearching, setMobileSearching] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState<"projects" | "colors" | null>(null);
+  const [lastCalendarView, setLastCalendarView] = useState<"today" | "calendar">("today");
   const [focusSaved, setFocusSaved] = useState(0);
   const handleFocusSaved = useCallback(() => setFocusSaved((count) => count + 1), []);
+  const pomodoro = usePomodoro({
+    userId: user?.id ?? "",
+    projectId: project?.id ?? null,
+    onFocusSaved: handleFocusSaved,
+  });
   const statsOpen = filters.view === "stats";
+  const pomodoroOpen = filters.view === "pomodoro";
+  const profileViewOpen = filters.view === "profile";
   const byDueDate = filters.view === "today" || filters.view === "calendar";
   /** These screens cover every project. */
-  const everyProject = statsOpen || byDueDate;
+  const everyProject = statsOpen || byDueDate || pomodoroOpen || profileViewOpen;
+  const projectName = project?.name || t("projects.defaultName");
+  const hasActiveBoardFilters = Boolean(
+    filters.search.trim() || filters.tag || filters.overdue || filters.sort !== "position",
+  );
+  const showMobileSearch = mobileSearching || hasActiveBoardFilters;
   const [chosenDay, setChosenDay] = useState(() => dayKey(new Date()));
   const newTaskDay =
     filters.view === "calendar"
@@ -134,7 +172,8 @@ export function BoardPage() {
     onEdit: openEditModal,
     onDetails: setDetailsTask,
   };
-  const dialogOpen = modalOpen || detailsTask !== null || projectModal !== null;
+  const dialogOpen =
+    modalOpen || detailsTask !== null || projectModal !== null || mobileSheet !== null;
 
   const activeTasksCount = columns.todo.total + columns.doing.total + columns.done.total;
   const overdueTasksCount = useMemo(
@@ -206,14 +245,6 @@ export function BoardPage() {
     }
   }, [activeColumn]);
 
-  const handleQuickMove = useCallback(
-    (taskId: string, nextStatus: TaskStatus) => {
-      const targetPosition = columns[nextStatus].items.length;
-      void moveTaskOptimistic(taskId, nextStatus, targetPosition);
-    },
-    [columns, moveTaskOptimistic],
-  );
-
   useKeyboardShortcuts({
     onNewTask: () => openCreateModal(activeColumn),
     onFocusSearch: () => searchInputRef.current?.focus(),
@@ -222,13 +253,41 @@ export function BoardPage() {
     disabled: dialogOpen || profileOpen || settingsOpen || sidebar.mobileOpen,
   });
 
+  const oneAtATime = draggingTask !== null && draggedByFinger && oneColumn();
+  /** Follows the turns at once, while `activeColumn` waits for the scroll. */
+  const [openColumn, setOpenColumn] = useState<TaskStatus>("todo");
+  const opening = useColumnTurn({
+    dragging: oneAtATime,
+    shown: openColumn,
+    onOpen: (status) => {
+      setOpenColumn(status);
+      selectMobileColumn(status);
+    },
+  });
+  // The other columns are beside the screen, and a card near the side is close to them too.
+  const collisionDetection: CollisionDetection = (args) =>
+    boardCollisionDetection(
+      oneAtATime
+        ? {
+            ...args,
+            droppableContainers: args.droppableContainers.filter(
+              ({ data }) => data.current?.status === openColumn,
+            ),
+          }
+        : args,
+    );
+
   function handleDragStart(event: DragStartEvent) {
+    setDraggedByFinger(!(event.activatorEvent instanceof KeyboardEvent));
     const activeId = String(event.active.id);
     for (const col of COLUMNS) {
       const found = columns[col.status].items.find((item) => item.id === activeId);
       if (found) {
         setDraggingTask(found);
+        setOpenColumn(col.status);
         setOverColumn(col.status);
+        const card = document.querySelector<HTMLElement>(`[data-task-id="${activeId}"]`);
+        setDraggedHeight(card?.offsetHeight ?? 0);
         return;
       }
     }
@@ -236,20 +295,25 @@ export function BoardPage() {
 
   function handleDragOver(event: DragOverEvent) {
     if (!event.over) {
+      setSlot(null);
       setOverColumn(null);
       return;
     }
     const resolved = resolveDropTarget(String(event.over.id));
     setOverColumn(resolved ? resolved.status : null);
+    const elsewhere = resolved && resolved.status !== draggingTask?.status;
+    setSlot(elsewhere ? { status: resolved.status, index: resolved.position } : null);
   }
 
   function handleDragCancel() {
+    setSlot(null);
     setDraggingTask(null);
     setOverColumn(null);
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+    setSlot(null);
     setDraggingTask(null);
     setOverColumn(null);
     if (!over || active.id === over.id) return;
@@ -326,6 +390,74 @@ export function BoardPage() {
         onNewTask={() => openCreateModal(activeColumn)}
       />
 
+      {/* Mobile-app-style top bars (< 640px) */}
+      {filters.view === "board" ? (
+        <MobileBoardHeader
+          projectName={projectName}
+          searching={showMobileSearch}
+          hasFilters={hasActiveBoardFilters}
+          trashedCount={trash.items.length}
+          onOpenProjects={() => setMobileSheet("projects")}
+          onToggleSearch={() => {
+            if (showMobileSearch) {
+              setMobileSearching(false);
+              clearFilters();
+            } else {
+              setMobileSearching(true);
+            }
+          }}
+          onOpenTrash={() => updateFilters({ view: "trash", overdue: false })}
+        />
+      ) : byDueDate ? (
+        <div
+          role="tablist"
+          aria-label={t("navigation.calendar")}
+          className="sticky top-0 z-30 grid shrink-0 grid-cols-2 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm sm:hidden"
+        >
+          {(
+            [
+              { value: "today", label: t("navigation.today") },
+              { value: "calendar", label: t("calendar.month") },
+            ] as const
+          ).map(({ value, label }) => {
+            const selected = filters.view === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setLastCalendarView(value);
+                  updateFilters({ view: value, overdue: false, tag: "" });
+                }}
+                className={`flex h-14 items-center justify-center border-b-2 text-sm font-medium transition-colors cursor-pointer touch-manipulation ${
+                  selected ? "border-fg text-fg" : "border-transparent text-muted"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      ) : filters.view === "trash" ? (
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg/95 px-2 pt-safe backdrop-blur-sm sm:hidden">
+          <button
+            type="button"
+            onClick={() => updateFilters({ view: "board", overdue: false })}
+            aria-label={t("tasks.filters.backToBoard")}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-muted hover:text-fg cursor-pointer touch-manipulation"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-lg font-semibold text-fg">{t("navigation.trash")}</h1>
+        </header>
+      ) : (
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center border-b border-line bg-bg/95 px-4 pt-safe backdrop-blur-sm sm:hidden">
+          <h1 className="text-lg font-semibold text-fg">{sectionLabel}</h1>
+        </header>
+      )}
+
       <div className="flex min-h-0 flex-1">
         <Sidebar
           collapsed={sidebar.collapsed}
@@ -342,8 +474,14 @@ export function BoardPage() {
           onCloseMobile={sidebar.closeMobile}
           onSelectBoard={() => updateFilters({ view: "board", overdue: false, tag: "" })}
           onSelectOverdue={() => updateFilters({ view: "board", overdue: true })}
-          onSelectToday={() => updateFilters({ view: "today", overdue: false, tag: "" })}
-          onSelectCalendar={() => updateFilters({ view: "calendar", overdue: false, tag: "" })}
+          onSelectToday={() => {
+            setLastCalendarView("today");
+            updateFilters({ view: "today", overdue: false, tag: "" });
+          }}
+          onSelectCalendar={() => {
+            setLastCalendarView("calendar");
+            updateFilters({ view: "calendar", overdue: false, tag: "" });
+          }}
           onSelectStats={() => updateFilters({ view: "stats", overdue: false, tag: "" })}
           onSelectTrash={() => updateFilters({ view: "trash", overdue: false })}
           onSelectTag={(tag) => updateFilters({ view: "board", tag })}
@@ -352,9 +490,9 @@ export function BoardPage() {
           onOpenProfile={() => setProfileOpen(true)}
         />
 
-        <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
+        <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-28 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
           {everyProject ? null : (
-            <div className="flex shrink-0 flex-col gap-3">
+            <div className="hidden shrink-0 flex-col gap-3 sm:flex">
               {project ? (
                 <ProjectBar
                   projects={projects.projects}
@@ -377,11 +515,23 @@ export function BoardPage() {
             </div>
           )}
 
+          {filters.view === "board" && showMobileSearch ? (
+            <MobileSearchBar
+              filters={filters}
+              tags={tags}
+              onChange={updateFilters}
+              onClose={() => {
+                setMobileSearching(false);
+                clearFilters();
+              }}
+            />
+          ) : null}
+
           {!loading && filters.view === "board" ? (
             <div
               role="tablist"
               aria-label={t("tasks.columns.tablistLabel")}
-              className="grid shrink-0 grid-cols-3 gap-1 rounded-[8px] border border-line bg-surface p-1 sm:hidden"
+              className="grid shrink-0 grid-cols-3 gap-1 rounded-[10px] border border-line bg-surface p-1 sm:hidden"
             >
               {COLUMNS.map((col) => {
                 const selected = activeColumn === col.status;
@@ -391,15 +541,28 @@ export function BoardPage() {
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => selectMobileColumn(col.status)}
-                    className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
+                    onClick={() => {
+                      if (selected && project) {
+                        setMobileSheet("colors");
+                      } else {
+                        selectMobileColumn(col.status);
+                      }
+                    }}
+                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[7px] px-1.5 font-mono text-[11.5px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
                       selected
                         ? "bg-fg font-medium text-bg"
-                        : "text-muted hover:text-fg"
+                        : opening?.status === col.status
+                          ? "bg-line-strong text-fg"
+                          : "text-muted hover:text-fg"
                     }`}
                   >
-                    <span>{t(col.labelKey)}</span>
-                    <span className="text-faint">
+                    <span
+                      className={`shrink-0 rounded-full ${OPENING_COLOR[col.status]} ${
+                        selected ? "h-2.5 w-2.5" : "h-2 w-2"
+                      }`}
+                    />
+                    <span className="truncate">{t(col.labelKey)}</span>
+                    <span className={selected ? "text-bg/70" : "text-faint"}>
                       {formatNumber(columns[col.status].total, locale)}
                     </span>
                   </button>
@@ -429,6 +592,19 @@ export function BoardPage() {
               projects={projects.projects}
               refreshKey={`${columns.done.total}:${focusSaved}`}
             />
+          ) : pomodoroOpen ? (
+            <PomodoroView
+              phase={pomodoro.phase}
+              running={pomodoro.running}
+              left={pomodoro.left}
+              focusDone={pomodoro.focusDone}
+              projectName={projectName}
+              onToggle={pomodoro.toggle}
+              onReset={pomodoro.reset}
+              onSkip={pomodoro.skip}
+            />
+          ) : profileViewOpen ? (
+            <ProfileView onUpdated={(message) => showToast({ text: message })} />
           ) : byDueDate ? (
             !calendar.tasks ? (
               calendar.error ? null : <BoardSkeleton />
@@ -448,7 +624,11 @@ export function BoardPage() {
           ) : (
             <DndContext
               sensors={sensors}
-              collisionDetection={boardCollisionDetection}
+              collisionDetection={collisionDetection}
+              autoScroll={{
+                // The columns turn one at a time, after a wait.
+                canScroll: (element) => !(oneAtATime && element === scrollerRef.current),
+              }}
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDragCancel={handleDragCancel}
@@ -468,19 +648,38 @@ export function BoardPage() {
                     column={columns[col.status]}
                     color={project?.[`color_${col.status}`] ?? null}
                     onColorChange={(status, color) => void handleColorChange(status, color)}
+                    room={
+                      oneAtATime
+                        ? {
+                            height: draggedHeight,
+                            index: slot?.status === col.status ? slot.index : null,
+                          }
+                        : undefined
+                    }
                     isDropTarget={Boolean(draggingTask && overColumn === col.status)}
                     onAddClick={openCreateModal}
                     onEdit={openEditModal}
                     onDetails={setDetailsTask}
                     onDuplicate={(id) => void duplicateTask(id)}
                     onDelete={(task) => void deleteTaskOptimistic(task)}
-                    onQuickMove={handleQuickMove}
                     onLoadMore={(status) => void loadMoreColumn(status)}
                   />
                 ))}
               </div>
 
-              <DragOverlay dropAnimation={{ duration: 160, easing: "ease-out" }}>
+              {opening ? (
+                <div
+                  key={opening.status}
+                  aria-hidden="true"
+                  data-testid="column-opening"
+                  style={{ animationDuration: `${opening.wait}ms` }}
+                  className={`column-opening pointer-events-none fixed inset-y-1/4 z-50 w-1.5 rounded-full ${OPENING_COLOR[opening.status]} ${
+                    opening.side === "right" ? "right-1" : "left-1"
+                  }`}
+                />
+              ) : null}
+
+              <DragOverlay dropAnimation={{ duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
                 {draggingTask ? <TaskCardOverlay task={draggingTask} /> : null}
               </DragOverlay>
             </DndContext>
@@ -488,28 +687,45 @@ export function BoardPage() {
         </main>
       </div>
 
-      <Footer
-        activeTasksCount={activeTasksCount}
-        overdueTasksCount={overdueTasksCount}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-      />
+      <div className="hidden sm:block">
+        <Footer
+          activeTasksCount={activeTasksCount}
+          overdueTasksCount={overdueTasksCount}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+        />
+      </div>
 
       {(filters.view === "board" || byDueDate) && !dialogOpen && !toast && !sidebar.mobileOpen ? (
         <button
           type="button"
           onClick={() => openCreateModal(activeColumn)}
           aria-label={t("tasks.quickCreateLabel")}
-          className="fixed right-4 bottom-[max(3.5rem,calc(env(safe-area-inset-bottom)+2.75rem))] z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-fg bg-fg text-bg transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
+          className="fixed right-4 bottom-[calc(60px+env(safe-area-inset-bottom,0px)+16px)] z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border border-fg bg-fg text-bg shadow-lg transition-transform active:scale-95 sm:hidden cursor-pointer touch-manipulation"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-6 w-6" />
         </button>
       ) : null}
 
+      <MobileTabBar
+        activeView={filters.view}
+        pomodoroRunning={pomodoro.running}
+        pomodoroLeft={pomodoro.left}
+        onSelectBoard={() => updateFilters({ view: "board", overdue: false, tag: "" })}
+        onSelectCalendar={() => updateFilters({ view: lastCalendarView, overdue: false, tag: "" })}
+        onSelectPomodoro={() => updateFilters({ view: "pomodoro", overdue: false, tag: "" })}
+        onSelectStats={() => updateFilters({ view: "stats", overdue: false, tag: "" })}
+        onSelectProfile={() => updateFilters({ view: "profile", overdue: false, tag: "" })}
+      />
+
       {user ? (
         <Pomodoro
-          userId={user.id}
-          projectId={project?.id ?? null}
-          onFocusSaved={handleFocusSaved}
+          phase={pomodoro.phase}
+          running={pomodoro.running}
+          left={pomodoro.left}
+          focusDone={pomodoro.focusDone}
+          toggle={pomodoro.toggle}
+          reset={pomodoro.reset}
+          skip={pomodoro.skip}
         />
       ) : null}
 
@@ -535,15 +751,43 @@ export function BoardPage() {
       />
 
       {project ? (
-        <ProjectModal
-          mode={projectModal}
-          project={project}
-          canDelete={projects.projects.length > 1}
-          onClose={() => setProjectModal(null)}
-          onCreate={projects.create}
-          onUpdate={projects.update}
-          onDelete={projects.remove}
-        />
+        <>
+          <ProjectModal
+            mode={projectModal}
+            project={project}
+            canDelete={projects.projects.length > 1}
+            onClose={() => setProjectModal(null)}
+            onCreate={projects.create}
+            onUpdate={projects.update}
+            onDelete={projects.remove}
+          />
+          <MobileProjectListSheet
+            open={mobileSheet === "projects"}
+            projects={projects.projects}
+            currentId={project.id}
+            onClose={() => setMobileSheet(null)}
+            onSelect={(id) => {
+              updateFilters({ tag: "" });
+              projects.select(id);
+            }}
+            onEdit={(id) => {
+              if (id !== project.id) {
+                updateFilters({ tag: "" });
+                projects.select(id);
+              }
+              setProjectModal("edit");
+            }}
+            onNew={() => setProjectModal("new")}
+          />
+          <MobileColumnColorsSheet
+            key={`colors-${activeColumn}`}
+            open={mobileSheet === "colors"}
+            project={project}
+            initialStatus={activeColumn}
+            onClose={() => setMobileSheet(null)}
+            onColorChange={(status, color) => void handleColorChange(status, color)}
+          />
+        </>
       ) : null}
 
       <ProfileModal

@@ -53,3 +53,19 @@ export function Logo({ variant = "inline", className = "text-xl", animated = fal
     </span>
   );
 }
+
+/** Just the three Chiaro column bars, used in the compact mobile header. */
+export function LogoBars({ className = "h-[22px]" }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      role="img"
+      aria-label={t("app.brand")}
+      className={`inline-flex shrink-0 items-stretch gap-[3px] ${className}`}
+    >
+      {BARS.map((bar) => (
+        <span key={bar} className={`w-[5px] rounded-[2px] ${bar}`} />
+      ))}
+    </span>
+  );
+}

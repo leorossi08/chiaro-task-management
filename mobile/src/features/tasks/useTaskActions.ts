@@ -9,6 +9,7 @@ import { onDay } from "@/features/calendar/month";
 import { useLanguage } from "@/i18n";
 import { formatDue } from "@/i18n/format";
 import { useToast } from "@/ui/Toast";
+import { COLUMNS } from "@/features/projects/colors";
 import { columnOf } from "./column";
 import { copyTitle } from "./form";
 
@@ -91,6 +92,20 @@ export function useTaskActions() {
         const next = nextDueOf(task, status, new Date(at));
         write({ type: "task.move", id: task.id, at, status, position, ...next });
         if (next.next_due_at) say(saysNext(next.next_due_at), () => undo(task));
+      },
+      /** To a chosen place, in the same column or in another one. */
+      place(task: Task, status: TaskStatus, position: number) {
+        const at = stamp();
+        const next = nextDueOf(task, status, new Date(at));
+        write({ type: "task.move", id: task.id, at, status, position, ...next });
+        if (next.next_due_at) say(saysNext(next.next_due_at), () => undo(task));
+        else if (status !== task.status) {
+          const { titleKey } = COLUMNS.find((column) => column.status === status)!;
+          const back = { status: task.status, position: task.position };
+          say(t("mobile.board.moved", { column: t(titleKey) }), () =>
+            write({ type: "task.move", id: task.id, at: stamp(), ...back }),
+          );
+        }
       },
       /** Out of the lists that show only open tasks, so it offers a way back. */
       finish(task: Task) {

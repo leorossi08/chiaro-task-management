@@ -66,7 +66,7 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 - **Desempenho**: horas de pomodoro e tarefas concluídas em 7 dias, 30 dias ou 12 semanas, por projeto, comparadas com o período anterior. O histórico começa na migração `0005`.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
-- **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
+- **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado; no celular, parar o card no lado da tela abre a coluna vizinha) e paginação por coluna.
 - **Calendário e Hoje**: os prazos de todos os projetos por mês, com arrastar para mudar o dia sem perder a hora, e uma lista do que está atrasado e do que é para hoje.
 - **Prazo no título**: "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com o prazo preenchido, nos três idiomas.
 - **Modelos de projeto**: viagem, estudos, trabalho e casa já começam com tarefas prontas.

@@ -1,5 +1,5 @@
 import { Text as NativeText, type TextProps as NativeProps } from "react-native";
-import { useColors, type Colors } from "./theme";
+import { useColors, useFontSize, type Colors } from "./theme";
 
 export const FONTS = {
   regular: "Inter-Regular",
@@ -16,10 +16,12 @@ export interface TextProps extends NativeProps {
 
 export function Text({ size = 16, font = "regular", color = "fg", style, ...props }: TextProps) {
   const colors = useColors();
+  const { fontScale } = useFontSize();
+  const scaled = Math.round(size * fontScale * 10) / 10;
   return (
     <NativeText
       style={[
-        { fontFamily: FONTS[font], fontSize: size, lineHeight: size * 1.4, color: colors[color] },
+        { fontFamily: FONTS[font], fontSize: scaled, lineHeight: scaled * 1.4, color: colors[color] },
         style,
       ]}
       {...props}

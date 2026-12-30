@@ -23,22 +23,29 @@ interface TaskCardProps {
   color: string;
   /** Said where tasks of several projects appear together. */
   projectName?: string;
-  /** The column the shortcut moves to. */
-  nextLabel: string;
+  /** Adds a button to finish the task, where cards cannot be dragged to another column. */
+  onFinish?: () => void;
   /** Inside a list where holding the card lifts it, the list answers the long press. */
   drags?: boolean;
   onOpen: () => void;
-  onNext: () => void;
   onActions: () => void;
 }
 
 export function TaskCard(props: TaskCardProps) {
-  const { task, now, color, projectName, nextLabel, drags, onOpen, onNext, onActions } = props;
+  const { task, now, color, projectName, onFinish, drags, onOpen, onActions } = props;
   const { t } = useTranslation();
   const colors = useColors();
   const language = useLanguage();
   const overdue = isOverdue(task, now);
   const description = plainText(task.description);
+  const done = t("tasks.columns.doneTitle");
+  const menu = (
+    <IconButton
+      icon={Ellipsis}
+      label={t("mobile.board.actions", { title: task.title })}
+      onPress={onActions}
+    />
+  );
 
   return (
     <View
@@ -49,91 +56,92 @@ export function TaskCard(props: TaskCardProps) {
         backgroundColor: colors.surface,
       }}
     >
-      <Pressable
-        role="button"
-        aria-label={t("tasks.card.editLabel", { title: task.title })}
-        onPress={onOpen}
-        onLongPress={drags ? undefined : onActions}
-        style={{ padding: 16, paddingBottom: 8, gap: 6 }}
-      >
-        <Text font="medium">{task.title}</Text>
-        {description ? (
-          <Text size={14} color="muted" numberOfLines={2}>
-            {description}
-          </Text>
-        ) : null}
-        {task.tags.length > 0 || task.due_at || projectName ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 }}>
-            {projectName ? (
-              <Detail icon={<Folder size={13} color={colors.subtle} />}>{projectName}</Detail>
-            ) : null}
-            {task.tags.length > 0 ? (
-              <Detail icon={<Tag size={13} color={colors.subtle} />}>
-                {task.tags.join(" · ")}
-              </Detail>
-            ) : null}
-            {task.due_at ? (
-              <Detail
-                danger={overdue}
-                icon={
-                  overdue ? (
-                    <CircleAlert size={13} color={colors.danger} />
-                  ) : (
-                    <Calendar size={13} color={colors.subtle} />
-                  )
-                }
-              >
-                {formatDue(task.due_at, language, t("mobile.days", { returnObjects: true }), now)}
-              </Detail>
-            ) : null}
-            {task.repeat ? (
-              <Detail icon={<Repeat size={13} color={colors.subtle} />}>
-                {describeRepeat(task.repeat, language, {
-                  daily: t("tasks.repeat.daily"),
-                  monthly: (day) => t("tasks.repeat.everyDay", { day }),
-                })}
-              </Detail>
-            ) : null}
-          </View>
-        ) : null}
-      </Pressable>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingLeft: 16,
-          paddingRight: 4,
-          paddingBottom: 6,
-        }}
-      >
+      <View style={{ flexDirection: "row", paddingRight: onFinish ? 0 : 4 }}>
         <Pressable
           role="button"
-          aria-label={t("tasks.card.quickMoveLabel", { title: task.title, column: nextLabel })}
-          onPress={onNext}
-          style={({ pressed }) => ({
-            minHeight: 44,
+          aria-label={t("tasks.card.editLabel", { title: task.title })}
+          onPress={onOpen}
+          onLongPress={drags ? undefined : onActions}
+          style={{ flex: 1, padding: 16, paddingBottom: onFinish ? 8 : 16, gap: 6 }}
+        >
+          <Text font="medium">{task.title}</Text>
+          {description ? (
+            <Text size={14} color="muted" numberOfLines={2}>
+              {description}
+            </Text>
+          ) : null}
+          {task.tags.length > 0 || task.due_at || projectName ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 }}>
+              {projectName ? (
+                <Detail icon={<Folder size={13} color={colors.subtle} />}>{projectName}</Detail>
+              ) : null}
+              {task.tags.length > 0 ? (
+                <Detail icon={<Tag size={13} color={colors.subtle} />}>
+                  {task.tags.join(" · ")}
+                </Detail>
+              ) : null}
+              {task.due_at ? (
+                <Detail
+                  danger={overdue}
+                  icon={
+                    overdue ? (
+                      <CircleAlert size={13} color={colors.danger} />
+                    ) : (
+                      <Calendar size={13} color={colors.subtle} />
+                    )
+                  }
+                >
+                  {formatDue(task.due_at, language, t("mobile.days", { returnObjects: true }), now)}
+                </Detail>
+              ) : null}
+              {task.repeat ? (
+                <Detail icon={<Repeat size={13} color={colors.subtle} />}>
+                  {describeRepeat(task.repeat, language, {
+                    daily: t("tasks.repeat.daily"),
+                    monthly: (day) => t("tasks.repeat.everyDay", { day }),
+                  })}
+                </Detail>
+              ) : null}
+            </View>
+          ) : null}
+        </Pressable>
+        {onFinish ? null : menu}
+      </View>
+      {onFinish ? (
+        <View
+          style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
-            paddingHorizontal: 12,
-            borderWidth: 1,
-            borderRadius: 8,
-            borderColor: colors.line,
-            backgroundColor: pressed ? colors.hover : "transparent",
-          })}
+            justifyContent: "space-between",
+            paddingLeft: 16,
+            paddingRight: 4,
+            paddingBottom: 6,
+          }}
         >
-          <ArrowRight size={14} color={colors.muted} />
-          <Text size={13} font="mono" color="muted">
-            {nextLabel}
-          </Text>
-        </Pressable>
-        <IconButton
-          icon={Ellipsis}
-          label={t("mobile.board.actions", { title: task.title })}
-          onPress={onActions}
-        />
-      </View>
+          <Pressable
+            role="button"
+            aria-label={t("tasks.card.quickMoveLabel", { title: task.title, column: done })}
+            onPress={onFinish}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              paddingHorizontal: 12,
+              borderWidth: 1,
+              borderRadius: 8,
+              borderColor: colors.line,
+              backgroundColor: pressed ? colors.hover : "transparent",
+            })}
+          >
+            <ArrowRight size={14} color={colors.muted} />
+            <Text size={13} font="mono" color="muted">
+              {done}
+            </Text>
+          </Pressable>
+          {menu}
+        </View>
+      ) : null}
     </View>
   );
 }

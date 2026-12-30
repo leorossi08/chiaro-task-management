@@ -40,6 +40,10 @@ export function BarChart({
   const shown = active === null ? undefined : bars[active];
   const center = (index: number) => ((index + 0.5) / bars.length) * 100;
 
+  const tickLabels = ticks.map((tick) => ({ tick, text: formatTick(tick) }));
+  const maxTickChars = Math.max(1, ...tickLabels.map(({ text }) => text.length));
+  const yAxisMargin = `${Math.max(2.5, maxTickChars * 0.52 + 0.75)}rem`;
+
   function handleKeyDown(event: KeyboardEvent) {
     const last = bars.length - 1;
     const current = active ?? last;
@@ -67,9 +71,10 @@ export function BarChart({
         }}
         onBlur={() => setActive(null)}
         onPointerLeave={() => setActive(null)}
-        className="relative mt-8 mr-3 mb-6 ml-11 h-40 rounded-[4px]"
+        style={{ marginLeft: yAxisMargin }}
+        className="relative mt-8 mr-3 mb-6 h-40 rounded-[4px]"
       >
-        {ticks.map((tick) => (
+        {tickLabels.map(({ tick, text }) => (
           <div
             key={tick}
             aria-hidden="true"
@@ -77,7 +82,7 @@ export function BarChart({
             style={{ bottom: `${(tick / top) * 100}%` }}
           >
             <span className="absolute right-full -translate-y-1/2 pr-2 font-mono text-[11px] whitespace-nowrap text-subtle">
-              {formatTick(tick)}
+              {text}
             </span>
           </div>
         ))}
