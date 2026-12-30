@@ -1,27 +1,34 @@
-import type { ReminderChoice, Snooze, Task } from "@/data/types";
+import { REMINDER_UNITS, shownReminders } from "@web/shared/lib/reminder";
+import type { Snooze, Task } from "@/data/types";
 import { hasTime } from "@/i18n/format";
 import type { Notice, NoticeCenter } from "@/platform/notice";
-
-const MINUTES = { onTime: 0, tenMinutes: 10, oneHour: 60, oneDay: 24 * 60 };
 
 /** A due date without an hour ends at 23:59, too late to be warned about. */
 const MORNING = 9;
 
-export function reminderTime(dueAt: string, choice: ReminderChoice): Date | null {
-  if (choice === "off") return null;
-  const at = new Date(dueAt);
-  if (!hasTime(at)) {
+/** Android refuses more than 500 alarms from one app. The later ones enter as these go by. */
+const MAX_PLANNED = 400;
+
+export function reminderTimes(dueAt: string, reminders: number[]): Date[] {
+  const due = new Date(dueAt);
+  const timed = hasTime(due);
+  return shownReminders(reminders, timed).map((minutes) => {
+    if (timed) return new Date(due.getTime() - minutes * 60_000);
+    const at = new Date(due);
     at.setHours(MORNING, 0, 0, 0);
-    if (choice === "oneDay") at.setDate(at.getDate() - 1);
+    at.setDate(at.getDate() - minutes / REMINDER_UNITS.days);
     return at;
-  }
-  return new Date(at.getTime() - MINUTES[choice] * 60_000);
+  });
 }
+
+const noticeId = (taskId: string, at: Date) => `task:${taskId}:${at.getTime()}`;
+
+export const taskOfNotice = (id: string) => id.split(":")[1] ?? "";
 
 interface PlanInput {
   tasks: Task[];
   /** For the tasks without a choice of their own. */
-  usual: ReminderChoice;
+  usual: number[];
   snoozed: Map<string, Snooze>;
   /** Said in place of the title and the details while the app is locked. */
   hidden: string | null;
@@ -31,26 +38,28 @@ interface PlanInput {
 
 export function planReminders(input: PlanInput): Notice[] {
   const { tasks, usual, snoozed, hidden, now, describe } = input;
-  return tasks.flatMap((task) => {
-    if (!task.due_at || task.status === "done" || task.deleted_at) return [];
-    let at = reminderTime(task.due_at, task.reminder ?? usual);
-    if (!at) return [];
+  const planned = tasks.flatMap((task) => {
+    const { due_at } = task;
+    if (!due_at || task.status === "done" || task.deleted_at) return [];
+    const times = reminderTimes(due_at, task.reminders ?? usual);
+    if (times.length === 0) return [];
     const snooze = snoozed.get(task.id);
-    if (snooze && Date.parse(snooze.due_at) === Date.parse(task.due_at)) {
-      const until = new Date(snooze.until);
-      if (until > now) at = until;
+    if (snooze && Date.parse(snooze.due_at) === Date.parse(due_at)) {
+      times.push(new Date(snooze.until));
     }
-    if (at <= now) return [];
-    return {
-      id: `task:${task.id}`,
+    // A put off reminder may fall on the same minute as another one.
+    const ahead = new Map(times.filter((at) => at > now).map((at) => [noticeId(task.id, at), at]));
+    return [...ahead].map(([id, at]) => ({
+      id,
       at,
       title: hidden === null ? task.title : "Chiaro",
-      body: hidden ?? describe(task, task.due_at),
+      body: hidden ?? describe(task, due_at),
       link: `/task?id=${task.id}`,
       buttons: hidden === null,
       channel: "tasks" as const,
-    };
+    }));
   });
+  return planned.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_PLANNED);
 }
 
 /** Leaves the phone with exactly these task reminders, touching only what changed. */

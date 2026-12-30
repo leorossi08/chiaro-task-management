@@ -9,7 +9,7 @@ const at = "2027-01-04T12:00:00.000Z";
 const second = "2027-01-05T12:00:00.000Z";
 const third = "2027-01-06T12:00:00.000Z";
 const first = "0b6f0a5e-3c1d-4a5b-9c7d-0000000000ff";
-const user = { id: "u1", name: "Ana", email: "ana@chiaro.app", reminder: "onTime" as const };
+const user = { id: "u1", name: "Ana", email: "ana@chiaro.app", reminders: [0] };
 const daily = task({ id: first, title: "Remédio", due_at: at, repeat: "daily", tags: ["saúde"] });
 const snapshot: Snapshot = { user, projects: [project("p1")], tasks: [daily] };
 let store: Store;
@@ -37,7 +37,7 @@ it("counts the next id like the API", () => {
 });
 
 it("leaves the next one in the place of the completed one, with its reminder", async () => {
-  await store.write({ type: "task.update", id: first, at, changes: { reminder: "oneHour" } });
+  await store.write({ type: "task.update", id: first, at, changes: { reminders: [60, 120] } });
   await store.write(finish(first, second));
   const next = followingId(first);
   const tasks = new Map((await store.tasks()).map((entry) => [entry.id, entry]));
@@ -50,7 +50,7 @@ it("leaves the next one in the place of the completed one, with its reminder", a
     series: first,
     tags: ["saúde"],
     deleted_at: null,
-    reminder: "oneHour",
+    reminders: [60, 120],
   });
 });
 

@@ -1,6 +1,7 @@
 import { migrate, type Db } from "./db";
-import { applyOp, USUAL_REMINDER, type Op } from "./ops";
-import type { Project, ReminderChoice, Snapshot, Snooze, Task } from "./types";
+import { USUAL_REMINDERS } from "@web/shared/lib/reminder";
+import { applyOp, USUAL, type Op } from "./ops";
+import type { Project, Snapshot, Snooze, Task } from "./types";
 
 export interface OutboxItem {
   seq: number;
@@ -55,11 +56,15 @@ export class Store {
 
   tasks(): Promise<Task[]> {
     return this.exclusive(async () => {
-      const rows = await this.db.getAllAsync<Omit<Task, "tags"> & { tags: string }>(
+      const rows = await this.db.getAllAsync<Omit<Task, "tags" | "reminders"> & { tags: string; reminders: string | null }>(
         "SELECT * FROM tasks ORDER BY position, created_at",
         [],
       );
-      return rows.map((row) => ({ ...row, tags: JSON.parse(row.tags) as string[] }));
+      return rows.map((row) => ({
+        ...row,
+        tags: JSON.parse(row.tags) as string[],
+        reminders: row.reminders ? (JSON.parse(row.reminders) as number[]) : null,
+      }));
     });
   }
 
@@ -75,9 +80,10 @@ export class Store {
     });
   }
 
-  /** The usual reminder of the account, for the tasks without one of their own. */
-  async usualReminder(): Promise<ReminderChoice> {
-    return ((await this.meta(USUAL_REMINDER)) as ReminderChoice | null) ?? "onTime";
+  /** The usual reminders of the account, for the tasks without a choice of their own. */
+  async usualReminders(): Promise<number[]> {
+    const kept = await this.meta(USUAL);
+    return kept ? (JSON.parse(kept) as number[]) : USUAL_REMINDERS;
   }
 
   /** By task id. */
@@ -242,10 +248,10 @@ export class Store {
           t.updated_at,
           t.repeat ?? null,
           t.series ?? null,
-          t.reminder ?? null,
+          t.reminders ? JSON.stringify(t.reminders) : null,
         ]);
       }
-      await this.writeMeta(USUAL_REMINDER, snapshot.user.reminder ?? "onTime");
+      await this.writeMeta(USUAL, JSON.stringify(snapshot.user.reminders ?? USUAL_REMINDERS));
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);
       await this.db.runAsync("DELETE FROM snoozes WHERE task_id NOT IN (SELECT id FROM tasks)", []);
       await this.writeMeta("etag", etag ?? "");

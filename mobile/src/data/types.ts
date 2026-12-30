@@ -1,7 +1,6 @@
-import type { ReminderChoice } from "@web/shared/lib/reminder";
 import type { TaskStatus } from "@web/features/tasks/types";
 
-export type { ReminderChoice, TaskStatus };
+export type { TaskStatus };
 
 export interface Project {
   id: string;
@@ -26,8 +25,8 @@ export interface Task {
   repeat: string | null;
   /** Shared by the tasks of one repetition, from the first completion on. */
   series: string | null;
-  /** Null follows the usual choice of the account. */
-  reminder: ReminderChoice | null;
+  /** In minutes before the due date. Null follows the usual ones of the account. */
+  reminders: number[] | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
@@ -47,7 +46,7 @@ export interface Snooze {
 
 /** The answer of GET /sync. */
 export interface Snapshot {
-  user: User & { reminder: ReminderChoice };
+  user: User & { reminders: number[] };
   projects: Project[];
   tasks: Task[];
 }
@@ -61,5 +60,5 @@ export interface TaskFields {
   due_at: string | null;
   tags: string[];
   repeat: string | null;
-  reminder: ReminderChoice | null;
+  reminders: number[] | null;
 }

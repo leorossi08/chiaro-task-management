@@ -1,36 +1,41 @@
-import { reminderOptions } from "@web/shared/lib/reminder";
 import { useTranslation } from "react-i18next";
-import { Linking, View } from "react-native";
-import type { ReminderChoice } from "@/data/types";
+import { Linking, Pressable, View } from "react-native";
 import { hasTime } from "@/i18n/format";
 import { Button } from "@/ui/Button";
-import { Choice } from "@/ui/Choice";
-import { Text } from "@/ui/Text";
+import { Label, Text } from "@/ui/Text";
+import { ReminderOptions } from "./ReminderOptions";
 import { useReminders } from "./Reminders";
 
 interface ReminderFieldProps {
   due: Date;
-  value: ReminderChoice;
-  onChange: (choice: ReminderChoice) => void;
+  /** Null follows the usual ones of the account. */
+  value: number[] | null;
+  usual: number[];
+  onChange: (reminders: number[] | null) => void;
 }
 
-export function ReminderField({ due, value, onChange }: ReminderFieldProps) {
+export function ReminderField({ due, value, usual, onChange }: ReminderFieldProps) {
   const { t } = useTranslation();
-  const options = reminderOptions(hasTime(due)).map((option) => ({
-    value: option.value,
-    label: t(option.labelKey),
-  }));
-  const shown = options.some((option) => option.value === value) ? value : "onTime";
+  const label = t("tasks.reminder.title");
+  const reminders = value ?? usual;
   return (
     <View style={{ gap: 8 }}>
-      <Choice
-        wrap
-        label={t("tasks.reminder.label")}
-        value={shown}
-        options={options}
-        onChange={onChange}
-      />
-      {value === "off" ? null : <BlockedNotice />}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Label>{label}</Label>
+        {value ? (
+          <Pressable role="button" hitSlop={14} onPress={() => onChange(null)}>
+            <Text size={13} color="muted" style={{ textDecorationLine: "underline" }}>
+              {t("tasks.reminder.backToUsual")}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text size={13} color="subtle">
+            {t("tasks.reminder.usual")}
+          </Text>
+        )}
+      </View>
+      <ReminderOptions label={label} value={reminders} timed={hasTime(due)} onChange={onChange} />
+      {reminders.length > 0 ? <BlockedNotice /> : null}
     </View>
   );
 }
