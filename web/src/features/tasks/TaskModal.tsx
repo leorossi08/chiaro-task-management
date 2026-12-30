@@ -109,6 +109,13 @@ export function TaskModal({
     read?.due.toISOString() ??
     (dueDate ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`) : null);
 
+  function chooseHour(hour: string) {
+    // The date may still be only in the title. From here on the fields keep it.
+    setTitle(finalTitle);
+    setDueDate(toDateTimeLocalValue(dueIso).split("T")[0] ?? "");
+    setDueTime(hour);
+  }
+
   function addTagFromInput() {
     const cleaned = tagInput.trim().toLowerCase();
     if (!cleaned) return;
@@ -293,8 +300,10 @@ export function TaskModal({
           <ReminderField
             value={reminders}
             usual={usualReminders}
+            due={new Date(dueIso)}
             timed={!toDateTimeLocalValue(dueIso).endsWith(END_OF_DAY)}
             onChange={setReminders}
+            onHour={chooseHour}
           />
         ) : null}
 

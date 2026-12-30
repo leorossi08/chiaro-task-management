@@ -1,14 +1,16 @@
 import { expect, it } from "vitest";
-import { readLead, reminderOptions, reminderText, shownReminders, toggleReminder } from "../reminder";
+import {
+  needsHour,
+  readLead,
+  reminderText,
+  reminderTime,
+  shownReminders,
+  toggleReminder,
+} from "../reminder";
 
 it("turns times on and off, in order", () => {
   expect(toggleReminder([10, 1440], 60)).toEqual([10, 60, 1440]);
   expect(toggleReminder([10, 60], 10)).toEqual([60]);
-});
-
-it("offers the suggestions and what the person wrote", () => {
-  expect(reminderOptions([45], true)).toEqual([0, 10, 45, 60, 1440]);
-  expect(reminderOptions([2880], false)).toEqual([0, 1440, 2880]);
 });
 
 it("counts only whole days when there is no hour", () => {
@@ -36,5 +38,12 @@ it("names each time by its largest unit", () => {
     ["hours", 2],
     ["days", 2],
   ]);
-  expect(reminderText(1440, false)).toEqual({ key: "tasks.reminder.morning", count: 1 });
+  expect(reminderText(0, false).key).toBe("tasks.reminder.thatDay");
+});
+
+it("counts back from the hour, or from 9 in the morning when there is none", () => {
+  const due = new Date(2027, 0, 4, 15, 0);
+  expect(reminderTime(due, 90, true)).toEqual(new Date(2027, 0, 4, 13, 30));
+  expect(reminderTime(due, 1440, false)).toEqual(new Date(2027, 0, 3, 9, 0));
+  expect([0, 45, 60, 2880].map(needsHour)).toEqual([false, true, true, false]);
 });

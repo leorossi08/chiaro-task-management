@@ -28,6 +28,7 @@ export function ReminderPicker() {
     <div className="flex flex-col gap-1.5">
       <ReminderOptions
         timed
+        due={null}
         label={t("tasks.reminder.title")}
         value={user.reminders}
         disabled={saving}
