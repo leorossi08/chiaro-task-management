@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import type { ReminderChoice, Snooze } from "@/data/types";
+import type { Snooze } from "@/data/types";
 import type { Notice, NoticeCenter } from "@/platform/notice";
 import { task } from "@/test/fakeApi";
-import { applyReminders, planReminders, reminderTime } from "./plan";
+import { applyReminders, planReminders, reminderTimes, taskOfNotice } from "./plan";
 
 const now = new Date(2027, 0, 13, 10);
 const at = (...date: [number, number, number, number, number]) => new Date(...date);
@@ -10,13 +10,13 @@ const due = (...date: [number, number, number, number, number]) => at(...date).t
 
 function plan(
   tasks: ReturnType<typeof task>[],
-  chosen: [string, ReminderChoice][] = [],
+  chosen: [string, number[]][] = [],
   more: { snoozed?: Map<string, Snooze>; hidden?: string } = {},
 ) {
   const own = new Map(chosen);
   return planReminders({
-    tasks: tasks.map((entry) => ({ ...entry, reminder: own.get(entry.id) ?? null })),
-    usual: "onTime",
+    tasks: tasks.map((entry) => ({ ...entry, reminders: own.get(entry.id) ?? null })),
+    usual: [0],
     snoozed: more.snoozed ?? new Map(),
     hidden: more.hidden ?? null,
     now,
@@ -26,17 +26,37 @@ function plan(
 
 it("counts back from the hour", () => {
   const dueAt = due(2027, 0, 14, 15, 30);
-  expect(reminderTime(dueAt, "off")).toBeNull();
-  expect(reminderTime(dueAt, "onTime")).toEqual(at(2027, 0, 14, 15, 30));
-  expect(reminderTime(dueAt, "tenMinutes")).toEqual(at(2027, 0, 14, 15, 20));
-  expect(reminderTime(dueAt, "oneDay")).toEqual(at(2027, 0, 13, 15, 30));
+  expect(reminderTimes(dueAt, [])).toEqual([]);
+  expect(reminderTimes(dueAt, [0, 10, 2880])).toEqual([
+    at(2027, 0, 14, 15, 30),
+    at(2027, 0, 14, 15, 20),
+    at(2027, 0, 12, 15, 30),
+  ]);
 });
 
-it("warns in the morning when there is no hour", () => {
+it("warns in the morning when there is no hour, once for each day", () => {
   const dueAt = due(2027, 0, 14, 23, 59);
-  expect(reminderTime(dueAt, "onTime")).toEqual(at(2027, 0, 14, 9, 0));
-  expect(reminderTime(dueAt, "oneHour")).toEqual(at(2027, 0, 14, 9, 0));
-  expect(reminderTime(dueAt, "oneDay")).toEqual(at(2027, 0, 13, 9, 0));
+  expect(reminderTimes(dueAt, [0, 10, 60, 1440])).toEqual([
+    at(2027, 0, 14, 9, 0),
+    at(2027, 0, 13, 9, 0),
+  ]);
+});
+
+it("warns once for each reminder, and keeps the ones that come first", () => {
+  const due_at = due(2027, 0, 14, 15, 0);
+  const planned = plan([task({ id: "a", due_at })], [["a", [0, 10, 60, 2880]]]);
+  expect(planned.map((notice) => notice.at)).toEqual([
+    at(2027, 0, 14, 14, 0),
+    at(2027, 0, 14, 14, 50),
+    at(2027, 0, 14, 15, 0),
+  ]);
+  expect(new Set(planned.map(({ id }) => id)).size).toBe(3);
+  expect(planned.map(({ id }) => taskOfNotice(id))).toEqual(["a", "a", "a"]);
+
+  const many = Array.from({ length: 450 }, (_, i) => task({ id: `t${i}`, due_at }));
+  const soon = task({ id: "soon", due_at: due(2027, 0, 13, 11, 0) });
+  const kept = plan([...many, soon]);
+  expect([kept.length, taskOfNotice(kept[0]!.id)]).toEqual([400, "soon"]);
 });
 
 it("plans only what is still ahead and open", () => {
@@ -52,13 +72,13 @@ it("plans only what is still ahead and open", () => {
       task({ id: "none" }),
     ],
     [
-      ["own", "oneHour"],
-      ["off", "off"],
+      ["own", [60]],
+      ["off", []],
     ],
   );
-  expect(planned.map((notice) => [notice.id, notice.at.getHours()])).toEqual([
-    ["task:usual", 15],
-    ["task:own", 14],
+  expect(planned.map((notice) => [taskOfNotice(notice.id), notice.at.getHours()])).toEqual([
+    ["own", 14],
+    ["usual", 15],
   ]);
 });
 
@@ -70,7 +90,7 @@ it("keeps a snoozed reminder until it is due, unless the due date changes", () =
     at(2027, 0, 13, 10, 30),
   ]);
   expect(plan([task({ id: "a", due_at })], [], snoozed(due(2027, 0, 13, 9, 59)))).toEqual([]);
-  expect(plan([task({ id: "a", due_at })], [["a", "off"]], later)).toEqual([]);
+  expect(plan([task({ id: "a", due_at })], [["a", []]], later)).toEqual([]);
   const moved = task({ id: "a", due_at: due(2027, 0, 20, 9, 0) });
   expect(plan([moved], [], later)[0]?.at).toEqual(at(2027, 0, 20, 9, 0));
 });
@@ -90,11 +110,11 @@ it("touches only what changed, and never the pomodoro", async () => {
     scheduled: async () => new Map(pending),
     async schedule({ id }: Notice, signature: string) {
       pending.set(id, signature);
-      log.push(`+${id}`);
+      log.push(`+${taskOfNotice(id)}`);
     },
     async cancel(id: string) {
       pending.delete(id);
-      log.push(`-${id}`);
+      log.push(`-${taskOfNotice(id)}`);
     },
   } as unknown as NoticeCenter;
   const a = task({ id: "a", due_at: due(2027, 0, 14, 15, 0) });
@@ -102,6 +122,6 @@ it("touches only what changed, and never the pomodoro", async () => {
   await applyReminders(center, plan([a, b]));
   await applyReminders(center, plan([a, b]));
   await applyReminders(center, plan([{ ...a, title: "Outro" }]));
-  expect(log).toEqual(["+task:a", "+task:b", "-task:b", "+task:a"]);
-  expect([...pending.keys()]).toEqual(["pomodoro", "task:a"]);
+  expect(log).toEqual(["+a", "+b", "-b", "+a"]);
+  expect([...pending.keys()].map((id) => taskOfNotice(id) || id)).toEqual(["pomodoro", "a"]);
 });

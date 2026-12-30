@@ -1,42 +1,35 @@
 import { useTranslation } from "react-i18next";
-import { reminderLabel, reminderOptions, type ReminderChoice } from "../../shared/lib/reminder";
+import { ReminderOptions } from "../../shared/ui/ReminderOptions";
 
 interface ReminderFieldProps {
-  /** Null follows the usual choice of the account. */
-  value: ReminderChoice | null;
-  usual: ReminderChoice;
+  /** Null follows the usual ones of the account. */
+  value: number[] | null;
+  usual: number[];
   /** Whether the due date has an hour. */
   timed: boolean;
-  onChange: (value: ReminderChoice | null) => void;
+  onChange: (value: number[] | null) => void;
 }
 
 export function ReminderField({ value, usual, timed, onChange }: ReminderFieldProps) {
   const { t } = useTranslation();
-  const options = reminderOptions(timed);
-  const shown = value && !options.some((option) => option.value === value) ? "onTime" : value;
+  const label = t("tasks.reminder.title");
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor="task-reminder"
-        className="font-mono text-xs uppercase tracking-wider text-muted"
-      >
-        {t("tasks.reminder.label")}
-      </label>
-      <select
-        id="task-reminder"
-        value={shown ?? ""}
-        onChange={(e) => onChange((e.target.value || null) as ReminderChoice | null)}
-        className="h-11 sm:h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-base sm:text-sm text-fg focus:border-fg focus:outline-none"
-      >
-        <option value="">
-          {t("tasks.reminder.usual", { choice: t(reminderLabel(usual, timed)) })}
-        </option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {t(option.labelKey)}
-          </option>
-        ))}
-      </select>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted">{label}</span>
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="text-xs text-muted underline hover:text-fg cursor-pointer"
+          >
+            {t("tasks.reminder.backToUsual")}
+          </button>
+        ) : (
+          <span className="text-xs text-subtle">{t("tasks.reminder.usual")}</span>
+        )}
+      </div>
+      <ReminderOptions label={label} value={value ?? usual} timed={timed} onChange={onChange} />
       <p className="text-xs text-muted">{t("tasks.reminder.where")}</p>
     </div>
   );

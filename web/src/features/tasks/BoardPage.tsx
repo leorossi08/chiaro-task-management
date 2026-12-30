@@ -25,6 +25,7 @@ import { Header } from "../../shared/layout/Header";
 import { Sidebar } from "../../shared/layout/Sidebar";
 import { SettingsModal } from "../../shared/layout/SettingsModal";
 import { useSidebarState } from "../../shared/layout/useSidebarState";
+import { USUAL_REMINDERS } from "../../shared/lib/reminder";
 import { nextDueOf } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
 import { BoardSkeleton } from "../../shared/ui/Skeleton";
@@ -330,8 +331,8 @@ export function BoardPage() {
         tags: values.tags,
         repeat: values.repeat,
         clear_repeat: values.repeat === null,
-        reminder: values.reminder,
-        clear_reminder: values.reminder === null,
+        reminders: values.reminders,
+        clear_reminders: values.reminders === null,
         ...nextDueOf(
           { status: editingTask.status, repeat: values.repeat, due_at: values.due_at },
           values.status,
@@ -346,7 +347,7 @@ export function BoardPage() {
         due_at: values.due_at,
         tags: values.tags,
         repeat: values.repeat,
-        reminder: values.reminder,
+        reminders: values.reminders,
         project_id: values.project_id,
       });
     }
@@ -591,7 +592,7 @@ export function BoardPage() {
         task={editingTask}
         projects={projects.projects}
         currentProjectId={project?.id ?? null}
-        usualReminder={user?.reminder ?? "onTime"}
+        usualReminders={user?.reminders ?? USUAL_REMINDERS}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />

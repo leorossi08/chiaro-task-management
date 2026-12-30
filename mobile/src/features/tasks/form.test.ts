@@ -2,7 +2,7 @@ import type { RepeatChoice } from "@web/shared/lib/repeat";
 import { expect, it } from "vitest";
 import { changesBetween, cleanTags, copyTitle, repeatRule } from "./form";
 
-const fields = { title: "a", description: "", status: "todo", due_at: null, tags: ["x"], repeat: null, reminder: null } as const;
+const fields = { title: "a", description: "", status: "todo", due_at: null, tags: ["x"], repeat: null, reminders: null } as const;
 const before = { ...fields, tags: [...fields.tags] };
 
 it("sends only what changed", () => {

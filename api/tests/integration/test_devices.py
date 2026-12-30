@@ -145,6 +145,29 @@ def test_new_password_disconnects_phones(
     assert renew(api_client, phone).status_code == 401
 
 
+def test_phone_downloads_the_data_and_deletes_the_account(
+    api_client: TestClient, phone: dict[str, Any]
+) -> None:
+    exported = api_client.get("/auth/me/export", headers=bearer(phone))
+    assert exported.status_code == 200
+    assert exported.json()["profile"]["email"] == phone["user"]["email"]
+
+    def erase(password: str) -> Any:
+        return api_client.request(
+            "DELETE", "/auth/me", headers=bearer(phone), json={"password": password}
+        )
+
+    refused = erase("outra-senha-1")
+    assert refused.status_code == 422
+    assert refused.json()["error"] == "wrong_password"
+    assert works(api_client, phone)
+
+    assert erase(PASSWORD).status_code == 204
+    assert not works(api_client, phone)
+    renewal = api_client.post("/auth/device-sessions/renew", json={"key": phone["key"]})
+    assert renewal.status_code == 401
+
+
 def test_old_app_versions_are_told_to_update(api_client: TestClient) -> None:
     settings = api_client.app.state.settings  # type: ignore[attr-defined]
     settings.min_app_version = "1.10.0"

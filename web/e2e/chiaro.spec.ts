@@ -433,3 +433,16 @@ test("calendário: modelo de projeto, prazo no título, arrastar para outro dia 
     expect(overflow).toBeLessThanOrEqual(0);
   }
 });
+
+test("privacidade e exclusão de conta abrem sem login, em um endereço próprio", async ({ page }) => {
+  await page.goto("/privacidade/");
+  await expect(page).toHaveTitle("Política de privacidade do Chiaro");
+  await expect(page.getByText("chiaro-tasks@protonmail.com").first()).toBeVisible();
+  await page.getByRole("link", { name: "Como excluir sua conta" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Excluir sua conta do Chiaro");
+
+  await page.goto("/excluir-conta/?lang=en-US");
+  await expect(page).toHaveTitle("Delete your Chiaro account");
+  await page.getByRole("link", { name: "Open Chiaro", exact: true }).last().click();
+  await expect(page.getByRole("button", { name: "Configurações" })).toBeVisible();
+});

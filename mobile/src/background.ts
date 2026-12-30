@@ -2,6 +2,7 @@ import { registerWidgetTaskHandler } from "react-native-android-widget";
 import { session } from "./currentSession";
 import type { Account } from "./session";
 import { answerReminder } from "./features/reminders/answer";
+import { taskOfNotice } from "./features/reminders/plan";
 import { refreshReminders } from "./features/reminders/refresh";
 import { finishOp } from "./features/tasks/column";
 import { allowBackgroundSync, defineBackgroundSync } from "./platform/backgroundSync";
@@ -41,7 +42,7 @@ session.subscribe(() => {
 notices.onButton(async (button, noticeId) => {
   const account = await openAccount();
   if (account) {
-    await answerReminder(account.store, button, noticeId.replace(/^task:/, ""), new Date());
+    await answerReminder(account.store, button, taskOfNotice(noticeId), new Date());
     await refreshReminders(account.store);
     await refreshWidget(account.store);
   }

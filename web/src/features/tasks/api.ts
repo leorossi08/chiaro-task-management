@@ -1,5 +1,4 @@
 import { apiRequest } from "../../shared/lib/api";
-import type { ReminderChoice } from "../../shared/lib/reminder";
 import type { Task, TaskListResponse, TaskSort, TaskStatus } from "./types";
 
 export interface ListTasksParams {
@@ -41,7 +40,7 @@ export interface CreateTaskPayload {
   due_at?: string | null;
   tags?: string[];
   repeat?: string | null;
-  reminder?: ReminderChoice | null;
+  reminders?: number[] | null;
 }
 
 export function createTask(payload: CreateTaskPayload): Promise<Task> {
@@ -57,8 +56,8 @@ export interface UpdateTaskPayload {
   tags?: string[];
   repeat?: string | null;
   clear_repeat?: boolean;
-  reminder?: ReminderChoice | null;
-  clear_reminder?: boolean;
+  reminders?: number[] | null;
+  clear_reminders?: boolean;
   /** Sent when a repeating task is completed. */
   next_due_at?: string;
 }

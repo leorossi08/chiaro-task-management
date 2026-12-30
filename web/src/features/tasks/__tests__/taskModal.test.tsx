@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getActiveLanguage } from "../../../shared/i18n";
+import i18n, { getActiveLanguage } from "../../../shared/i18n";
 import { TaskModal } from "../TaskModal";
 import type { Task } from "../types";
 
@@ -25,7 +25,7 @@ function renderModal(task: Task | null = null) {
       task={task}
       projects={projects}
       currentProjectId="p1"
-      usualReminder="tenMinutes"
+      usualReminders={[10]}
       onClose={() => {}}
       onSubmit={onSubmit}
     />,
@@ -54,22 +54,39 @@ describe("TaskModal", () => {
     );
   });
 
-  it("offers the reminders that fit the due date, starting from the usual one", async () => {
+  it("offers the reminders that fit the due date, starting from the usual ones", async () => {
+    await i18n.changeLanguage("pt-BR");
     const user = userEvent.setup();
     const onSubmit = renderModal();
-    const values = () =>
-      [...document.querySelector<HTMLSelectElement>("#task-reminder")!.options].map((o) => o.value);
-    expect(document.querySelector("#task-reminder")).toBeNull();
+    const group = () => screen.queryByRole("group", { name: "Lembretes" });
+    const pressed = () =>
+      [...group()!.querySelectorAll("[aria-pressed=true]")].map((button) => button.textContent);
+    expect(group()).toBeNull();
 
     await user.type(document.querySelector("#task-title")!, "Dentista");
     await user.type(document.querySelector("#task-due-date")!, "2026-12-31");
-    expect(values()).toEqual(["", "off", "onTime", "oneDay"]);
+    expect(pressed()).toEqual(["No dia, às 9h"]);
     await user.type(document.querySelector("#task-due-time")!, "15:00");
-    expect(values()).toEqual(["", "off", "onTime", "tenMinutes", "oneHour", "oneDay"]);
-    expect(document.querySelector<HTMLSelectElement>("#task-reminder")!.value).toBe("");
-    await user.selectOptions(document.querySelector("#task-reminder")!, "oneHour");
-    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ reminder: "oneHour" }));
+    expect(pressed()).toEqual(["10 min antes"]);
+    expect(screen.getByText("Padrão da conta")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "1 dia antes" }));
+    await user.click(screen.getByRole("button", { name: "Outro tempo" }));
+    await user.type(screen.getByLabelText("Quantidade"), "0{Enter}");
+    expect(screen.getByText(/de 1 minuto a 30 dias/)).toBeTruthy();
+    await user.clear(screen.getByLabelText("Quantidade"));
+    await user.selectOptions(screen.getByLabelText("Unidade"), "hours");
+    await user.type(screen.getByLabelText("Quantidade"), "3{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(pressed()).toEqual(["10 min antes", "3 horas antes", "1 dia antes"]);
+
+    await user.click(screen.getByRole("button", { name: "Na hora" }));
+    await user.click(screen.getByRole("button", { name: "1 hora antes" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Outro tempo" }).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Criar tarefa" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ reminders: [0, 10, 60, 180, 1440] }),
+    );
   });
 
   it("repeats on the chosen weekdays, starting from the one of the due date", async () => {

@@ -35,11 +35,28 @@ npx eas-cli build -p android --profile preview
 
 O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; esse arquivo precisa ir para um commit. No primeiro build, aceite a criação da chave de assinatura e guarde o acesso à conta: só um APK com a mesma chave atualiza o app já instalado. Antes de gerar uma nova versão, aumente `version` e `android.versionCode` em `app.json`.
 
+## Gerar o arquivo da Play Store
+
+A loja não aceita APK: ela pede um AAB, que o perfil `production` gera.
+
+```bash
+npx eas-cli build -p android --profile production
+```
+
+- O `versionCode` precisa ser maior do que o de qualquer arquivo já enviado, mesmo que ele não tenha sido publicado.
+- O nome do pacote, `app.chiaro.mobile`, não pode mudar depois do primeiro envio.
+- A versão da loja é assinada pelo Google com outra chave. Quem instalou o APK de teste precisa desinstalar antes, depois de ver em Perfil, Sincronização, que tudo foi enviado.
+- A loja usa duas páginas do site: `/privacidade/` e `/excluir-conta/` (`web/src/public.tsx`).
+
 ## Criar tarefas mais rápido
 
 - **Prazo no título:** "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com prazo. A leitura acontece no celular (`web/src/shared/lib/parseTask.ts`), em português, inglês e italiano.
 - **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
 - **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
+
+## Detalhes em Markdown
+
+Os detalhes de uma tarefa abrem formatados. **Raw** mostra o texto para editar, com botões de formatação para quem não conhece Markdown, e **Preview** volta à visualização, como no site. O app lê o texto com o mesmo interpretador do site (`remark`) e desenha com componentes nativos (`src/features/tasks/Markdown.tsx`). HTML aparece como texto, imagens viram links e só abrem endereços `http`, `https` e `mailto`. O que cada botão muda no texto fica em `web/src/shared/lib/formatMarkdown.ts`, usado também pelo site.
 
 ## Segurar e arrastar
 
@@ -80,9 +97,16 @@ Se o site e o app mudam a mesma tarefa, só os campos alterados são enviados, e
 
 O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 dia e é renovado com uma chave guardada no cofre do Android, trocada a cada uso e válida por 90 dias sem uso. Se a chave for recusada, as tarefas continuam no celular por até 30 dias, à espera de um novo login. Sair apaga tudo do aparelho.
 
+## Baixar os dados e excluir a conta
+
+As duas opções ficam no fim do Perfil e precisam de internet.
+
+- **Baixar meus dados:** envia antes o que estava na fila e entrega o mesmo arquivo do site. O Android pergunta onde salvar, e nenhuma cópia fica dentro do app.
+- **Excluir conta:** pede a senha. Só depois da confirmação do servidor o app apaga o banco do celular, a chave do cofre, os lembretes e o conteúdo do widget. Outro celular com a mesma conta perde o acesso; a cópia dele some ao tocar em Sair ou quando o app for aberto depois de 30 dias.
+
 ## Lembretes e pomodoro
 
-Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A antecedência fica na conta: a padrão e a de cada tarefa valem no site e no app. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. Cada tarefa aceita até 5 lembretes, da hora do prazo até 30 dias antes. Eles ficam na conta: os padrão e os de cada tarefa valem no site e no app. O Android aceita 500 alarmes por app, então só os 400 mais próximos ficam agendados. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
 
 Com o app fechado, o Android sincroniza de tempos em tempos e refaz a agenda de avisos (`src/background.ts`). O intervalo pedido é de 15 minutos, o menor que ele aceita, mas ele pode esperar mais para poupar bateria, e só roda com internet. Uma tarefa criada no site em cima da hora pode, então, não avisar a tempo. "Forçar parada" nos ajustes do Android interrompe tudo até o app ser aberto de novo.
 

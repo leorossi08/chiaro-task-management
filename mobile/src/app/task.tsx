@@ -12,6 +12,7 @@ import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
 import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
+import { DetailsField } from "@/features/tasks/DetailsField";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags, repeatRule } from "@/features/tasks/form";
 import { RepeatField } from "@/features/tasks/RepeatField";
@@ -56,7 +57,7 @@ interface TaskFormProps {
 function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { projects, project, usualReminder } = useAccount();
+  const { projects, project, usualReminders } = useAccount();
   const { ask } = useReminders();
   const nameOf = useProjectName();
   const actions = useTaskActions();
@@ -69,7 +70,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
     repeat: task?.repeat ?? null,
-    reminder: task?.reminder ?? null,
+    reminders: task?.reminders ?? null,
     ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
@@ -127,7 +128,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     if (task) actions.update(task, changesBetween(initial, complete));
     else if (projectId) actions.create(projectId, complete);
     // The best moment to ask: the person has just made a task that wants to warn them.
-    if (complete.due_at && (fields.reminder ?? usualReminder) !== "off") void ask();
+    if (complete.due_at && (fields.reminders ?? usualReminders).length > 0) void ask();
     setFinished(true);
   }
 
@@ -172,13 +173,10 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
           onPress={() => setReadsTitle(false)}
         />
       ) : null}
-      <Field
-        label={t("tasks.form.descriptionLabel")}
-        placeholder={t("tasks.form.descriptionPlaceholder")}
+      <DetailsField
         value={fields.description}
-        onChangeText={(description) => edit({ description })}
-        maxLength={10000}
-        multiline
+        onChange={(description) => edit({ description })}
+        formatted={Boolean(task?.description)}
       />
       <Choice
         label={t("tasks.form.columnLabel")}
@@ -194,8 +192,9 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
         <>
           <ReminderField
             due={new Date(due)}
-            value={fields.reminder ?? usualReminder}
-            onChange={(reminder) => edit({ reminder })}
+            value={fields.reminders}
+            usual={usualReminders}
+            onChange={(reminders) => edit({ reminders })}
           />
           {/* A task that is already done has passed its repetition on. */}
           {task?.status === "done" ? null : (

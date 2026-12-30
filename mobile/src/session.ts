@@ -118,6 +118,17 @@ export class Session {
     this.setState({ phase: "signedOut", account: null });
   }
 
+  /** Needs internet. Nothing leaves the phone before the server confirms. */
+  async deleteAccount(password: string): Promise<void> {
+    const { account } = this.state;
+    if (!account) return;
+    await account.send({ method: "DELETE", path: "/auth/me", body: { password } });
+    this.setState({ phase: "loading", account: null });
+    await this.stop(account);
+    await this.erase(account);
+    this.setState({ phase: "signedOut", account: null });
+  }
+
   private async start(credentials: Credentials, open: Store | null = null): Promise<void> {
     const { platform } = this;
     const store = open ?? (await Store.open(await platform.openDatabase(credentials.user.id)));
