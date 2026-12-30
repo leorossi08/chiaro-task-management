@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { getActiveLanguage } from "../../shared/i18n/index";
+import { PROJECT_TEMPLATES, type ProjectTemplate } from "../../shared/lib/projectTemplates";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
@@ -11,7 +13,7 @@ interface ProjectModalProps {
   project: Project;
   canDelete: boolean;
   onClose: () => void;
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, titles: string[]) => Promise<void>;
   onUpdate: (id: string, changes: ProjectChanges) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -20,6 +22,7 @@ export function ProjectModal(props: ProjectModalProps) {
   const { mode, project, canDelete, onClose, onCreate, onUpdate, onDelete } = props;
   const { t } = useTranslation();
   const [name, setName] = useState("");
+  const [template, setTemplate] = useState<ProjectTemplate | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +30,16 @@ export function ProjectModal(props: ProjectModalProps) {
   useEffect(() => {
     if (!mode) return;
     setName(mode === "edit" ? project.name || t("projects.defaultName") : "");
+    setTemplate(null);
     setConfirming(false);
     setError(null);
   }, [mode, project, t]);
+
+  function choose(next: ProjectTemplate | null) {
+    // A name the person typed stays.
+    if (!name.trim() || name === template?.name) setName(next?.name ?? "");
+    setTemplate(next);
+  }
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -47,7 +57,7 @@ export function ProjectModal(props: ProjectModalProps) {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     void run(() => {
-      if (mode === "new") return onCreate(name);
+      if (mode === "new") return onCreate(name, template?.tasks ?? []);
       // The automatic first project keeps its translated name until it is renamed.
       const unchanged = !project.name && name === t("projects.defaultName");
       return unchanged ? Promise.resolve() : onUpdate(project.id, { name });
@@ -70,6 +80,37 @@ export function ProjectModal(props: ProjectModalProps) {
           maxLength={60}
           autoFocus
         />
+
+        {mode === "new" ? (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted">
+              {t("projects.startWith")}
+            </legend>
+            {[null, ...PROJECT_TEMPLATES[getActiveLanguage()]].map((item) => (
+              <label
+                key={item?.id ?? "empty"}
+                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[8px] border border-line px-3 text-sm hover:bg-surface has-checked:border-fg sm:min-h-9"
+              >
+                <input
+                  type="radio"
+                  name="project-template"
+                  checked={item?.id === template?.id}
+                  onChange={() => choose(item)}
+                  className="accent-fg"
+                />
+                {item?.name ?? t("projects.empty")}
+                {item ? (
+                  <span className="ml-auto text-xs text-subtle">
+                    {t("tasks.columns.count", {
+                      count: item.tasks.length,
+                      formattedCount: item.tasks.length,
+                    })}
+                  </span>
+                ) : null}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
 
         {error ? <p className="text-xs text-danger">{error}</p> : null}
 

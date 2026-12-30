@@ -338,3 +338,80 @@ test("desempenho: conta o foco terminado e a tarefa concluída", async ({ page }
     expect(overflow).toBeLessThanOrEqual(0);
   }
 });
+
+test("calendário: modelo de projeto, prazo no título, arrastar para outro dia e tela Hoje", async ({
+  page,
+}) => {
+  // A Wednesday in the middle of the month, so that the days around it are on the screen.
+  await page.clock.setFixedTime(new Date("2026-12-16T09:00:00"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome").fill("Pessoa Agenda");
+  await page.getByLabel("E-mail").fill(`cal.${process.hrtime.bigint()}@chiaro.app`);
+  await page.getByLabel("Senha").fill("senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).last().click();
+
+  await page.getByRole("button", { name: "Novo projeto" }).click();
+  await page.getByRole("radio", { name: /Viagem/ }).check();
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue("Viagem");
+  await page.getByRole("button", { name: "Criar projeto" }).click();
+  const cards = page.getByTestId("column-todo").getByTestId("task-card");
+  await expect(cards).toHaveCount(8);
+  await expect(cards.first()).toContainText("Definir destino e datas");
+
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+  await page.getByLabel("Título").fill("Pagar luz sexta 10h");
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText("10:00");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(page.getByText("Pagar luz", { exact: true })).toBeVisible();
+
+  const sidebar = page.getByTestId("desktop-sidebar");
+  await sidebar.getByRole("button", { name: "Calendário" }).click();
+  await expect(page).toHaveURL(/view=calendar/);
+  const chipOn = (day: string) => page.getByTestId(`day-${day}`).getByTestId("calendar-chip");
+  await expect(chipOn("2026-12-18")).toHaveText("Pagar luz");
+
+  // Dragged to another day, it keeps the hour; undoing brings it back.
+  const drag = async (from: string, to: string) => {
+    const chip = (await chipOn(from).boundingBox())!;
+    const target = (await page.getByTestId(`day-${to}`).boundingBox())!;
+    await page.mouse.move(chip.x + 20, chip.y + chip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 });
+    const saved = page.waitForResponse((res) => res.request().method() === "PATCH");
+    await page.mouse.up();
+    expect((await saved).ok()).toBe(true);
+  };
+  await drag("2026-12-18", "2026-12-16");
+  await expect(chipOn("2026-12-16")).toHaveText("Pagar luz");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(chipOn("2026-12-18")).toHaveText("Pagar luz");
+  await drag("2026-12-18", "2026-12-16");
+  await expect(page.getByRole("region", { name: "Dia escolhido" })).toContainText("10:00");
+
+  // A new task starts on the chosen day.
+  await page.getByRole("button", { name: /15 de dezembro/ }).click();
+  await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+  await expect(page.getByLabel("Data do prazo")).toHaveValue("2026-12-15");
+  await page.getByLabel("Título").fill("Levar o lixo");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(chipOn("2026-12-15")).toHaveText("Levar o lixo");
+
+  await sidebar.getByRole("button", { name: "Hoje" }).click();
+  await expect(page.getByRole("region", { name: "Atrasadas" })).toContainText("Levar o lixo");
+  const today = page.getByRole("region", { name: "Hoje" }).last();
+  await expect(today).toContainText("Pagar luz");
+  await page.getByRole("button", { name: "Concluir Levar o lixo" }).click();
+  await expect(page.getByRole("region", { name: "Atrasadas" })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const view of ["today", "calendar"]) {
+    await page.goto(`/?view=${view}`);
+    await expect(page.getByTestId("task-card").first()).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+});

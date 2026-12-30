@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "../../../shared/i18n";
+import { getActiveLanguage } from "../../../shared/i18n";
 import { TaskModal } from "../TaskModal";
 
 const projects = [
@@ -74,6 +74,26 @@ describe("TaskModal", () => {
     await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }));
+  });
+
+  it("reads the due date from the title, unless the person says no", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal();
+    const typed = { "pt-BR": "Pagar luz amanhã 10h", "en-US": "Pagar luz tomorrow at 10am", "it-IT": "Pagar luz domani alle 10" };
+    const title = typed[getActiveLanguage()];
+    await user.type(document.querySelector("#task-title")!, title);
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+
+    const due = new Date();
+    due.setDate(due.getDate() + 1);
+    due.setHours(10, 0, 0, 0);
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "Pagar luz", due_at: due.toISOString() }),
+    );
+
+    await user.click(screen.getByRole("button", { name: /manter|keep|mantieni/i }));
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ title, due_at: null }));
   });
 
   it("offers Google Calendar only once there is a title and a date", async () => {

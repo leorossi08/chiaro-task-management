@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { createTask } from "../tasks/api";
 import * as projectsApi from "./api";
 import type { TaskStatus } from "../tasks/types";
 import type { Project, ProjectChanges } from "./api";
@@ -47,12 +48,20 @@ export function useProjects() {
   }, []);
 
   const create = useCallback(
-    async (name: string) => {
+    async (name: string, titles: string[] = []) => {
       const created = await projectsApi.createProject(name);
+      try {
+        // One at a time, to keep the order of the template.
+        for (const title of titles) await createTask({ title, project_id: created.id });
+      } catch (err) {
+        // Never leaves a project by half, as when the limit of tasks is reached.
+        await projectsApi.deleteProject(created.id).catch(() => load());
+        throw err;
+      }
       setProjects((prev) => [...prev, created]);
       select(created.id);
     },
-    [select],
+    [load, select],
   );
 
   const update = useCallback(async (id: string, changes: ProjectChanges) => {

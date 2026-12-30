@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { formatNumber } from "../../shared/i18n/format";
@@ -31,6 +31,11 @@ import { BoardSkeleton } from "../../shared/ui/Skeleton";
 import { Toast } from "../../shared/ui/Toast";
 import { useAuth } from "../auth/AuthContext";
 import { ProfileModal } from "../auth/ProfileModal";
+import { dayKey } from "../calendar/dates";
+import { columnColors } from "../calendar/DueCard";
+import { MonthView } from "../calendar/MonthView";
+import { TodayView } from "../calendar/TodayView";
+import { useCalendar } from "../calendar/useCalendar";
 import { Pomodoro } from "../pomodoro/Pomodoro";
 import { ProjectBar } from "../projects/ProjectBar";
 import { ProjectModal } from "../projects/ProjectModal";
@@ -78,6 +83,7 @@ export function BoardPage() {
     dismissToast,
     showToast,
     refresh,
+    refreshQuietly,
     loadMoreColumn,
     createTask,
     updateTask,
@@ -104,14 +110,30 @@ export function BoardPage() {
   const [focusSaved, setFocusSaved] = useState(0);
   const handleFocusSaved = useCallback(() => setFocusSaved((count) => count + 1), []);
   const statsOpen = filters.view === "stats";
-  const dialogOpen = modalOpen || detailsTask !== null || projectModal !== null;
+  const byDueDate = filters.view === "today" || filters.view === "calendar";
+  /** These screens cover every project. */
+  const everyProject = statsOpen || byDueDate;
+  const [chosenDay, setChosenDay] = useState(() => dayKey(new Date()));
+  const newTaskDay =
+    filters.view === "calendar"
+      ? chosenDay
+      : filters.view === "today"
+        ? dayKey(new Date())
+        : undefined;
+  const calendar = useCalendar({ active: byDueDate, showToast, onChange: refreshQuietly });
+  const openEditModal = useCallback((task: Task) => {
+    setEditingTask(task);
+    setModalInitialStatus(task.status);
+    setModalOpen(true);
+  }, []);
 
-  // Only the colours that were chosen; the others keep the theme default.
-  const columnColors = Object.fromEntries(
-    COLUMNS.map((col) => [`--color-${col.status}`, project?.[`color_${col.status}`]]).filter(
-      ([, color]) => color,
-    ),
-  ) as CSSProperties;
+  const dueViewProps = {
+    calendar,
+    projects: projects.projects,
+    onEdit: openEditModal,
+    onDetails: setDetailsTask,
+  };
+  const dialogOpen = modalOpen || detailsTask !== null || projectModal !== null;
 
   const activeTasksCount = columns.todo.total + columns.doing.total + columns.done.total;
   const overdueTasksCount = useMemo(
@@ -125,8 +147,8 @@ export function BoardPage() {
   const sectionLabel =
     filters.view === "trash"
       ? t("navigation.trash")
-      : statsOpen
-        ? t("navigation.stats")
+      : everyProject
+        ? t(`navigation.${filters.view}`)
         : filters.overdue
           ? t("navigation.overdue")
           : t("navigation.board");
@@ -157,12 +179,6 @@ export function BoardPage() {
   const openCreateModal = useCallback((status: TaskStatus = "todo") => {
     setEditingTask(null);
     setModalInitialStatus(status);
-    setModalOpen(true);
-  }, []);
-
-  const openEditModal = useCallback((task: Task) => {
-    setEditingTask(task);
-    setModalInitialStatus(task.status);
     setModalOpen(true);
   }, []);
 
@@ -242,6 +258,12 @@ export function BoardPage() {
     void moveTaskOptimistic(String(active.id), resolved.status, resolved.position);
   }
 
+  function retry() {
+    if (projects.error) void projects.load();
+    if (error) void refresh();
+    if (byDueDate && calendar.error) void calendar.reload();
+  }
+
   async function handleColorChange(status: TaskStatus, color: string | null) {
     if (!project) return;
     try {
@@ -279,12 +301,13 @@ export function BoardPage() {
         project_id: values.project_id,
       });
     }
+    if (byDueDate) void calendar.reload();
   }
 
   return (
     <div
-      // The performance page covers every project, so it keeps the theme colours.
-      style={statsOpen ? undefined : columnColors}
+      // A page for every project keeps the theme colours.
+      style={everyProject ? undefined : columnColors(project)}
       className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden"
     >
       <Header
@@ -315,6 +338,8 @@ export function BoardPage() {
           onCloseMobile={sidebar.closeMobile}
           onSelectBoard={() => updateFilters({ view: "board", overdue: false, tag: "" })}
           onSelectOverdue={() => updateFilters({ view: "board", overdue: true })}
+          onSelectToday={() => updateFilters({ view: "today", overdue: false, tag: "" })}
+          onSelectCalendar={() => updateFilters({ view: "calendar", overdue: false, tag: "" })}
           onSelectStats={() => updateFilters({ view: "stats", overdue: false, tag: "" })}
           onSelectTrash={() => updateFilters({ view: "trash", overdue: false })}
           onSelectTag={(tag) => updateFilters({ view: "board", tag })}
@@ -324,7 +349,7 @@ export function BoardPage() {
         />
 
         <main className="mx-auto flex min-w-0 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1520px] flex-1 flex-col gap-4 sm:gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 sm:pb-6 xl:px-8 lg:min-h-0">
-          {statsOpen ? null : (
+          {everyProject ? null : (
             <div className="flex shrink-0 flex-col gap-3">
               {project ? (
                 <ProjectBar
@@ -379,16 +404,16 @@ export function BoardPage() {
             </div>
           ) : null}
 
-          {error || projects.error ? (
+          {error || projects.error || (byDueDate && calendar.error) ? (
             <div
               role="alert"
               className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[8px] border border-danger-line bg-surface px-4 py-3 text-sm text-danger"
             >
               <span className="inline-flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
-                {error || projects.error}
+                {error || projects.error || calendar.error}
               </span>
-              <Button variant="secondary" size="sm" onClick={() => void (projects.error ? projects.load() : refresh())}>
+              <Button variant="secondary" size="sm" onClick={retry}>
                 <RefreshCw className="h-3.5 w-3.5" />
                 {t("common.retry")}
               </Button>
@@ -400,6 +425,14 @@ export function BoardPage() {
               projects={projects.projects}
               refreshKey={`${columns.done.total}:${focusSaved}`}
             />
+          ) : byDueDate ? (
+            !calendar.tasks ? (
+              calendar.error ? null : <BoardSkeleton />
+            ) : filters.view === "today" ? (
+              <TodayView {...dueViewProps} />
+            ) : (
+              <MonthView {...dueViewProps} selected={chosenDay} onSelect={setChosenDay} />
+            )
           ) : loading ? (
             projects.error ? null : <BoardSkeleton />
           ) : filters.view === "trash" ? (
@@ -457,7 +490,7 @@ export function BoardPage() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
-      {filters.view === "board" && !dialogOpen && !toast && !sidebar.mobileOpen ? (
+      {(filters.view === "board" || byDueDate) && !dialogOpen && !toast && !sidebar.mobileOpen ? (
         <button
           type="button"
           onClick={() => openCreateModal(activeColumn)}
@@ -479,6 +512,7 @@ export function BoardPage() {
       <TaskModal
         open={modalOpen}
         initialStatus={modalInitialStatus}
+        initialDay={newTaskDay}
         task={editingTask}
         projects={projects.projects}
         currentProjectId={project?.id ?? null}
@@ -491,6 +525,7 @@ export function BoardPage() {
         onClose={() => setDetailsTask(null)}
         onSave={async (taskId, description) => {
           await updateTask(taskId, { description });
+          if (byDueDate) void calendar.reload();
         }}
       />
 
