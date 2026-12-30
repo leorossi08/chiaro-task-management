@@ -55,26 +55,48 @@ export const PALETTES = { dark, light };
 export const THEME_CHOICES = ["system", "light", "dark"] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
+export const FONT_SIZES = ["small", "medium", "large"] as const;
+export type FontSize = (typeof FONT_SIZES)[number];
+
+export const FONT_SCALES: Record<FontSize, number> = {
+  small: 0.875,
+  medium: 1,
+  large: 1.125,
+};
+
 const KEY = "chiaro.theme";
+const FONT_SIZE_KEY = "chiaro.fontSize";
 
 /** For the widget, which is drawn outside of React's tree. */
 export const savedTheme = (): ThemeChoice =>
   THEME_CHOICES.find((value) => value === prefs.get(KEY)) ?? "system";
 
+export const savedFontSize = (): FontSize =>
+  FONT_SIZES.find((value) => value === prefs.get(FONT_SIZE_KEY)) ?? "medium";
+
 const Context = createContext({
   colors: dark,
   choice: "system" as ThemeChoice,
   choose: (_choice: ThemeChoice) => {},
+  fontSize: "medium" as FontSize,
+  fontScale: 1,
+  chooseFontSize: (_size: FontSize) => {},
 });
 
 export const useThemeChoice = () => useContext(Context);
 export const useColors = () => useContext(Context).colors;
+export const useFontSize = () => {
+  const { fontSize, fontScale, chooseFontSize } = useContext(Context);
+  return { fontSize, fontScale, chooseFontSize };
+};
 
 export function AppTheme({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [choice, setChoice] = useState(savedTheme);
+  const [fontSize, setFontSizeState] = useState(savedFontSize);
   const isDark = choice === "system" ? system !== "light" : choice === "dark";
   const colors = isDark ? dark : light;
+  const fontScale = FONT_SCALES[fontSize];
 
   useEffect(() => {
     // What shows behind the screens, as during a rotation or a transition.
@@ -89,8 +111,14 @@ export function AppTheme({ children }: { children: ReactNode }) {
         prefs.set(KEY, next);
         setChoice(next);
       },
+      fontSize,
+      fontScale,
+      chooseFontSize: (next: FontSize) => {
+        prefs.set(FONT_SIZE_KEY, next);
+        setFontSizeState(next);
+      },
     }),
-    [colors, choice],
+    [colors, choice, fontSize, fontScale],
   );
   const navigation = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
