@@ -202,6 +202,20 @@
   }
 }
 
+/* A card dragged between columns on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  .column-opening { animation: column-opening linear; }
+  .drop-slot { animation: drop-slot 0.2s ease-out; }
+}
+
+@keyframes column-opening {
+  from { transform: scaleY(0); }
+}
+
+@keyframes drop-slot {
+  from { opacity: 0; }
+}
+
 /* Animated logo: a card crosses the three columns, leaving the bars behind it, and the name shows up.
    Without the animation, the logo is simply there. */
 .logo-card {

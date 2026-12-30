@@ -51,9 +51,9 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
           list.current?.getScrollResponder()?.scrollTo({ y: 0 });
           drag.onStart?.(id);
         },
-        onEnd(id, target) {
+        onEnd(id, target, boxOf) {
           setDragged(null);
-          drag.onEnd(id, target);
+          return drag.onEnd(id, target, boxOf);
         },
       }
     : null;
@@ -88,9 +88,12 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
                   now={now}
                   color={columnColors(projectOf(item), colors)[item.status]}
                   projectName={projects.length > 1 ? nameOf(projectOf(item)) : undefined}
-                  nextLabel={t(next.titleKey)}
+                  nextLabel={next && t(next.titleKey)}
                   onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                  onNext={() => (finish ? actions.finish(item) : actions.move(item, next.status))}
+                  onNext={() => {
+                    if (finish) actions.finish(item);
+                    else if (next) actions.move(item, next.status);
+                  }}
                   onActions={() => setActionsFor(item.id)}
                 />
               </DragCard>

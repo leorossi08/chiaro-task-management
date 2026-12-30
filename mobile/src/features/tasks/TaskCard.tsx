@@ -23,8 +23,8 @@ interface TaskCardProps {
   color: string;
   /** Said where tasks of several projects appear together. */
   projectName?: string;
-  /** The column the shortcut moves to. */
-  nextLabel: string;
+  /** The column the shortcut moves to. Without it there is no shortcut. */
+  nextLabel?: string;
   /** Inside a list where holding the card lifts it, the list answers the long press. */
   drags?: boolean;
   onOpen: () => void;
@@ -107,27 +107,31 @@ export function TaskCard(props: TaskCardProps) {
           paddingBottom: 6,
         }}
       >
-        <Pressable
-          role="button"
-          aria-label={t("tasks.card.quickMoveLabel", { title: task.title, column: nextLabel })}
-          onPress={onNext}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            paddingHorizontal: 12,
-            borderWidth: 1,
-            borderRadius: 8,
-            borderColor: colors.line,
-            backgroundColor: pressed ? colors.hover : "transparent",
-          })}
-        >
-          <ArrowRight size={14} color={colors.muted} />
-          <Text size={13} font="mono" color="muted">
-            {nextLabel}
-          </Text>
-        </Pressable>
+        {nextLabel ? (
+          <Pressable
+            role="button"
+            aria-label={t("tasks.card.quickMoveLabel", { title: task.title, column: nextLabel })}
+            onPress={onNext}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              paddingHorizontal: 12,
+              borderWidth: 1,
+              borderRadius: 8,
+              borderColor: colors.line,
+              backgroundColor: pressed ? colors.hover : "transparent",
+            })}
+          >
+            <ArrowRight size={14} color={colors.muted} />
+            <Text size={13} font="mono" color="muted">
+              {nextLabel}
+            </Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
         <IconButton
           icon={Ellipsis}
           label={t("mobile.board.actions", { title: task.title })}

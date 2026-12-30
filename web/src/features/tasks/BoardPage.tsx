@@ -46,13 +46,21 @@ import { DetailsModal } from "./DetailsModal";
 import { FilterBar } from "./FilterBar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { TaskCardOverlay } from "./TaskCard";
+import { oneColumn } from "./oneColumn";
 import { TaskColumn } from "./TaskColumn";
 import { TaskModal, type TaskFormValues } from "./TaskModal";
 import { TrashView } from "./TrashView";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
+import { useColumnTurn } from "./useColumnTurn";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useTasks } from "./useTasks";
 import { useUrlFilters } from "./useUrlFilters";
+
+const OPENING_COLOR: Record<TaskStatus, string> = {
+  todo: "bg-todo",
+  doing: "bg-doing",
+  done: "bg-done",
+};
 
 const boardCollisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -99,6 +107,11 @@ export function BoardPage() {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [activeColumn, setActiveColumn] = useState<TaskStatus>("todo");
   const [draggingTask, setDraggingTask] = useState<Task | null>(null);
+  /** Or by the mouse, but not by the keyboard. */
+  const [draggedByFinger, setDraggedByFinger] = useState(false);
+  /** The open place for the dragged card in another column. */
+  const [slot, setSlot] = useState<{ status: TaskStatus; index: number } | null>(null);
+  const [draggedHeight, setDraggedHeight] = useState(0);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialStatus, setModalInitialStatus] = useState<TaskStatus>("todo");
@@ -222,13 +235,41 @@ export function BoardPage() {
     disabled: dialogOpen || profileOpen || settingsOpen || sidebar.mobileOpen,
   });
 
+  const oneAtATime = draggingTask !== null && draggedByFinger && oneColumn();
+  /** Follows the turns at once, while `activeColumn` waits for the scroll. */
+  const [openColumn, setOpenColumn] = useState<TaskStatus>("todo");
+  const opening = useColumnTurn({
+    dragging: oneAtATime,
+    shown: openColumn,
+    onOpen: (status) => {
+      setOpenColumn(status);
+      selectMobileColumn(status);
+    },
+  });
+  // The other columns are beside the screen, and a card near the side is close to them too.
+  const collisionDetection: CollisionDetection = (args) =>
+    boardCollisionDetection(
+      oneAtATime
+        ? {
+            ...args,
+            droppableContainers: args.droppableContainers.filter(
+              ({ data }) => data.current?.status === openColumn,
+            ),
+          }
+        : args,
+    );
+
   function handleDragStart(event: DragStartEvent) {
+    setDraggedByFinger(!(event.activatorEvent instanceof KeyboardEvent));
     const activeId = String(event.active.id);
     for (const col of COLUMNS) {
       const found = columns[col.status].items.find((item) => item.id === activeId);
       if (found) {
         setDraggingTask(found);
+        setOpenColumn(col.status);
         setOverColumn(col.status);
+        const card = document.querySelector<HTMLElement>(`[data-task-id="${activeId}"]`);
+        setDraggedHeight(card?.offsetHeight ?? 0);
         return;
       }
     }
@@ -236,20 +277,25 @@ export function BoardPage() {
 
   function handleDragOver(event: DragOverEvent) {
     if (!event.over) {
+      setSlot(null);
       setOverColumn(null);
       return;
     }
     const resolved = resolveDropTarget(String(event.over.id));
     setOverColumn(resolved ? resolved.status : null);
+    const elsewhere = resolved && resolved.status !== draggingTask?.status;
+    setSlot(elsewhere ? { status: resolved.status, index: resolved.position } : null);
   }
 
   function handleDragCancel() {
+    setSlot(null);
     setDraggingTask(null);
     setOverColumn(null);
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+    setSlot(null);
     setDraggingTask(null);
     setOverColumn(null);
     if (!over || active.id === over.id) return;
@@ -395,7 +441,9 @@ export function BoardPage() {
                     className={`flex h-9 items-center justify-center gap-1.5 rounded-[6px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
                       selected
                         ? "bg-fg font-medium text-bg"
-                        : "text-muted hover:text-fg"
+                        : opening?.status === col.status
+                          ? "bg-line-strong text-fg"
+                          : "text-muted hover:text-fg"
                     }`}
                   >
                     <span>{t(col.labelKey)}</span>
@@ -448,7 +496,11 @@ export function BoardPage() {
           ) : (
             <DndContext
               sensors={sensors}
-              collisionDetection={boardCollisionDetection}
+              collisionDetection={collisionDetection}
+              autoScroll={{
+                // The columns turn one at a time, after a wait.
+                canScroll: (element) => !(oneAtATime && element === scrollerRef.current),
+              }}
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDragCancel={handleDragCancel}
@@ -468,6 +520,14 @@ export function BoardPage() {
                     column={columns[col.status]}
                     color={project?.[`color_${col.status}`] ?? null}
                     onColorChange={(status, color) => void handleColorChange(status, color)}
+                    room={
+                      oneAtATime
+                        ? {
+                            height: draggedHeight,
+                            index: slot?.status === col.status ? slot.index : null,
+                          }
+                        : undefined
+                    }
                     isDropTarget={Boolean(draggingTask && overColumn === col.status)}
                     onAddClick={openCreateModal}
                     onEdit={openEditModal}
@@ -480,7 +540,19 @@ export function BoardPage() {
                 ))}
               </div>
 
-              <DragOverlay dropAnimation={{ duration: 160, easing: "ease-out" }}>
+              {opening ? (
+                <div
+                  key={opening.status}
+                  aria-hidden="true"
+                  data-testid="column-opening"
+                  style={{ animationDuration: `${opening.wait}ms` }}
+                  className={`column-opening pointer-events-none fixed inset-y-1/4 z-50 w-1.5 rounded-full ${OPENING_COLOR[opening.status]} ${
+                    opening.side === "right" ? "right-1" : "left-1"
+                  }`}
+                />
+              ) : null}
+
+              <DragOverlay dropAnimation={{ duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
                 {draggingTask ? <TaskCardOverlay task={draggingTask} /> : null}
               </DragOverlay>
             </DndContext>
