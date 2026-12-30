@@ -62,7 +62,7 @@ export default function ProfileScreen() {
       <View style={{ gap: 8 }}>
         <Label>{t("tasks.reminder.title")}</Label>
         <ReminderOptions
-          timed
+          due={null}
           label={t("tasks.reminder.title")}
           value={usualReminders}
           onChange={(reminders) => {

@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, View } from "react-native";
-import { hasTime } from "@/i18n/format";
 import { Button } from "@/ui/Button";
 import { Label, Text } from "@/ui/Text";
 import { ReminderOptions } from "./ReminderOptions";
@@ -12,9 +11,11 @@ interface ReminderFieldProps {
   value: number[] | null;
   usual: number[];
   onChange: (reminders: number[] | null) => void;
+  /** Gives the due date an hour. */
+  onHour: (due: Date) => void;
 }
 
-export function ReminderField({ due, value, usual, onChange }: ReminderFieldProps) {
+export function ReminderField({ due, value, usual, onChange, onHour }: ReminderFieldProps) {
   const { t } = useTranslation();
   const label = t("tasks.reminder.title");
   const reminders = value ?? usual;
@@ -34,7 +35,13 @@ export function ReminderField({ due, value, usual, onChange }: ReminderFieldProp
           </Text>
         )}
       </View>
-      <ReminderOptions label={label} value={reminders} timed={hasTime(due)} onChange={onChange} />
+      <ReminderOptions
+        label={label}
+        value={reminders}
+        due={due}
+        onChange={onChange}
+        onHour={onHour}
+      />
       {reminders.length > 0 ? <BlockedNotice /> : null}
     </View>
   );

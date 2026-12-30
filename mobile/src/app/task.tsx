@@ -195,6 +195,8 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
             value={fields.reminders}
             usual={usualReminders}
             onChange={(reminders) => edit({ reminders })}
+            // The date may still be only in the title. From here on the field keeps it.
+            onHour={(date) => edit({ title, due_at: date.toISOString() })}
           />
           {/* A task that is already done has passed its repetition on. */}
           {task?.status === "done" ? null : (
