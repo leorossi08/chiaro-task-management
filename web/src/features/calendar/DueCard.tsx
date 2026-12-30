@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "../projects/api";
 import { TaskCard } from "../tasks/TaskCard";
-import { COLUMNS, type Task, type TaskStatus } from "../tasks/types";
+import { COLUMNS, type Task } from "../tasks/types";
 import type { Calendar } from "./useCalendar";
 
 /** What the two screens by due date receive from the page. */
@@ -42,7 +42,6 @@ export function DueCard({ task, calendar, projects, onEdit, onDetails, onFinish 
         onDetails={onDetails}
         onDuplicate={(id) => void calendar.duplicate(id)}
         onDelete={(item) => void calendar.remove(item)}
-        onQuickMove={(_, status: TaskStatus) => void calendar.moveTo(task, status)}
       />
     </div>
   );

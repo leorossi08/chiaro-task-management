@@ -25,7 +25,6 @@ interface TaskColumnProps {
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
   onLoadMore: (status: TaskStatus) => void;
 }
 
@@ -57,7 +56,6 @@ export function TaskColumn({
   onDetails,
   onDuplicate,
   onDelete,
-  onQuickMove,
   onLoadMore,
 }: TaskColumnProps) {
   const { t, i18n } = useTranslation();
@@ -144,7 +142,6 @@ export function TaskColumn({
                     onDetails={onDetails}
                     onDuplicate={onDuplicate}
                     onDelete={onDelete}
-                    onQuickMove={onQuickMove}
                   />
                 </Fragment>
               ))

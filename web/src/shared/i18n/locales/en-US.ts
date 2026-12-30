@@ -328,7 +328,6 @@ export const enUS = {
       dragLabel: "Drag {{title}}",
       currentColumnTitle: "Current column: {{column}}",
       quickMoveLabel: "Move {{title}} to {{column}}",
-      quickMoveTitle: "Move to {{column}}",
       editLabel: "Edit {{title}}",
       editTitle: "Edit",
       duplicateLabel: "Duplicate {{title}}",
