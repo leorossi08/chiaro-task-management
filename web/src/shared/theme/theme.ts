@@ -1,23 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { isScene, type Scene } from "./scene";
+import { TONES, type Theme, type ToneId } from "./tones";
 
-export type Theme = "light" | "dark";
-
-/** Background tones of each theme. The first one is the default, styled in index.css. */
-export const TONES = {
-  dark: [
-    { id: "black", bg: "#000000", fg: "#fafafa" },
-    { id: "graphite", bg: "#18181b", fg: "#f4f4f5" },
-    { id: "navy", bg: "#0f172a", fg: "#f1f5f9" },
-  ],
-  light: [
-    { id: "white", bg: "#ffffff", fg: "#0a0a0a" },
-    { id: "paper", bg: "#f7f1e3", fg: "#1f1c15" },
-    { id: "mist", bg: "#e9ebee", fg: "#111318" },
-  ],
-} as const;
-
-export type ToneId = (typeof TONES)[Theme][number]["id"];
+export { TONES, type Theme, type ToneId };
 
 export const FONT_SIZES = ["small", "medium", "large"] as const;
 export type FontSize = (typeof FONT_SIZES)[number];

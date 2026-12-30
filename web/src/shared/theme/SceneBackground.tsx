@@ -1,6 +1,13 @@
 import { useEffect, useRef } from "react";
 import {
   BASE_AREA,
+  BUBBLES,
+  FIREFLIES,
+  FIREFLY_COLORS,
+  SHOOTING_ANGLE,
+  SHOOTING_DISTANCE,
+  SHOOTING_STARS,
+  shooting,
   RAIN,
   RAIN_TILT,
   ROCK_MARGIN,
@@ -8,6 +15,7 @@ import {
   scatter,
   SNOW,
   STARS,
+  twinkle,
   type Scene,
 } from "./scene";
 import { useScene, useTheme } from "./theme";
@@ -17,7 +25,13 @@ type Draw = (ctx: CanvasRenderingContext2D, width: number, height: number, time:
 const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
 /** Prepares the particles for a screen size and returns how to draw one moment of them. */
-function painter(scene: Exclude<Scene, "none">, width: number, height: number): Draw {
+function painter(
+  scene: Exclude<Scene, "none">,
+  width: number,
+  height: number,
+  color: string,
+  light: boolean,
+): Draw {
   // Bigger screens get more, up to a point that stays light and cheap.
   const density = Math.min(3, Math.max(1, (width * height) / BASE_AREA));
   const layers = <T extends { count: number }>(list: readonly T[]) =>
@@ -63,17 +77,75 @@ function painter(scene: Exclude<Scene, "none">, width: number, height: number): 
   }
 
   if (scene === "stars") {
-    const stars = layers(STARS);
+    // Dark dots on a light tone weigh more than light ones on a dark tone.
+    const strength = light ? 0.55 : 1;
+    const angle = (SHOOTING_ANGLE * Math.PI) / 180;
+    const dx = -Math.cos(angle);
+    const dy = -Math.sin(angle);
     return (ctx, w, h, time) => {
-      stars.forEach((layer, index) => {
-        const beat = Math.sin((time / layer.seconds) * Math.PI * 2 + index * 2);
-        ctx.globalAlpha = layer.opacity * (0.7 + 0.3 * beat);
-        for (const star of layer.items) {
+      for (const star of STARS) {
+        const alpha = star.opacity * strength * twinkle(time, star.group);
+        // The glow: two faint rings around the point.
+        for (const [grow, part] of [[5, 0.06], [2.5, 0.12], [0, 1]] as const) {
+          ctx.globalAlpha = alpha * part;
           ctx.beginPath();
-          ctx.arc(star.x * w, star.y * h, layer.radius, 0, Math.PI * 2);
+          ctx.arc(star.x * w, star.y * h, star.radius + grow, 0, Math.PI * 2);
           ctx.fill();
         }
-      });
+      }
+      ctx.lineWidth = 1;
+      for (const star of SHOOTING_STARS) {
+        const { progress, opacity } = shooting(time, star.seconds, star.delay);
+        if (opacity <= 0) continue;
+        const half = star.length / 2;
+        const x = star.x * w + half + dx * SHOOTING_DISTANCE * progress;
+        const y = star.y * h + dy * SHOOTING_DISTANCE * progress;
+        const trail = ctx.createLinearGradient(x + dx * half, y + dy * half, x - dx * half, y - dy * half);
+        trail.addColorStop(0, color);
+        trail.addColorStop(1, "transparent");
+        // Fainter than this it would be lost on a light tone.
+        ctx.globalAlpha = light ? opacity * 1.6 : opacity * 2;
+        ctx.strokeStyle = trail;
+        ctx.beginPath();
+        ctx.moveTo(x + dx * half, y + dy * half);
+        ctx.lineTo(x - dx * half, y - dy * half);
+        ctx.stroke();
+      }
+    };
+  }
+
+  if (scene === "fireflies") {
+    const glow = FIREFLY_COLORS[light ? "light" : "dark"];
+    return (ctx, w, h, time) => {
+      ctx.fillStyle = glow;
+      for (const fly of FIREFLIES) {
+        const pulse = 0.55 + 0.45 * Math.sin(time * 1.3 + fly.group * 1.7);
+        const x = fly.x * w + Math.sin(time * 0.23 + fly.group) * 26;
+        const y = fly.y * h + Math.cos(time * 0.31 + fly.group * 2) * 20;
+        for (const [grow, part] of [[6, 0.08], [3, 0.16], [0, 0.9]] as const) {
+          ctx.globalAlpha = pulse * part;
+          ctx.beginPath();
+          ctx.arc(x, y, fly.radius + grow, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+  }
+
+  if (scene === "bubbles") {
+    const bubbles = layers(BUBBLES);
+    return (ctx, w, h, time) => {
+      ctx.lineWidth = 1;
+      for (const layer of bubbles) {
+        ctx.globalAlpha = layer.opacity;
+        for (const bubble of layer.items) {
+          const x = bubble.x * w + Math.sin(time * 0.5 + bubble.z * 6.28) * layer.sway;
+          const y = wrap(bubble.y * h - (time / layer.seconds) * h, h);
+          ctx.beginPath();
+          ctx.arc(x, y, layer.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
     };
   }
 
@@ -122,7 +194,8 @@ function Canvas({ scene }: { scene: Exclude<Scene, "none"> }) {
       ctx!.clearRect(0, 0, width, height);
       ctx!.fillStyle = color;
       ctx!.strokeStyle = color;
-      draw(ctx!, width, height, now / 1000);
+      // Without motion the first moment stays: no shooting star has started yet.
+      draw(ctx!, width, height, still ? 0 : now / 1000);
       // Hidden tabs stop asking for frames on their own.
       if (!still) frame = requestAnimationFrame(paint);
     }
@@ -135,7 +208,7 @@ function Canvas({ scene }: { scene: Exclude<Scene, "none"> }) {
       canvas!.width = width * scale;
       canvas!.height = height * scale;
       ctx!.setTransform(scale, 0, 0, scale, 0, 0);
-      draw = painter(scene, width, height);
+      draw = painter(scene, width, height, color, theme === "light");
       paint(performance.now());
     }
 

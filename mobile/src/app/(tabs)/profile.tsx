@@ -21,6 +21,7 @@ import { Choice } from "@/ui/Choice";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
 import { Label, Text } from "@/ui/Text";
+import { ToneField } from "@/ui/ToneField";
 import { FONT_SIZES, THEME_CHOICES, useFontSize, useScene, useThemeChoice } from "@/ui/theme";
 
 export default function ProfileScreen() {
@@ -56,6 +57,7 @@ export default function ProfileScreen() {
         options={THEME_CHOICES.map((value) => ({ value, label: themeLabels[value] }))}
         onChange={choose}
       />
+      <ToneField />
       <Choice
         label={t("theme.scene")}
         value={scene}

@@ -229,6 +229,12 @@ export const ptBR = {
       white: "Branco",
       paper: "Papel",
       mist: "Cinza",
+      midnight: "Meia-noite",
+      forest: "Floresta",
+      plum: "Ameixa",
+      sky: "Céu",
+      rose: "Rosa",
+      sage: "Sálvia",
     },
     scene: "Animação de fundo",
     scenes: {
@@ -237,6 +243,8 @@ export const ptBR = {
       rain: "Chuva",
       asteroids: "Asteroides",
       stars: "Estrelas",
+      fireflies: "Vaga-lumes",
+      bubbles: "Bolhas",
     },
     fontSize: "Tamanho da fonte",
     fontSizes: {

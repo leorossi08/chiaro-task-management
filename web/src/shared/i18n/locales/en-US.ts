@@ -231,6 +231,12 @@ export const enUS = {
       white: "White",
       paper: "Paper",
       mist: "Gray",
+      midnight: "Midnight",
+      forest: "Forest",
+      plum: "Plum",
+      sky: "Sky",
+      rose: "Rose",
+      sage: "Sage",
     },
     scene: "Background animation",
     scenes: {
@@ -239,6 +245,8 @@ export const enUS = {
       rain: "Rain",
       asteroids: "Asteroids",
       stars: "Stars",
+      fireflies: "Fireflies",
+      bubbles: "Bubbles",
     },
     fontSize: "Font size",
     fontSizes: {

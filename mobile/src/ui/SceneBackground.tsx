@@ -1,5 +1,12 @@
 import {
   BASE_AREA,
+  BUBBLES,
+  FIREFLIES,
+  FIREFLY_COLORS,
+  SHOOTING_ANGLE,
+  SHOOTING_DISTANCE,
+  SHOOTING_STARS,
+  shooting,
   RAIN,
   RAIN_TILT,
   ROCK_MARGIN,
@@ -7,6 +14,8 @@ import {
   scatter,
   SNOW,
   STARS,
+  TWINKLES,
+  twinkle,
   type Rock,
   type Scene,
 } from "@web/shared/theme/scene";
@@ -20,8 +29,8 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import Svg, { Circle, Path, Polygon } from "react-native-svg";
-import { useColors, useScene } from "./theme";
+import Svg, { Circle, Defs, LinearGradient, Path, Polygon, Rect, Stop } from "react-native-svg";
+import { useColors, useScene, useTone } from "./theme";
 
 /**
  * The animation behind a screen. Each layer is drawn once and only moved afterwards,
@@ -57,6 +66,7 @@ function Layers({ scene }: { scene: Exclude<Scene, "none"> }) {
   const { width, height } = useWindowDimensions();
   const { fg: color } = useColors();
   const time = useClock();
+  const light = useTone().theme === "light";
   const size = { width, height, color };
   // Tablets get more, up to a point.
   const density = Math.min(2, Math.max(1, (width * height) / BASE_AREA));
@@ -78,9 +88,24 @@ function Layers({ scene }: { scene: Exclude<Scene, "none"> }) {
             <Rain key={index} {...size} time={time} layer={layer} index={index} density={density} />
           ))
         : null}
-      {scene === "stars"
-        ? STARS.map((layer, index) => (
-            <Stars key={index} {...size} time={time} layer={layer} index={index} density={density} />
+      {scene === "stars" ? (
+        <>
+          {TWINKLES.map((_, group) => (
+            <Stars key={group} {...size} time={time} group={group} light={light} />
+          ))}
+          {SHOOTING_STARS.map((star, index) => (
+            <ShootingStar key={index} {...size} time={time} star={star} light={light} />
+          ))}
+        </>
+      ) : null}
+      {scene === "fireflies"
+        ? [0, 1, 2, 3, 4, 5].map((group) => (
+            <Fireflies key={group} {...size} time={time} group={group} light={light} />
+          ))
+        : null}
+      {scene === "bubbles"
+        ? BUBBLES.map((layer, index) => (
+            <Bubbles key={index} {...size} time={time} layer={layer} index={index} density={density} />
           ))
         : null}
       {scene === "asteroids" ? (
@@ -168,18 +193,130 @@ function Rain({ time, layer, index, density, width, height, color }: LayerProps<
   );
 }
 
-function Stars({ time, layer, index, density, width, height, color }: LayerProps<(typeof STARS)[number]>) {
-  const stars = usePlaces(layer.count * density, index + 1);
-  const { seconds, opacity } = layer;
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity * (0.7 + 0.3 * Math.sin((time.get() / seconds) * Math.PI * 2 + index * 2)),
-  }));
+interface PartProps extends Size {
+  time: Time;
+  light: boolean;
+}
+
+/** The stars of one twinkle beat. */
+function Stars({ time, group, light, width, height, color }: PartProps & { group: number }) {
+  const strength = light ? 0.55 : 1;
+  const style = useAnimatedStyle(() => ({ opacity: twinkle(time.get(), group) * strength }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
       <Svg width={width} height={height}>
-        {stars.map((star, i) => (
-          <Circle key={i} cx={star.x * width} cy={star.y * height} r={layer.radius} fill={color} />
-        ))}
+        {STARS.filter((star) => star.group === group).flatMap((star, i) =>
+          [
+            [5, 0.06],
+            [2.5, 0.12],
+            [0, 1],
+          ].map(([grow, part]) => (
+            <Circle
+              key={`${i}-${grow}`}
+              cx={star.x * width}
+              cy={star.y * height}
+              r={star.radius + grow!}
+              fill={color}
+              opacity={star.opacity * part!}
+            />
+          )),
+        )}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+function ShootingStar(props: PartProps & { star: (typeof SHOOTING_STARS)[number] }) {
+  const { time, star, light, width, height, color } = props;
+  const { x, y, length, seconds, delay } = star;
+  const strength = light ? 1.6 : 2;
+  const style = useAnimatedStyle(() => {
+    const { progress, opacity } = shooting(time.get(), seconds, delay);
+    return {
+      opacity: opacity * strength,
+      // Turned first, so the move follows the trail.
+      transform: [{ rotate: `${SHOOTING_ANGLE}deg` }, { translateX: -SHOOTING_DISTANCE * progress }],
+    };
+  });
+  const id = `trail-${length}`;
+  return (
+    <Animated.View
+      style={[{ position: "absolute", left: x * width, top: y * height, width: length, height: 1 }, style]}
+    >
+      <Svg width={length} height={1}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={color} stopOpacity={1} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={length} height={1} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+function Fireflies({ time, group, light, width, height }: PartProps & { group: number }) {
+  const glow = FIREFLY_COLORS[light ? "light" : "dark"];
+  const style = useAnimatedStyle(() => {
+    const now = time.get();
+    return {
+      opacity: 0.55 + 0.45 * Math.sin(now * 1.3 + group * 1.7),
+      transform: [
+        { translateX: Math.sin(now * 0.23 + group) * 26 },
+        { translateY: Math.cos(now * 0.31 + group * 2) * 20 },
+      ],
+    };
+  });
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <Svg width={width} height={height}>
+        {FIREFLIES.filter((fly) => fly.group === group).flatMap((fly, i) =>
+          [
+            [6, 0.08],
+            [3, 0.16],
+            [0, 0.9],
+          ].map(([grow, part]) => (
+            <Circle
+              key={`${i}-${grow}`}
+              cx={fly.x * width}
+              cy={fly.y * height}
+              r={fly.radius + grow!}
+              fill={glow}
+              opacity={part}
+            />
+          )),
+        )}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Like the snow, going up and drawn as outlines. */
+function Bubbles({ time, layer, index, density, width, height, color }: LayerProps<(typeof BUBBLES)[number]>) {
+  const bubbles = usePlaces(layer.count * density, index + 1);
+  const { seconds, sway } = layer;
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: -((time.get() / seconds) % 1) * height },
+      { translateX: Math.sin(time.get() * 0.5 + index * 2) * sway },
+    ],
+  }));
+  return (
+    <Animated.View style={[{ position: "absolute", top: 0 }, style]}>
+      <Svg width={width} height={height * 2} opacity={layer.opacity}>
+        {[0, height].flatMap((offset) =>
+          bubbles.map((bubble, i) => (
+            <Circle
+              key={`${offset}-${i}`}
+              cx={bubble.x * width}
+              cy={bubble.y * height + offset}
+              r={layer.radius}
+              fill="none"
+              stroke={color}
+            />
+          )),
+        )}
       </Svg>
     </Animated.View>
   );

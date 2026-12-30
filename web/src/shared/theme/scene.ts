@@ -2,7 +2,7 @@
  * The animated backgrounds. The site draws them on a canvas and the app with SVG,
  * so only the choices and the shapes live here: no DOM and no React Native.
  */
-export const SCENES = ["none", "snow", "rain", "asteroids", "stars"] as const;
+export const SCENES = ["none", "snow", "rain", "asteroids", "stars", "fireflies", "bubbles"] as const;
 export type Scene = (typeof SCENES)[number];
 
 export const isScene = (value: unknown): value is Scene => SCENES.includes(value as Scene);
@@ -23,13 +23,6 @@ export const RAIN = [
 ] as const;
 /** Degrees from vertical. */
 export const RAIN_TILT = 12;
-
-/** Each group twinkles on its own beat. */
-export const STARS = [
-  { count: 46, seconds: 7, radius: 0.8, opacity: 0.45 },
-  { count: 24, seconds: 5, radius: 1.2, opacity: 0.6 },
-  { count: 9, seconds: 9, radius: 1.8, opacity: 0.75 },
-] as const;
 
 /** A small seeded generator, so a background looks the same every time it is drawn. */
 function random(seed: number): () => number {
@@ -87,3 +80,52 @@ export const ROCKS: Rock[] = SIZES.map((radius, index) => {
 
 /** Room beyond the edges, so a rock leaves the screen before it comes back. */
 export const ROCK_MARGIN = 40;
+
+/** A spread of stars, one in each cell of a grid, so they never bunch up. */
+export const STARS = scatter(36, 5).map((star, index) => ({
+  x: ((index % 6) + 0.1 + star.x * 0.8) / 6,
+  y: (Math.floor(index / 6) + 0.1 + star.y * 0.8) / 6,
+  radius: 0.75 + star.z * 0.75,
+  opacity: 0.6 + ((index * 7) % 10) * 0.03,
+  /** Which of the twinkle beats it follows. */
+  group: (index * 5) % 4,
+}));
+/** Seconds of each beat. */
+export const TWINKLES = [3, 3.6, 4.3, 5] as const;
+
+/** Between 1 and 0.8 and back. */
+export function twinkle(time: number, group: number): number {
+  "worklet";
+  return 0.9 + 0.1 * Math.cos((time / [3, 3.6, 4.3, 5][group]!) * Math.PI * 2);
+}
+
+export const SHOOTING_STARS = [
+  { x: 0.2, y: 0.06, length: 80, seconds: 9, delay: 2 },
+  { x: 0.78, y: 0.04, length: 90, seconds: 11, delay: 7 },
+] as const;
+export const SHOOTING_ANGLE = 215;
+export const SHOOTING_DISTANCE = 500;
+
+/** How far along its way a shooting star is, from 0 to 1, and how visible. */
+export function shooting(time: number, seconds: number, delay: number) {
+  "worklet";
+  if (time < delay) return { progress: 0, opacity: 0 };
+  const progress = ((time - delay) % seconds) / seconds;
+  const shown = progress < 0.05 ? progress / 0.05 : progress < 0.7 ? 1 : (1 - progress) / 0.3;
+  return { progress, opacity: 0.3 * shown };
+}
+
+export const FIREFLIES = scatter(24, 21).map((fly, index) => ({
+  ...fly,
+  radius: 1.2 + fly.z,
+  /** Fireflies in a group wander and glow together. */
+  group: index % 6,
+}));
+/** Warm light, readable over dark and light tones. */
+export const FIREFLY_COLORS = { dark: "#f5d76e", light: "#a86b12" } as const;
+
+export const BUBBLES = [
+  { count: 12, seconds: 30, radius: 4, opacity: 0.3, sway: 8 },
+  { count: 7, seconds: 22, radius: 8, opacity: 0.25, sway: 14 },
+  { count: 3, seconds: 17, radius: 14, opacity: 0.2, sway: 18 },
+] as const;

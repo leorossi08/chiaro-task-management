@@ -231,6 +231,12 @@ export const itIT = {
       white: "Bianco",
       paper: "Carta",
       mist: "Grigio",
+      midnight: "Mezzanotte",
+      forest: "Foresta",
+      plum: "Prugna",
+      sky: "Cielo",
+      rose: "Rosa",
+      sage: "Salvia",
     },
     scene: "Animazione di sfondo",
     scenes: {
@@ -239,6 +245,8 @@ export const itIT = {
       rain: "Pioggia",
       asteroids: "Asteroidi",
       stars: "Stelle",
+      fireflies: "Lucciole",
+      bubbles: "Bolle",
     },
     fontSize: "Dimensione del testo",
     fontSizes: {
