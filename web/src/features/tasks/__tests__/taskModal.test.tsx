@@ -69,6 +69,7 @@ describe("TaskModal", () => {
     await user.type(document.querySelector("#task-title")!, "Dentista 31/12/2099");
     expect(chosen()).toEqual([expect.stringMatching(/^No dia.*31.*09:00$/)]);
     expect(screen.getByText("Padrão da conta")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Adicionar lembrete/ }));
     await user.click(button("30 min antes"));
     expect(screen.getByText("Para avisar 30 min antes, escolha a hora do prazo.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Hora do prazo"), { target: { value: "15:00" } });
@@ -86,8 +87,12 @@ describe("TaskModal", () => {
     await user.type(screen.getByLabelText("Quantidade"), "4{Enter}");
     expect(onSubmit).not.toHaveBeenCalled();
     await user.click(button("Tirar Na hora"));
-    for (const name of ["1 hora antes", "2 dias antes", "7 dias antes"]) await user.click(button(name));
+    await user.click(screen.getByRole("tab", { name: "horas" }));
+    await user.click(button("1 hora antes"));
+    await user.click(screen.getByRole("tab", { name: "dias" }));
+    for (const name of ["2 dias antes", "7 dias antes"]) await user.click(button(name));
     expect(button("Outro tempo").disabled).toBe(true);
+    await user.click(screen.getByRole("tab", { name: "minutos" }));
     expect(button("5 min antes").disabled).toBe(true);
 
     await user.click(button("Criar tarefa"));

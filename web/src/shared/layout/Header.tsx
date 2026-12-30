@@ -30,7 +30,7 @@ export function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm">
+    <header className="sticky top-0 z-30 hidden shrink-0 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm sm:block">
       <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2">
           {/* Mobile / Tablet drawer trigger (< 1024px) */}
