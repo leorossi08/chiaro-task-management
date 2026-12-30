@@ -20,7 +20,7 @@ import { useNow } from "@/features/tasks/useNow";
 import { columnOf, placeAt } from "@/features/tasks/column";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { IconButton } from "@/ui/Button";
-import { DragArea, DragCard, type BoxOf, type Point } from "@/ui/DragArea";
+import { contains, DragArea, DragCard, DragSpot, type BoxOf, type Point } from "@/ui/DragArea";
 import { LogoBars } from "@/ui/Logo";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
@@ -34,6 +34,20 @@ function scrollStep(y: number, list: { y: number; height: number }): number {
   const below = y - (list.y + list.height - EDGE);
   const depth = Math.min(1, Math.max(above, below) / EDGE);
   return depth <= 0 ? 0 : (above > below ? -1 : 1) * depth * MAX_STEP;
+}
+
+/** How long a dragged card waits at a side, or on a tab, before that column opens. */
+const OPEN_MS = 700;
+const SIDE = 44;
+const PULL = 24;
+
+interface Landing {
+  id: string;
+  status: TaskStatus;
+  /** Among the other cards of the column. */
+  index: number;
+  /** The column that opens if the card waits where it is. */
+  opening: TaskStatus | null;
 }
 
 export default function BoardScreen() {
@@ -55,8 +69,12 @@ export default function BoardScreen() {
 
   const found = filterTasks(tasks, filters, now);
   const items = columnOf(found, project?.id, active);
-  /** A dragged card and its place among the others if it is released now. */
-  const [landing, setLanding] = useState<{ id: string; index: number } | null>(null);
+  /** A dragged card and where it goes if it is released now. */
+  const [landing, setLanding] = useState<Landing | null>(null);
+  /** The column a dragged card is asking for, and since when. */
+  const waiting = useRef<{ status: TaskStatus | null; since: number }>({ status: null, since: 0 });
+  /** How far to each side the finger has been in this drag. */
+  const reach = useRef({ left: Infinity, right: -Infinity });
   const list = useRef<FlatList<Task>>(null);
   const scrolled = useRef(0);
   const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
@@ -69,8 +87,48 @@ export default function BoardScreen() {
   ].sort((a, b) => a.localeCompare(b));
   const next = nextColumn(active);
 
-  function dragOver(id: string, finger: Point, boxOf: BoxOf) {
-    const area = boxOf("area");
+  /** Another column a dragged card asks for: at a side of the list or on a tab. */
+  function columnAsked(finger: Point, boxOf: BoxOf): TaskStatus | null {
+    const tab = COLUMNS.find(({ status }) => contains(boxOf(`tab:${status}`), finger));
+    if (tab) return tab.status;
+    const area = boxOf("list");
+    if (!area) return null;
+    // A card held near a side and moved up or down asks for nothing.
+    reach.current.left = Math.min(reach.current.left, finger.x);
+    reach.current.right = Math.max(reach.current.right, finger.x);
+    const column = order(active);
+    const { left, right } = reach.current;
+    if (finger.x > area.x + area.width - SIDE && finger.x - left > PULL) {
+      return COLUMNS[column + 1]?.status ?? null;
+    }
+    if (finger.x < area.x + SIDE && right - finger.x > PULL) {
+      return COLUMNS[column - 1]?.status ?? null;
+    }
+    return null;
+  }
+  function land(next: Landing) {
+    const same =
+      next.index === landing?.index &&
+      next.status === landing.status &&
+      next.opening === landing.opening;
+    if (!same) setLanding(next);
+    return next;
+  }
+  function dragOver(id: string, finger: Point, boxOf: BoxOf): Landing {
+    const asked = columnAsked(finger, boxOf);
+    const opening = asked === active ? null : asked;
+    if (opening !== waiting.current.status) {
+      waiting.current = { status: opening, since: Date.now() };
+    } else if (opening && Date.now() - waiting.current.since > OPEN_MS) {
+      scrolled.current = 0;
+      setActive(opening);
+    }
+    if (asked && contains(boxOf(`tab:${asked}`), finger)) {
+      const column = columnOf(tasks, project?.id, asked);
+      const own = column.findIndex((task) => task.id === id);
+      return land({ id, status: asked, index: own < 0 ? column.length : own, opening });
+    }
+    const area = boxOf("list");
     const step = area ? scrollStep(finger.y, area) : 0;
     if (step !== 0) {
       const offset = Math.max(0, scrolled.current + step);
@@ -82,19 +140,33 @@ export default function BoardScreen() {
         const box = boxOf(`card:${task.id}`);
         return box ? box.y + box.height / 2 : null;
       });
-    const index = placeAt(middles, finger.y);
-    if (index !== landing?.index) setLanding({ id, index });
-    return index;
+    return land({ id, status: active, index: placeAt(middles, finger.y), opening });
   }
-  function drop(id: string, index: number | null) {
+  function drop(id: string, target: Landing | null) {
     setLanding(null);
-    const from = items.findIndex((task) => task.id === id);
-    const task = items[from];
-    if (task && index !== null && index !== from) actions.move(task, active, index - from);
+    reach.current = { left: Infinity, right: -Infinity };
+    waiting.current = { status: null, since: 0 };
+    const task = tasks.find((item) => item.id === id);
+    if (!task || !target) return;
+    const { status, index } = target;
+    const from = columnOf(tasks, project?.id, status).indexOf(task);
+    if (index !== from) actions.place(task, status, index);
+  }
+  function dragLabel(id: string) {
+    const task = tasks.find((item) => item.id === id);
+    const status = landing?.status ?? active;
+    const column = columnOf(tasks, project?.id, status);
+    const from = column.findIndex((item) => item.id === id);
+    const place = t("mobile.board.place", {
+      place: (landing?.index ?? from) + 1,
+      total: column.length + (from < 0 ? 1 : 0),
+    });
+    const { titleKey } = COLUMNS.find((item) => item.status === status)!;
+    return { title: task?.title ?? "", place: `${t(titleKey)} · ${place}` };
   }
   /** The side of a card where the line that marks the landing goes. */
   function lineAt(id: string): "top" | "bottom" | null {
-    if (!landing || items[landing.index]?.id === landing.id) return null;
+    if (landing?.status !== active || items[landing.index]?.id === landing.id) return null;
     const others = items.filter((task) => task.id !== landing.id);
     if (others[landing.index]?.id === id) return "top";
     return landing.index === others.length && others.at(-1)?.id === id ? "bottom" : null;
@@ -105,6 +177,9 @@ export default function BoardScreen() {
     await syncer.sync();
     setPulling(false);
   }
+
+  // A filter hides cards, and with them the real places.
+  const drag = filtering ? null : { onFrame: dragOver, onEnd: drop, label: dragLabel };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
@@ -126,100 +201,89 @@ export default function BoardScreen() {
           }}
         />
       ) : null}
-      <View
-        role="tablist"
-        aria-label={t("tasks.columns.tablistLabel")}
-        style={{
-          flexDirection: "row",
-          margin: 16,
-          marginBottom: 0,
-          padding: 4,
-          gap: 4,
-          borderWidth: 1,
-          borderRadius: 10,
-          borderColor: colors.line,
-          backgroundColor: colors.surface,
-        }}
-      >
-        {COLUMNS.map(({ status, labelKey }) => (
-          <ColumnTab
-            key={status}
-            label={t(labelKey)}
-            count={columnOf(found, project?.id, status).length}
-            color={columnColors[status]}
-            active={status === active}
-            onPress={() => (status === active ? setSheet("colors") : setActive(status))}
-          />
-        ))}
-      </View>
-      <DragArea
-        // A filter hides cards, and with them the real places.
-        drag={
-          filtering
-            ? null
-            : {
-                onFrame: dragOver,
-                onEnd: drop,
-                label: (id) => {
-                  const from = items.findIndex((task) => task.id === id);
-                  return {
-                    title: items[from]?.title ?? "",
-                    place: t("mobile.board.place", {
-                      place: (landing?.index ?? from) + 1,
-                      total: items.length,
-                    }),
-                  };
-                },
-              }
-        }
-        onHold={setActionsFor}
-      >
-        <FlatList
-          // A new list for each column starts from the top.
-          key={active}
-          ref={list}
-          onScroll={(event) => {
-            scrolled.current = event.nativeEvent.contentOffset.y;
+      <DragArea drag={drag} onHold={setActionsFor}>
+        <View
+          role="tablist"
+          aria-label={t("tasks.columns.tablistLabel")}
+          style={{
+            flexDirection: "row",
+            margin: 16,
+            marginBottom: 0,
+            padding: 4,
+            gap: 4,
+            borderWidth: 1,
+            borderRadius: 10,
+            borderColor: colors.line,
+            backgroundColor: colors.surface,
           }}
-          scrollEventThrottle={16}
-          data={items}
-          keyExtractor={(task) => task.id}
-          refreshing={pulling}
-          keyboardShouldPersistTaps="handled"
-          onRefresh={() => void refresh()}
-          contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
-          ListEmptyComponent={
-            <View
-              style={{
-                padding: 40,
-                alignItems: "center",
-                borderWidth: 1,
-                borderStyle: "dashed",
-                borderRadius: 8,
-                borderColor: colors.lineStrong,
-              }}
-            >
-              <Text size={14} color="muted">
-                {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
-              </Text>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <DragCard id={item.id} style={{ opacity: landing?.id === item.id ? 0.3 : 1 }}>
-              <TaskCard
-                task={item}
-                now={now}
-                color={columnColors[active]}
-                nextLabel={t(next.titleKey)}
-                drags={!filtering}
-                onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                onNext={() => actions.move(item, next.status)}
-                onActions={() => setActionsFor(item.id)}
+        >
+          {COLUMNS.map(({ status, labelKey }) => (
+            <DragSpot key={status} name={`tab:${status}`} style={{ flexGrow: 1 }}>
+              <ColumnTab
+                over={landing?.opening === status}
+                label={t(labelKey)}
+                count={columnOf(found, project?.id, status).length}
+                color={columnColors[status]}
+                active={status === active}
+                onPress={() => (status === active ? setSheet("colors") : setActive(status))}
               />
-              <LandingLine side={lineAt(item.id)} />
-            </DragCard>
-          )}
-        />
+            </DragSpot>
+          ))}
+        </View>
+        <DragSpot name="list" style={{ flex: 1 }}>
+          <FlatList
+            // A new list for each column starts from the top.
+            key={active}
+            ref={list}
+            onScroll={(event) => {
+              scrolled.current = event.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            data={items}
+            keyExtractor={(task) => task.id}
+            refreshing={pulling}
+            keyboardShouldPersistTaps="handled"
+            onRefresh={() => void refresh()}
+            contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
+            ListEmptyComponent={
+              <View
+                style={{
+                  padding: 40,
+                  alignItems: "center",
+                  borderWidth: 1,
+                  borderStyle: "dashed",
+                  borderRadius: 8,
+                  borderColor: landing?.status === active ? colors.fg : colors.lineStrong,
+                }}
+              >
+                <Text size={14} color="muted">
+                  {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => (
+              <DragCard id={item.id} style={{ opacity: landing?.id === item.id ? 0.3 : 1 }}>
+                <TaskCard
+                  task={item}
+                  now={now}
+                  color={columnColors[active]}
+                  nextLabel={t(next.titleKey)}
+                  drags={!filtering}
+                  onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
+                  onNext={() => actions.move(item, next.status)}
+                  onActions={() => setActionsFor(item.id)}
+                />
+                <LandingLine side={lineAt(item.id)} />
+              </DragCard>
+            )}
+          />
+          {landing?.opening ? (
+            <OpeningSide
+              color={columnColors[landing.opening]}
+              side={order(landing.opening) > order(active) ? "right" : "left"}
+            />
+          ) : null}
+        </DragSpot>
       </DragArea>
       <NewTaskButton
         disabled={!project}
@@ -232,6 +296,26 @@ export default function BoardScreen() {
         onClose={() => setActionsFor(null)}
       />
     </View>
+  );
+}
+
+const order = (status: TaskStatus) => COLUMNS.findIndex((column) => column.status === status);
+
+/** Says that waiting at this side opens the column of this colour. */
+function OpeningSide({ color, side }: { color: string; side: "left" | "right" }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 16,
+        bottom: 16,
+        [side]: 3,
+        width: 6,
+        borderRadius: 3,
+        backgroundColor: color,
+      }}
+    />
   );
 }
 
@@ -306,11 +390,7 @@ function Header(props: { onProjects: () => void; onSearch: () => void }) {
                   : colors.muted
             }
           />
-          <Text
-            size={12}
-            color={status.tone === "problem" ? "danger" : "muted"}
-            numberOfLines={1}
-          >
+          <Text size={12} color={status.tone === "problem" ? "danger" : "muted"} numberOfLines={1}>
             {status.label}
           </Text>
         </Pressable>
@@ -333,10 +413,12 @@ interface ColumnTabProps {
   count: number;
   color: string;
   active: boolean;
+  /** A dragged card is on it. */
+  over: boolean;
   onPress: () => void;
 }
 
-function ColumnTab({ label, count, color, active, onPress }: ColumnTabProps) {
+function ColumnTab({ label, count, color, active, over, onPress }: ColumnTabProps) {
   const { t } = useTranslation();
   const colors = useColors();
   return (
@@ -347,7 +429,6 @@ function ColumnTab({ label, count, color, active, onPress }: ColumnTabProps) {
       accessibilityHint={active ? t("mobile.board.colors") : undefined}
       onPress={onPress}
       style={{
-        flexGrow: 1,
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
@@ -355,11 +436,11 @@ function ColumnTab({ label, count, color, active, onPress }: ColumnTabProps) {
         gap: 6,
         paddingHorizontal: 6,
         borderRadius: 7,
-        backgroundColor: active ? colors.fg : "transparent",
+        backgroundColor: active ? colors.fg : over ? colors.lineStrong : "transparent",
       }}
     >
       <Dot color={color} size={active ? 12 : 8} />
-      <Text size={12.5} font="mono" color={active ? "bg" : "muted"} numberOfLines={1}>
+      <Text size={12.5} font="mono" color={active ? "bg" : over ? "fg" : "muted"} numberOfLines={1}>
         {label} {count}
       </Text>
     </Pressable>

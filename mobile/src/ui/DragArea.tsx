@@ -132,6 +132,8 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
   );
   const cardAt = useCallback(
     (finger: Point) => {
+      // A list may share the area with other things, and its cards go on behind them.
+      if (spots.has("list") && !contains(boxOf("list"), finger)) return null;
       const prefix = cardSpot("");
       for (const name of spots.keys()) {
         if (name.startsWith(prefix) && contains(boxOf(name), finger)) {
