@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { SCENES } from "./scene";
+import { SceneIcon } from "./SceneIcon";
 import { setScene, useScene } from "./theme";
 
 export function ScenePicker() {
@@ -14,10 +15,11 @@ export function ScenePicker() {
           type="button"
           aria-pressed={current === scene}
           onClick={() => setScene(scene)}
-          className={`h-11 flex-1 cursor-pointer touch-manipulation whitespace-nowrap rounded-[8px] border px-3 text-sm text-fg ${
+          className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 cursor-pointer touch-manipulation whitespace-nowrap rounded-[8px] border px-3 text-sm text-fg ${
             current === scene ? "border-fg ring-1 ring-fg" : "border-line-strong"
           }`}
         >
+          <SceneIcon scene={scene} />
           {t(`theme.scenes.${scene}`)}
         </button>
       ))}

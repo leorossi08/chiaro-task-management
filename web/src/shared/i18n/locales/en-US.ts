@@ -248,6 +248,7 @@ export const enUS = {
       fireflies: "Fireflies",
       bubbles: "Bubbles",
     },
+    appearance: "Themes and animations",
     fontSize: "Font size",
     fontSizes: {
       small: "Small",

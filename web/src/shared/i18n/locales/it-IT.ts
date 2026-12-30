@@ -248,6 +248,7 @@ export const itIT = {
       fireflies: "Lucciole",
       bubbles: "Bolle",
     },
+    appearance: "Temi e animazioni",
     fontSize: "Dimensione del testo",
     fontSizes: {
       small: "Piccolo",

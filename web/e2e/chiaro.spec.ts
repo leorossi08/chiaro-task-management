@@ -147,7 +147,9 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
 
   // Profile & settings live in the bottom tab bar on phones
   await tabBar.getByRole("button", { name: "Perfil" }).click();
+  await page.getByRole("button", { name: /Idioma/ }).click();
   await expect(page.getByRole("button", { name: /Inglês/ })).toBeVisible();
+  await page.getByRole("dialog", { name: "Idioma" }).getByRole("button", { name: "Fechar" }).click();
   await tabBar.getByRole("button", { name: "Quadro" }).click();
 
   // Mobile column tabs

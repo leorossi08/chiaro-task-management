@@ -246,6 +246,7 @@ export const ptBR = {
       fireflies: "Vaga-lumes",
       bubbles: "Bolhas",
     },
+    appearance: "Temas e animações",
     fontSize: "Tamanho da fonte",
     fontSizes: {
       small: "Pequena",
