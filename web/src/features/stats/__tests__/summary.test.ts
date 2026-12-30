@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DayActivity } from "../api";
+import type { DayActivity } from "../summary";
 import {
   axisTicks,
   FOCUS_STEPS,

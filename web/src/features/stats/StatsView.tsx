@@ -6,7 +6,7 @@ import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage, isSupportedLanguage, type AppLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import type { Project } from "../projects/api";
-import { getStats, type DayActivity } from "./api";
+import { getStats } from "./api";
 import { BarChart } from "./BarChart";
 import {
   FOCUS_STEPS,
@@ -17,6 +17,7 @@ import {
   sumDays,
   TASK_STEPS,
   toBuckets,
+  type DayActivity,
   type Period,
 } from "./summary";
 

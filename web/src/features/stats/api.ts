@@ -1,12 +1,5 @@
 import { apiRequest } from "../../shared/lib/api";
-
-export interface DayActivity {
-  /** Calendar day, as in 2026-12-28. */
-  date: string;
-  focus_seconds: number;
-  focus_count: number;
-  tasks_completed: number;
-}
+import type { DayActivity } from "./summary";
 
 export async function getStats(days: number, projectId: string): Promise<DayActivity[]> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
