@@ -25,13 +25,13 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-24 sm:bottom-12 z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
+      className={`fixed inset-x-4 mx-auto bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-12 sm:w-fit sm:max-w-[min(32rem,calc(100vw-17rem))] z-50 flex items-center justify-between gap-3 rounded-[8px] border px-4 py-3 text-sm ${
         isError
           ? "border-danger-line bg-surface text-danger"
           : "border-line bg-surface text-fg"
       }`}
     >
-      <span className="min-w-0 flex-1 truncate">{toast.text}</span>
+      <span className="min-w-0 flex-1 truncate sm:whitespace-normal sm:wrap-anywhere">{toast.text}</span>
       <div className="flex shrink-0 items-center gap-3">
         {toast.actionLabel && toast.onAction ? (
           <button
