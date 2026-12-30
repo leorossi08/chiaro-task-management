@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton } from "./Button";
+import { SceneBackground } from "./SceneBackground";
 import { Text } from "./Text";
 import { useColors } from "./theme";
 
@@ -30,6 +31,7 @@ export function Screen({ title, back = false, children, footer }: ScreenProps) {
       behavior="padding"
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}
     >
+      <SceneBackground />
       <View
         style={{
           minHeight: 64,

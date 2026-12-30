@@ -65,7 +65,7 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-bg text-fg">
+    <div className="scene-page flex min-h-[100dvh] flex-col bg-bg text-fg">
       <header className="shrink-0 border-b border-line bg-bg/95 pt-safe">
         <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
           <Logo />

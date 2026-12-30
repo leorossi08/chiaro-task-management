@@ -19,6 +19,8 @@
         document.documentElement.dataset.theme = theme;
         try {
           document.documentElement.dataset.tone = localStorage.getItem("chiaro.tone." + theme) || "";
+          var scene = localStorage.getItem("chiaro.scene");
+          if (scene) document.documentElement.dataset.scene = scene;
           var fontSize = localStorage.getItem("chiaro.fontSize");
           if (fontSize === "small" || fontSize === "medium" || fontSize === "large") {
             document.documentElement.dataset.fontSize = fontSize;

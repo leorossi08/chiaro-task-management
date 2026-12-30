@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthForm } from "@/features/account/AuthForm";
 import { LogoBars } from "@/ui/Logo";
+import { SceneBackground } from "@/ui/SceneBackground";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 
@@ -12,6 +13,7 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SceneBackground />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
