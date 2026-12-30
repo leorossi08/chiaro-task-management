@@ -256,10 +256,10 @@ export default function BoardScreen() {
                   task={item}
                   now={now}
                   color={columnColors[active]}
-                  nextLabel={t(next.titleKey)}
+                  nextLabel={next && t(next.titleKey)}
                   drags={!filtering}
                   onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                  onNext={() => actions.move(item, next.status)}
+                  onNext={() => next && actions.move(item, next.status)}
                   onActions={() => setActionsFor(item.id)}
                 />
                 <LandingLine side={lineAt(item.id)} />

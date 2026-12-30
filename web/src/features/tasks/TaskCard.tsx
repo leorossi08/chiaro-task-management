@@ -35,16 +35,15 @@ interface TaskCardProps {
   onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
 }
 
-const NEXT_STATUS: Record<
-  TaskStatus,
-  {
-    status: TaskStatus;
-    titleKey: "tasks.columns.todoTitle" | "tasks.columns.doingTitle" | "tasks.columns.doneTitle";
-  }
+/** The last column has no shortcut. */
+const NEXT_STATUS: Partial<
+  Record<
+    TaskStatus,
+    { status: TaskStatus; titleKey: "tasks.columns.doingTitle" | "tasks.columns.doneTitle" }
+  >
 > = {
   todo: { status: "doing", titleKey: "tasks.columns.doingTitle" },
   doing: { status: "done", titleKey: "tasks.columns.doneTitle" },
-  done: { status: "todo", titleKey: "tasks.columns.todoTitle" },
 };
 
 const COLUMN_BORDER: Record<TaskStatus, string> = {
@@ -158,7 +157,7 @@ export function TaskCard({
 
   const formattedDue = formatDueDate(task.due_at, locale);
   const nextCol = NEXT_STATUS[task.status];
-  const nextColLabel = t(nextCol.titleKey);
+  const nextColLabel = nextCol ? t(nextCol.titleKey) : "";
   const currentColumnDef = COLUMNS.find((col) => col.status === task.status);
   const currentColLabel = currentColumnDef ? t(currentColumnDef.labelKey) : task.status;
 
@@ -258,7 +257,7 @@ export function TaskCard({
           onPointerDown={stopDragPropagation}
           onMouseDown={stopDragPropagation}
         >
-          {onFinish ? null : (
+          {onFinish || !nextCol ? null : (
             <button
               type="button"
               onClick={() => onQuickMove(task.id, nextCol.status)}

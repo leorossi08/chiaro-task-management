@@ -88,9 +88,12 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
                   now={now}
                   color={columnColors(projectOf(item), colors)[item.status]}
                   projectName={projects.length > 1 ? nameOf(projectOf(item)) : undefined}
-                  nextLabel={t(next.titleKey)}
+                  nextLabel={next && t(next.titleKey)}
                   onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                  onNext={() => (finish ? actions.finish(item) : actions.move(item, next.status))}
+                  onNext={() => {
+                    if (finish) actions.finish(item);
+                    else if (next) actions.move(item, next.status);
+                  }}
                   onActions={() => setActionsFor(item.id)}
                 />
               </DragCard>
