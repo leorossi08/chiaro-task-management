@@ -12,6 +12,7 @@ let saved: Credentials | null;
 let databases: Map<string, Db>;
 let accessValid: boolean;
 let revoked: number;
+let online: boolean;
 let session: Session;
 
 const send: Send = async (request) => {
@@ -24,6 +25,13 @@ const send: Send = async (request) => {
   if (!accessValid) throw new ApiError(401, "device_key_invalid");
   if (request.method === "DELETE" && request.path === "/auth/device-sessions") {
     revoked += 1;
+    return { status: 204, etag: null, data: undefined as never };
+  }
+  if (request.method === "DELETE" && request.path === "/auth/me") {
+    const { password } = request.body as { password: string };
+    if (!online) throw new ApiError(0, "network_error");
+    if (password !== "segredo") throw new ApiError(422, "wrong_password");
+    accessValid = false;
     return { status: 204, etag: null, data: undefined as never };
   }
   return api.send(request);
@@ -54,6 +62,7 @@ beforeEach(() => {
   databases = new Map();
   accessValid = true;
   revoked = 0;
+  online = true;
 });
 
 afterEach(() => session.logout());
@@ -124,6 +133,24 @@ it("erases everything on leaving, even without internet", async () => {
   await session.login("ana@chiaro.app", "segredo");
   accessValid = false;
   await session.logout();
+  expect(session.state.phase).toBe("signedOut");
+  expect(databases.size).toBe(0);
+  expect(saved).toBeNull();
+});
+
+it("deletes the account and erases the phone only after the server confirms", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().store.write(change);
+
+  await expect(session.deleteAccount("errada")).rejects.toMatchObject({ code: "wrong_password" });
+  online = false;
+  await expect(session.deleteAccount("segredo")).rejects.toMatchObject({ code: "network_error" });
+  expect(session.state).toMatchObject({ phase: "ready", account: { needsLogin: false } });
+  expect((await account().store.projects()).map(({ name }) => name)).toContain("Casa");
+
+  online = true;
+  await session.deleteAccount("segredo");
   expect(session.state.phase).toBe("signedOut");
   expect(databases.size).toBe(0);
   expect(saved).toBeNull();
