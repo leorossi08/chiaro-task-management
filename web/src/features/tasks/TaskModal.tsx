@@ -2,13 +2,18 @@ import { CalendarPlus, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { formatDueDate } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
 import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
+import { parseTask } from "../../shared/lib/parseTask";
+import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
 import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { RepeatField } from "./RepeatField";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 export interface TaskFormValues {
@@ -18,6 +23,7 @@ export interface TaskFormValues {
   due_at: string | null;
   clear_due_at: boolean;
   tags: string[];
+  repeat: string | null;
   /** Only sent when creating a task. */
   project_id?: string;
 }
@@ -28,6 +34,8 @@ const END_OF_DAY = "23:59";
 interface TaskModalProps {
   open: boolean;
   initialStatus: TaskStatus;
+  /** The due date of a new task, as in 2026-12-28. */
+  initialDay?: string;
   task: Task | null;
   projects: Project[];
   currentProjectId: string | null;
@@ -38,6 +46,7 @@ interface TaskModalProps {
 export function TaskModal({
   open,
   initialStatus,
+  initialDay = "",
   task,
   projects,
   currentProjectId,
@@ -50,17 +59,20 @@ export function TaskModal({
   const [status, setStatus] = useState<TaskStatus>(initialStatus);
   const [dueDate, setDueDate] = useState("");
   const [dueTime, setDueTime] = useState("");
+  const [repeat, setRepeat] = useState<RepeatChoice>(() => readRepeat(null));
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [readsTitle, setReadsTitle] = useState(true);
 
   useEffect(() => {
     if (!open) return;
     if (task) {
       setTitle(task.title);
       setDescription(task.description);
+      setRepeat(readRepeat(task.repeat));
       setStatus(task.status);
       const [date = "", time = ""] = toDateTimeLocalValue(task.due_at).split("T");
       setDueDate(date);
@@ -69,20 +81,26 @@ export function TaskModal({
     } else {
       setTitle("");
       setDescription("");
+      setRepeat(readRepeat(null));
       setStatus(initialStatus);
-      setDueDate("");
+      setDueDate(initialDay);
       setDueTime("");
       setProjectId(currentProjectId ?? "");
       setTags([]);
     }
     setTagInput("");
+    setReadsTitle(!task);
     setError(null);
-  }, [open, task, initialStatus, currentProjectId]);
+  }, [open, task, initialStatus, initialDay, currentProjectId]);
 
+  /** A due date written in the title of a new task. One chosen in the field below wins. */
+  const read =
+    open && readsTitle && !dueDate ? parseTask(title, getActiveLanguage(), new Date()) : null;
+  const finalTitle = read?.title ?? title.trim();
   // Follows what is on the form, so it also works before the task is saved.
-  const calendarDue = dueDate
-    ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`)
-    : null;
+  const dueIso =
+    read?.due.toISOString() ??
+    (dueDate ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`) : null);
 
   function addTagFromInput() {
     const cleaned = tagInput.trim().toLowerCase();
@@ -115,19 +133,24 @@ export function TaskModal({
     const finalTags =
       pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
 
-    const dueIso = dueDate
-      ? fromDateTimeLocalValue(`${dueDate}T${dueTime || END_OF_DAY}`)
-      : null;
+    const rule = writeRepeat(repeat, dueIso, task?.repeat);
+    // A task moved on the calendar is out of its rule. Saving anything else must not change it.
+    const sameRule =
+      task?.repeat &&
+      dueDate + dueTime === toDateTimeLocalValue(task.due_at).replace("T", "") &&
+      repeat.kind === "monthly" &&
+      readRepeat(task.repeat).kind === "monthly";
     const clearDue = Boolean(task?.due_at && !dueIso);
 
     try {
       await onSubmit({
-        title,
+        title: finalTitle,
         description,
         status,
         due_at: dueIso,
         clear_due_at: clearDue,
         tags: finalTags,
+        repeat: sameRule ? task.repeat : rule,
         project_id: task ? undefined : projectId || undefined,
       });
       onClose();
@@ -150,11 +173,31 @@ export function TaskModal({
           label={t("tasks.form.titleLabel")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={t("tasks.form.titlePlaceholder")}
+          placeholder={t(task ? "tasks.form.titlePlaceholder" : "tasks.form.titleExample")}
           required
           maxLength={160}
           autoFocus
         />
+
+        {read ? (
+          <p
+            role="status"
+            className="-mt-2 inline-flex items-center gap-1 self-start rounded-[6px] border border-line bg-surface py-0.5 pr-1 pl-2 text-xs text-fg"
+          >
+            {t("tasks.form.readDue", {
+              when: formatDueDate(read.due.toISOString(), getActiveLanguage()) ?? "",
+            })}
+            <button
+              type="button"
+              onClick={() => setReadsTitle(false)}
+              aria-label={t("tasks.form.ignoreDue")}
+              title={t("tasks.form.ignoreDue")}
+              className="inline-flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center text-muted hover:text-fg cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </p>
+        ) : null}
 
         <MarkdownEditor
           id="task-description"
@@ -233,9 +276,14 @@ export function TaskModal({
           />
         </div>
 
-        {calendarDue && title.trim() ? (
+        {/* A task that is already done has passed its repetition on. */}
+        {dueIso && task?.status !== "done" ? (
+          <RepeatField value={repeat} due={new Date(dueIso)} onChange={setRepeat} />
+        ) : null}
+
+        {dueIso && finalTitle ? (
           <a
-            href={googleCalendarUrl(title.trim(), calendarDue)}
+            href={googleCalendarUrl(finalTitle, dueIso)}
             target="_blank"
             rel="noopener noreferrer"
             className="-mt-1 inline-flex min-h-9 items-center gap-1.5 self-start text-sm text-muted underline hover:text-fg"

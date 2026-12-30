@@ -23,7 +23,7 @@ beforeEach(async () => {
 });
 
 function create(id: string, fields: Partial<TaskFields> = {}, project_id = "p1"): Op {
-  const base = { title: id, description: "", status: "todo", due_at: null, tags: [] } as const;
+  const base = { title: id, description: "", status: "todo", due_at: null, tags: [], repeat: null } as const;
   return { type: "task.create", id, at, project_id, fields: { ...base, tags: [], ...fields } };
 }
 

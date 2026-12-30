@@ -1,11 +1,15 @@
 import { useFonts } from "expo-font";
-import { SplashScreen, Stack } from "expo-router";
-import { useEffect } from "react";
+import { SplashScreen, Stack, useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
+import { lock } from "@/features/lock/lock";
+import { LockGate } from "@/features/lock/LockGate";
 import { RemindersProvider } from "@/features/reminders/Reminders";
 import "@/i18n";
+import { refreshWidget } from "@/platform/homeWidget";
+import { sharedText } from "@/platform/incomingShare";
 import { ToastProvider } from "@/ui/Toast";
 import { AppTheme } from "@/ui/theme";
 
@@ -44,12 +48,41 @@ function Screens() {
     if (!waiting) SplashScreen.hide();
   }, [waiting]);
 
+  // Something shared while signed out waits for the sign-in.
+  const router = useRouter();
+  const wasSignedOut = useRef(false);
+  useEffect(() => {
+    if (phase === "signedOut") wasSignedOut.current = true;
+    if (phase !== "ready" || !ready || !wasSignedOut.current) return;
+    wasSignedOut.current = false;
+    if (sharedText()) router.push("/share");
+  }, [phase, ready, router]);
+
+  useEffect(() => {
+    if (phase !== "signedOut") return;
+    // The lock belongs to who signed out, and the widget must forget their tasks.
+    lock.set(false);
+    void refreshWidget(null);
+  }, [phase]);
+
   if (waiting) return null;
+  return phase === "ready" ? (
+    <LockGate>
+      <Navigator />
+    </LockGate>
+  ) : (
+    <Navigator />
+  );
+}
+
+function Navigator() {
+  const { phase } = useSession();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={phase === "ready"}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="share" />
         <Stack.Screen name="trash" />
         <Stack.Screen name="sync" />
         <Stack.Screen name="reconnect" />

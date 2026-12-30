@@ -2,7 +2,7 @@ export type TaskStatus = "todo" | "doing" | "done";
 
 export type TaskSort = "position" | "due_asc" | "due_desc" | "created_desc" | "title_asc";
 
-export type ViewMode = "board" | "trash" | "stats";
+export type ViewMode = "board" | "today" | "calendar" | "trash" | "stats";
 
 export interface Task {
   id: string;
@@ -14,6 +14,8 @@ export interface Task {
   due_at: string | null;
   is_overdue: boolean;
   tags: string[];
+  /** See shared/lib/repeat. Only on the open task of a repetition. */
+  repeat: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;

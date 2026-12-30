@@ -4,10 +4,13 @@ import {
   AlertCircle,
   ArrowRight,
   Calendar,
+  Check,
   Copy,
   FileText,
+  Folder,
   GripVertical,
   Pencil,
+  Repeat,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -15,11 +18,16 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
+import { describeRepeat } from "../../shared/lib/repeat";
 import { plainText } from "./plainText";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 interface TaskCardProps {
   task: Task;
+  /** Shown where tasks of several projects come together. */
+  projectName?: string;
+  /** Puts a button to finish the task in the place of the one that moves it. */
+  onFinish?: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
@@ -47,6 +55,19 @@ const COLUMN_BORDER: Record<TaskStatus, string> = {
 
 function stopDragPropagation(event: PointerEvent | MouseEvent) {
   event.stopPropagation();
+}
+
+function RepeatSign({ rule, locale }: { rule: string; locale: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1" title={t("tasks.repeat.label")}>
+      <Repeat className="h-3 w-3 text-subtle" />
+      {describeRepeat(rule, locale, {
+        daily: t("tasks.repeat.daily"),
+        monthly: (day) => t("tasks.repeat.everyDay", { day }),
+      })}
+    </span>
+  );
 }
 
 export function TaskCardOverlay({ task }: { task: Task }) {
@@ -102,6 +123,7 @@ export function TaskCardOverlay({ task }: { task: Task }) {
               {formattedDue}
             </span>
           ) : null}
+          {task.repeat ? <RepeatSign rule={task.repeat} locale={locale} /> : null}
         </div>
       ) : null}
     </article>
@@ -110,6 +132,8 @@ export function TaskCardOverlay({ task }: { task: Task }) {
 
 export function TaskCard({
   task,
+  projectName,
+  onFinish,
   onEdit,
   onDetails,
   onDuplicate,
@@ -144,7 +168,7 @@ export function TaskCard({
       style={style}
       data-testid="task-card"
       data-task-id={task.id}
-      className={`group rounded-[8px] border p-4 transition-colors cursor-grab active:cursor-grabbing select-none ${
+      className={`group rounded-[8px] border p-4 transition-colors select-none ${onFinish ? "" : "cursor-grab active:cursor-grabbing"} ${
         isDragging
           ? "border-dashed border-line-strong bg-sunken opacity-40"
           : task.is_overdue
@@ -154,6 +178,19 @@ export function TaskCard({
       {...listeners}
     >
       <div className="flex items-start justify-between gap-2">
+        {onFinish ? (
+          <button
+            type="button"
+            onClick={() => onFinish(task)}
+            aria-label={t("calendar.finish", { title: task.title })}
+            title={t("calendar.finishTitle")}
+            className="group/finish -m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center cursor-pointer touch-manipulation"
+          >
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-line-strong text-transparent group-hover/finish:border-done group-hover/finish:text-done">
+              <Check className="h-3 w-3" />
+            </span>
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => onEdit(task)}
@@ -162,15 +199,18 @@ export function TaskCard({
           {task.title}
         </button>
 
-        <button
-          type="button"
-          aria-label={t("tasks.card.dragLabel", { title: task.title })}
-          title={t("tasks.card.currentColumnTitle", { column: currentColLabel })}
-          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-subtle group-hover:text-fg cursor-grab active:cursor-grabbing touch-none"
-          {...attributes}
-        >
-          <GripVertical className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-        </button>
+        {/* Nowhere to drag to in the list of today. */}
+        {onFinish ? null : (
+          <button
+            type="button"
+            aria-label={t("tasks.card.dragLabel", { title: task.title })}
+            title={t("tasks.card.currentColumnTitle", { column: currentColLabel })}
+            className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[6px] text-subtle group-hover:text-fg cursor-grab active:cursor-grabbing touch-none"
+            {...attributes}
+          >
+            <GripVertical className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          </button>
+        )}
       </div>
 
       {task.description ? (
@@ -181,6 +221,12 @@ export function TaskCard({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
+          {projectName ? (
+            <span className="inline-flex items-center gap-1">
+              <Folder className="h-3 w-3 text-subtle" />
+              {projectName}
+            </span>
+          ) : null}
           {task.tags.length > 0 ? (
             <span className="inline-flex items-center gap-1">
               <Tag className="h-3 w-3 text-subtle" />
@@ -204,6 +250,7 @@ export function TaskCard({
               {formattedDue}
             </span>
           ) : null}
+          {task.repeat ? <RepeatSign rule={task.repeat} locale={locale} /> : null}
         </div>
 
         <div
@@ -211,19 +258,21 @@ export function TaskCard({
           onPointerDown={stopDragPropagation}
           onMouseDown={stopDragPropagation}
         >
-          <button
-            type="button"
-            onClick={() => onQuickMove(task.id, nextCol.status)}
-            aria-label={t("tasks.card.quickMoveLabel", {
-              title: task.title,
-              column: nextColLabel,
-            })}
-            title={t("tasks.card.quickMoveTitle", { column: nextColLabel })}
-            className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-line px-2 font-mono text-[11px] text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation"
-          >
-            <ArrowRight className="h-3 w-3" />
-            <span>{nextColLabel}</span>
-          </button>
+          {onFinish ? null : (
+            <button
+              type="button"
+              onClick={() => onQuickMove(task.id, nextCol.status)}
+              aria-label={t("tasks.card.quickMoveLabel", {
+                title: task.title,
+                column: nextColLabel,
+              })}
+              title={t("tasks.card.quickMoveTitle", { column: nextColLabel })}
+              className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-line px-2 font-mono text-[11px] text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation"
+            >
+              <ArrowRight className="h-3 w-3" />
+              <span>{nextColLabel}</span>
+            </button>
+          )}
 
           <button
             type="button"

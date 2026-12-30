@@ -10,11 +10,16 @@ export type Op =
   | { type: "project.create"; id: string; at: string; name: string }
   | { type: "project.update"; id: string; at: string; changes: ProjectChanges }
   | { type: "task.create"; id: string; at: string; project_id: string; fields: TaskFields }
-  | { type: "task.update"; id: string; at: string; changes: Partial<TaskFields> }
-  | { type: "task.move"; id: string; at: string; status: TaskStatus; position: number }
+  | ({ type: "task.update"; id: string; at: string; changes: Partial<TaskFields> } & Repeats)
+  | ({ type: "task.move"; id: string; at: string; status: TaskStatus; position: number } & Repeats)
   /** A pomodoro that reached the end, at `at`. Nothing on the phone shows it, only Performance. */
   | { type: "focus.record"; id: string; at: string; project_id: string | null; seconds: number }
   | { type: "task.delete" | "task.restore" | "task.purge"; id: string; at: string };
+
+interface Repeats {
+  /** When a repeating task that is being completed comes back. */
+  next_due_at?: string;
+}
 
 export interface ApiCall {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
@@ -23,8 +28,18 @@ export interface ApiCall {
 }
 
 /** The hour a task entered Done, so that work finished offline counts on the right day. */
-function completion(status: TaskStatus | undefined, at: string) {
-  return status === "done" ? { completed_at: at } : {};
+function completion(status: TaskStatus | undefined, at: string, next_due_at?: string) {
+  if (status !== "done") return {};
+  return { completed_at: at, ...(next_due_at ? { next_due_at } : {}) };
+}
+
+/**
+ * The id of the next task of a repetition, counted from the current one like the API does.
+ * Completing the same task here and on the site creates only one.
+ */
+export function followingId(id: string): string {
+  const tail = (BigInt(`0x${id.slice(-12)}`) + 1n) % (1n << 48n);
+  return id.slice(0, -12) + tail.toString(16).padStart(12, "0");
 }
 
 export function toApiCall(op: Op): ApiCall {
@@ -52,14 +67,15 @@ export function toApiCall(op: Op): ApiCall {
         body: {
           ...op.changes,
           ...(op.changes.due_at === null ? { clear_due_at: true } : {}),
-          ...completion(op.changes.status, op.at),
+          ...(op.changes.repeat === null ? { clear_repeat: true } : {}),
+          ...completion(op.changes.status, op.at, op.next_due_at),
         },
       };
     case "task.move":
       return {
         method: "POST",
         path: `${task}/move`,
-        body: { status: op.status, position: op.position, ...completion(op.status, op.at) },
+        body: { status: op.status, position: op.position, ...completion(op.status, op.at, op.next_due_at) },
       };
     case "focus.record": {
       const { project_id, seconds, at } = op;
@@ -96,11 +112,12 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
       }
       return;
     case "task.create": {
-      const { title, description, status, due_at, tags } = op.fields;
+      const { title, description, status, due_at, tags, repeat } = op.fields;
       await db.runAsync(
         `INSERT OR IGNORE INTO tasks
-           (id, project_id, title, description, status, position, due_at, tags, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, project_id, title, description, status, position, due_at, tags, created_at, updated_at,
+            repeat)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           op.id,
           op.project_id,
@@ -112,6 +129,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
           JSON.stringify(tags),
           op.at,
           op.at,
+          due_at ? (repeat ?? null) : null,
         ],
       );
       return;
@@ -120,12 +138,13 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
       const task = await place(db, op.id);
       if (!task || task.deleted_at) return;
       const { status, tags, ...text } = op.changes;
-      for (const key of ["title", "description", "due_at"] as const) {
+      for (const key of ["title", "description", "due_at", "repeat"] as const) {
         const value = text[key];
         if (value !== undefined) {
           await db.runAsync(`UPDATE tasks SET ${key} = ? WHERE id = ?`, [value, op.id]);
         }
       }
+      await db.runAsync("UPDATE tasks SET repeat = NULL WHERE id = ? AND due_at IS NULL", [op.id]);
       if (tags) {
         await db.runAsync("UPDATE tasks SET tags = ? WHERE id = ?", [JSON.stringify(tags), op.id]);
       }
@@ -135,6 +154,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
           await endOfColumn(db, task.project_id, status),
           op.id,
         ]);
+        await passOn(db, op.id, status, op);
       }
       return;
     }
@@ -147,6 +167,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
       await renumber(db, target);
       if (task.status !== op.status) {
         await renumber(db, await column(db, task.project_id, task.status, op.id));
+        await passOn(db, op.id, op.status, op);
       }
       return;
     }
@@ -168,6 +189,38 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
     case "task.purge":
       await db.runAsync("DELETE FROM tasks WHERE id = ?", [op.id]);
   }
+}
+
+/** A repeating task that enters Done leaves the next one in its place. */
+async function passOn(
+  db: Db,
+  id: string,
+  status: TaskStatus,
+  { at, next_due_at }: { at: string } & Repeats,
+) {
+  const [task] = await db.getAllAsync<{ project_id: string | null; series: string }>(
+    `SELECT project_id, COALESCE(series, id) AS series FROM tasks
+     WHERE id = ? AND repeat IS NOT NULL`,
+    [id],
+  );
+  if (!task || status !== "done" || !next_due_at) return;
+  const next = followingId(id);
+  // Only the latest completed one stays, or a daily task would fill the board.
+  await db.runAsync(
+    "DELETE FROM tasks WHERE series = ? AND status = 'done' AND deleted_at IS NULL AND id <> ?",
+    [task.series, id],
+  );
+  await db.runAsync(
+    `INSERT OR IGNORE INTO tasks
+       SELECT ?, project_id, title, description, 'todo', ?, ?, tags, NULL, ?, ?, repeat, ?
+       FROM tasks WHERE id = ?`,
+    [next, await endOfColumn(db, task.project_id, "todo"), next_due_at, at, at, task.series, id],
+  );
+  await db.runAsync("UPDATE tasks SET repeat = NULL, series = ? WHERE id = ?", [task.series, id]);
+  await db.runAsync(
+    "INSERT OR IGNORE INTO reminders SELECT ?, choice FROM reminders WHERE task_id = ?",
+    [next, id],
+  );
 }
 
 interface Place {

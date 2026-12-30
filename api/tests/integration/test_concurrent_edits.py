@@ -45,9 +45,15 @@ class _InterruptedRepository(SqlAlchemyTaskRepository):
         super().__init__(session)
         self._on_save = on_save
 
-    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
+    def save(
+        self,
+        task: Task,
+        *,
+        completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
+    ) -> Task:
         self._on_save()
-        return super().save(task, completed_at=completed_at)
+        return super().save(task, completed_at=completed_at, next_due_at=next_due_at)
 
 
 class _Race:

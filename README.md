@@ -66,6 +66,9 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.
 - **Quadro em 3 colunas**: `A FAZER`, `FAZENDO` e `FEITO` (`TO DO`, `IN PROGRESS`, `DONE`), com criação, edição, duplicação (`(2)`), arrastar e soltar (mouse, toque e teclado) e paginação por coluna.
+- **Calendário e Hoje**: os prazos de todos os projetos por mês, com arrastar para mudar o dia sem perder a hora, e uma lista do que está atrasado e do que é para hoje.
+- **Prazo no título**: "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com o prazo preenchido, nos três idiomas.
+- **Modelos de projeto**: viagem, estudos, trabalho e casa já começam com tarefas prontas.
 - **Prazos e organização**: data e hora opcionais com destaque de atrasadas, link para adicionar ao Google Agenda, busca textual, tags, ordenação e filtros sincronizados na URL.
 - **Lixeira**: exclusão reversível (soft delete), desfazer imediato por aviso, restauração e exclusão permanente.
 - **Internacionalização (`pt-BR`, `en-US` e `it-IT`)**: português por padrão, seletor de idioma em Menu → Configurações e no ícone de configurações da tela de entrada, com bandeiras SVG, troca sem recarregar a página, persistência em `localStorage`, sincronização de `<html lang>`, plurais nativos e formatação com `Intl`.
@@ -88,6 +91,7 @@ api/
 web/
   src/
     features/auth/   autenticação e perfil
+    features/calendar/ calendário do mês e tela Hoje
     features/stats/  tela de desempenho e gráficos
     features/tasks/  quadro, filtros na URL, arrastar e soltar, lixeira e atalhos
     shared/i18n/     configuração i18next tipada, locales pt-BR/en-US/it-IT, Intl e LanguageToggle

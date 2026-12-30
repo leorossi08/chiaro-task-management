@@ -9,17 +9,18 @@ const VALID_SORTS = new Set<TaskSort>([
   "title_asc",
 ]);
 
+const VIEWS: ViewMode[] = ["board", "today", "calendar", "stats", "trash"];
+
 function readFiltersFromUrl(): TaskFilters {
   const params = new URLSearchParams(window.location.search);
   const rawSort = params.get("sort") as TaskSort | null;
-  const rawView = params.get("view") as ViewMode | null;
 
   return {
     search: params.get("q") ?? "",
     tag: params.get("tag") ?? "",
     overdue: params.get("overdue") === "1",
     sort: rawSort && VALID_SORTS.has(rawSort) ? rawSort : "position",
-    view: rawView === "trash" || rawView === "stats" ? rawView : "board",
+    view: VIEWS.find((view) => view === params.get("view")) ?? "board",
   };
 }
 

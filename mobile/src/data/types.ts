@@ -21,6 +21,10 @@ export interface Task {
   position: number;
   due_at: string | null;
   tags: string[];
+  /** See web/src/shared/lib/repeat. Only on the open task of a repetition. */
+  repeat: string | null;
+  /** Shared by the tasks of one repetition, from the first completion on. */
+  series: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
@@ -34,6 +38,12 @@ export interface User {
 
 /** When to warn about a due date. Kept only on this phone. */
 export type ReminderChoice = "off" | "onTime" | "tenMinutes" | "oneHour" | "oneDay";
+
+/** A reminder put off until later, for the due date it was about. Kept only on this phone. */
+export interface Snooze {
+  due_at: string;
+  until: string;
+}
 
 /** The answer of GET /sync. */
 export interface Snapshot {
@@ -50,4 +60,5 @@ export interface TaskFields {
   status: TaskStatus;
   due_at: string | null;
   tags: string[];
+  repeat: string | null;
 }

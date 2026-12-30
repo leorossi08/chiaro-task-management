@@ -124,6 +124,7 @@ class CreateTaskRequest(BaseModel):
     due_at: datetime | None = None
     tags: list[str] = Field(default_factory=list, max_length=10)
     project_id: UUID | None = None
+    repeat: str | None = Field(default=None, max_length=20)
 
 
 class UpdateTaskRequest(BaseModel):
@@ -134,12 +135,17 @@ class UpdateTaskRequest(BaseModel):
     clear_due_at: bool = False
     completed_at: AwareDatetime | None = None
     tags: list[str] | None = Field(default=None, max_length=10)
+    repeat: str | None = Field(default=None, max_length=20)
+    clear_repeat: bool = False
+    # Counted on the device, which knows the person's time zone.
+    next_due_at: AwareDatetime | None = None
 
 
 class MoveTaskRequest(BaseModel):
     status: TaskStatus
     position: int = Field(ge=0)
     completed_at: AwareDatetime | None = None
+    next_due_at: AwareDatetime | None = None
 
 
 class TaskResponse(BaseModel):
@@ -152,6 +158,8 @@ class TaskResponse(BaseModel):
     due_at: datetime | None
     is_overdue: bool
     tags: list[str]
+    repeat: str | None
+    series: UUID | None
     deleted_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -168,6 +176,8 @@ class TaskResponse(BaseModel):
             due_at=task.due_at,
             is_overdue=task.is_overdue(),
             tags=list(task.tags),
+            repeat=task.repeat,
+            series=task.series,
             deleted_at=task.deleted_at,
             created_at=task.created_at,
             updated_at=task.updated_at,

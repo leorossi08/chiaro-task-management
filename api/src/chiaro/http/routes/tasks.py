@@ -106,6 +106,7 @@ def create_task(
         project_id=project.id,
         task_id=body.id,
         completed_at=body.completed_at,
+        repeat=body.repeat,
     )
     return TaskResponse.from_domain(task)
 
@@ -137,6 +138,9 @@ def update_task(
         clear_due_at=body.clear_due_at,
         tags=body.tags,
         completed_at=body.completed_at,
+        repeat=body.repeat,
+        clear_repeat=body.clear_repeat,
+        next_due_at=body.next_due_at,
     )
     return TaskResponse.from_domain(task)
 
@@ -154,6 +158,7 @@ def move_task(
         target_status=body.status,
         target_position=body.position,
         completed_at=body.completed_at,
+        next_due_at=body.next_due_at,
     )
     return TaskResponse.from_domain(task)
 

@@ -1,21 +1,21 @@
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { Op } from "@/data/ops";
+import { nextDueOf } from "@web/shared/lib/repeat";
+import { followingId, type Op } from "@/data/ops";
 import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
+import { useLanguage } from "@/i18n";
+import { formatDue } from "@/i18n/format";
 import { useToast } from "@/ui/Toast";
+import { columnOf } from "./column";
 import { copyTitle } from "./form";
-
-export const columnOf = (tasks: Task[], projectId: string | undefined, status: TaskStatus) =>
-  tasks.filter(
-    (task) => task.project_id === projectId && task.status === status && !task.deleted_at,
-  );
 
 export function useTaskActions() {
   const { store, tasks } = useAccount();
   const showToast = useToast();
   const { t } = useTranslation();
+  const language = useLanguage();
 
   return useMemo(() => {
     const stamp = () => new Date().toISOString();
@@ -26,6 +26,25 @@ export function useTaskActions() {
       const id = randomUUID();
       write({ type: "task.create", id, at: stamp(), project_id: projectId, fields });
       return id;
+    };
+    const saysNext = (dueAt: string) => {
+      const days = t("mobile.days", { returnObjects: true });
+      return t("tasks.repeat.next", { when: formatDue(dueAt, language, days, new Date()) });
+    };
+    /** Takes a completed task back to where it was, and with it the next one it created. */
+    const undo = ({ id, status, position, repeat }: Task) => {
+      const at = stamp();
+      const next = followingId(id);
+      write(
+        { type: "task.move", id, at, status, position },
+        ...(repeat
+          ? ([
+              { type: "task.update", id, at, changes: { repeat } },
+              { type: "task.delete", id: next, at },
+              { type: "task.purge", id: next, at },
+            ] satisfies Op[])
+          : []),
+      );
     };
     const restore = (task: Task) => {
       write({ type: "task.restore", id: task.id, at: stamp() });
@@ -40,19 +59,31 @@ export function useTaskActions() {
       },
       update(task: Task, changes: Partial<TaskFields>) {
         if (Object.keys(changes).length === 0) return;
-        write({ type: "task.update", id: task.id, at: stamp(), changes });
-        say(t("tasks.toast.updated"));
+        const at = stamp();
+        const status = changes.status ?? task.status;
+        const next = nextDueOf({ ...task, ...changes, status: task.status }, status, new Date(at));
+        write({ type: "task.update", id: task.id, at, changes, ...next });
+        say(next.next_due_at ? saysNext(next.next_due_at) : t("tasks.toast.updated"));
       },
       /** To the end of another column, or by some places inside the same one. */
       move(task: Task, status: TaskStatus, by = 0) {
         const column = columnOf(tasks, task.project_id ?? undefined, status);
         const index = column.findIndex(({ id }) => id === task.id);
         const position = index < 0 ? column.length : index + by;
-        write({ type: "task.move", id: task.id, at: stamp(), status, position });
+        const at = stamp();
+        const next = nextDueOf(task, status, new Date(at));
+        write({ type: "task.move", id: task.id, at, status, position, ...next });
+        if (next.next_due_at) say(saysNext(next.next_due_at), () => undo(task));
       },
-      duplicate({ project_id, title, description, status, due_at, tags }: Task) {
+      /** Out of the lists that show only open tasks, so it offers a way back. */
+      finish(task: Task) {
+        this.move(task, "done");
+        if (task.repeat) return;
+        say(t("mobile.calendar.finished", { title: task.title }), () => undo(task));
+      },
+      duplicate({ project_id, title, description, status, due_at, tags, repeat }: Task) {
         if (!project_id) return;
-        create(project_id, { title: copyTitle(title), description, status, due_at, tags });
+        create(project_id, { title: copyTitle(title), description, status, due_at, tags, repeat });
         say(t("tasks.toast.duplicated"));
       },
       trash(task: Task) {
@@ -64,5 +95,5 @@ export function useTaskActions() {
         say(t("tasks.toast.purged"));
       },
     };
-  }, [store, tasks, showToast, t]);
+  }, [store, tasks, showToast, t, language]);
 }

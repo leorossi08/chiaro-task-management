@@ -1,5 +1,8 @@
+import { MAX_PROJECTS, MAX_TASKS, PROJECT_TEMPLATES } from "@web/shared/lib/projectTemplates";
 import { randomUUID } from "expo-crypto";
 import Check from "lucide-react-native/icons/check";
+import Circle from "lucide-react-native/icons/circle";
+import CircleCheck from "lucide-react-native/icons/circle-check";
 import Folder from "lucide-react-native/icons/folder";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
@@ -9,6 +12,7 @@ import { Pressable, View } from "react-native";
 import type { Project, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { useRequest } from "@/features/account/useRequest";
+import { useLanguage } from "@/i18n";
 import { Button, IconButton, Row } from "@/ui/Button";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
@@ -17,6 +21,7 @@ import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 import { COLUMNS, colorKey, SWATCHES, useColumnColors } from "./colors";
 import { deleteProject } from "./deleteProject";
+import { projectOps } from "./fromTemplate";
 
 const now = () => new Date().toISOString();
 
@@ -95,14 +100,30 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run } = useRequest();
   const current = account.projects.find(({ id }) => id === project?.id);
+  const templates = PROJECT_TEMPLATES[useLanguage()];
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const template = templates.find(({ id }) => id === templateId) ?? null;
+  const limit = project
+    ? null
+    : account.projects.length >= MAX_PROJECTS
+      ? t("mobile.projects.tooManyProjects", { max: MAX_PROJECTS })
+      : template && account.tasks.length + template.tasks.length > MAX_TASKS
+        ? t("mobile.projects.tooManyTasks", { max: MAX_TASKS })
+        : null;
+
+  function choose(next: (typeof templates)[number] | null) {
+    // A name the person typed stays.
+    if (!name.trim() || name === template?.name) setName(next?.name ?? "");
+    setTemplateId(next?.id ?? null);
+  }
 
   async function save() {
     const cleaned = name.trim();
-    if (!cleaned) return;
+    if (!cleaned || limit) return;
     if (!project) {
-      const id = randomUUID();
-      await account.store.write({ type: "project.create", id, at: now(), name: cleaned });
-      account.selectProject(id);
+      const ops = projectOps(cleaned, template, randomUUID, now());
+      await account.store.write(...ops);
+      account.selectProject(ops[0].id);
     } else if (cleaned !== nameOf(project)) {
       const changes = { name: cleaned };
       await account.store.write({ type: "project.update", id: project.id, at: now(), changes });
@@ -121,10 +142,31 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
         onSubmitEditing={() => void save()}
       />
       {current ? <ColumnColors project={current} /> : null}
+      {project ? null : (
+        <View style={{ gap: 6 }}>
+          <Label>{t("mobile.projects.startWith")}</Label>
+          <View role="radiogroup" aria-label={t("mobile.projects.startWith")}>
+            {[null, ...templates].map((item) => (
+              <Row
+                key={item?.id ?? "empty"}
+                role="radio"
+                aria-checked={item === template}
+                icon={item === template ? CircleCheck : Circle}
+                label={item?.name ?? t("mobile.projects.empty")}
+                detail={
+                  item ? t("mobile.projects.taskCount", { count: item.tasks.length }) : undefined
+                }
+                onPress={() => choose(item)}
+              />
+            ))}
+          </View>
+          <ErrorText>{limit}</ErrorText>
+        </View>
+      )}
       <Button
         variant="primary"
         label={t(project ? "common.save" : "projects.create")}
-        disabled={!name.trim() || busy}
+        disabled={!name.trim() || busy || limit !== null}
         onPress={() => void save()}
       />
       {project && account.projects.length > 1 ? (
