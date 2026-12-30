@@ -138,6 +138,39 @@ export const enUS = {
       },
     },
   },
+  publicPages: {
+    privacyTitle: "Chiaro privacy policy",
+    deletionTitle: "Delete your Chiaro account",
+    openBoard: "Open Chiaro",
+    readPrivacy: "Read the privacy policy",
+    howToDelete: "How to delete your account",
+    deletion: {
+      intro:
+        "You can delete your Chiaro account, and all of its data, whenever you want. Chiaro is made by Léo Rossi.",
+      site: {
+        title: "On the site, without the app",
+        step1: "Open Chiaro on this site and sign in with your e-mail and password.",
+        step2: "Open the Profile and choose “Delete account”.",
+        step3: "Type your password and confirm. The account is deleted right away.",
+      },
+      email: {
+        title: "If you cannot sign in",
+        body: "If you forgot the password, use “I forgot my password” on the sign-in screen. If that does not work, write to {{email}} from the account's e-mail address, with the subject “Delete account”.",
+      },
+      removed: {
+        title: "What is deleted",
+        body: "Name, e-mail, password (kept only as a hash), projects, tasks, completion history, pomodoro sessions and connected devices. This cannot be undone. To keep a copy, use “Download my data” in the Profile first.",
+      },
+      kept: {
+        title: "What stays for a while",
+        body: "Encrypted backups at the database provider may last up to 30 days. Sign-in attempt records, which do not show your e-mail or IP, are removed within about a day.",
+      },
+      partial: {
+        title: "Deleting only some data",
+        body: "You do not need to delete the account to erase data: delete projects or tasks on the board. Tasks go to the trash, where you can delete them forever.",
+      },
+    },
+  },
   pomodoro: {
     title: "Pomodoro",
     open: "Open pomodoro",

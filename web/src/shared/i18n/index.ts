@@ -75,10 +75,19 @@ export function resolveInitialLanguage(options?: {
   return "en-US";
 }
 
+let titleKey: "app.documentTitle" | "publicPages.privacyTitle" | "publicPages.deletionTitle" =
+  "app.documentTitle";
+
+/** For the pages that are not the board, such as the privacy policy. */
+export function setDocumentTitleKey(key: typeof titleKey): void {
+  titleKey = key;
+  syncDocumentLanguage(getActiveLanguage());
+}
+
 export function syncDocumentLanguage(language: AppLanguage): void {
   if (typeof document === "undefined") return;
   document.documentElement.lang = language;
-  document.title = i18n.t("app.documentTitle", { lng: language });
+  document.title = i18n.t(titleKey, { lng: language });
 }
 
 export function getActiveLanguage(): AppLanguage {

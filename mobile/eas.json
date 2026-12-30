@@ -5,6 +5,11 @@
       "distribution": "internal",
       "node": "22.23.3",
       "android": { "buildType": "apk" }
+    },
+    "production": {
+      "distribution": "store",
+      "node": "22.23.3",
+      "android": { "buildType": "app-bundle" }
     }
   }
 }
