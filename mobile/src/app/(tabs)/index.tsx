@@ -2,11 +2,11 @@ import { useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import Search from "lucide-react-native/icons/search";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { TaskStatus } from "@/data/types";
+import type { Task, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS, nextColumn, useColumnColors } from "@/features/projects/colors";
 import { Dot, ProjectSheets, useProjectName } from "@/features/projects/ProjectSheets";
@@ -17,12 +17,24 @@ import { NewTaskButton } from "@/features/tasks/NewTaskButton";
 import { TaskActionsSheet } from "@/features/tasks/TaskActionsSheet";
 import { TaskCard } from "@/features/tasks/TaskCard";
 import { useNow } from "@/features/tasks/useNow";
-import { columnOf } from "@/features/tasks/column";
+import { columnOf, placeAt } from "@/features/tasks/column";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { IconButton } from "@/ui/Button";
+import { DragArea, DragCard, type BoxOf, type Point } from "@/ui/DragArea";
 import { LogoBars } from "@/ui/Logo";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
+
+/** Near the top or the bottom of the list, a dragged card makes it scroll. */
+const EDGE = 80;
+const MAX_STEP = 14;
+
+function scrollStep(y: number, list: { y: number; height: number }): number {
+  const above = list.y + EDGE - y;
+  const below = y - (list.y + list.height - EDGE);
+  const depth = Math.min(1, Math.max(above, below) / EDGE);
+  return depth <= 0 ? 0 : (above > below ? -1 : 1) * depth * MAX_STEP;
+}
 
 export default function BoardScreen() {
   const { t } = useTranslation();
@@ -43,6 +55,10 @@ export default function BoardScreen() {
 
   const found = filterTasks(tasks, filters, now);
   const items = columnOf(found, project?.id, active);
+  /** A dragged card and its place among the others if it is released now. */
+  const [landing, setLanding] = useState<{ id: string; index: number } | null>(null);
+  const list = useRef<FlatList<Task>>(null);
+  const scrolled = useRef(0);
   const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   const tags = [
     ...new Set(
@@ -52,6 +68,37 @@ export default function BoardScreen() {
     ),
   ].sort((a, b) => a.localeCompare(b));
   const next = nextColumn(active);
+
+  function dragOver(id: string, finger: Point, boxOf: BoxOf) {
+    const area = boxOf("area");
+    const step = area ? scrollStep(finger.y, area) : 0;
+    if (step !== 0) {
+      const offset = Math.max(0, scrolled.current + step);
+      list.current?.scrollToOffset({ offset, animated: false });
+    }
+    const middles = items
+      .filter((task) => task.id !== id)
+      .map((task) => {
+        const box = boxOf(`card:${task.id}`);
+        return box ? box.y + box.height / 2 : null;
+      });
+    const index = placeAt(middles, finger.y);
+    if (index !== landing?.index) setLanding({ id, index });
+    return index;
+  }
+  function drop(id: string, index: number | null) {
+    setLanding(null);
+    const from = items.findIndex((task) => task.id === id);
+    const task = items[from];
+    if (task && index !== null && index !== from) actions.move(task, active, index - from);
+  }
+  /** The side of a card where the line that marks the landing goes. */
+  function lineAt(id: string): "top" | "bottom" | null {
+    if (!landing || items[landing.index]?.id === landing.id) return null;
+    const others = items.filter((task) => task.id !== landing.id);
+    if (others[landing.index]?.id === id) return "top";
+    return landing.index === others.length && others.at(-1)?.id === id ? "bottom" : null;
+  }
 
   async function refresh() {
     setPulling(true);
@@ -105,50 +152,105 @@ export default function BoardScreen() {
           />
         ))}
       </View>
-      <FlatList
-        // A new list for each column starts from the top.
-        key={active}
-        data={items}
-        keyExtractor={(task) => task.id}
-        refreshing={pulling}
-        keyboardShouldPersistTaps="handled"
-        onRefresh={() => void refresh()}
-        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
-        ListEmptyComponent={
-          <View
-            style={{
-              padding: 40,
-              alignItems: "center",
-              borderWidth: 1,
-              borderStyle: "dashed",
-              borderRadius: 8,
-              borderColor: colors.lineStrong,
-            }}
-          >
-            <Text size={14} color="muted">
-              {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
-            </Text>
-          </View>
+      <DragArea
+        // A filter hides cards, and with them the real places.
+        drag={
+          filtering
+            ? null
+            : {
+                onFrame: dragOver,
+                onEnd: drop,
+                label: (id) => {
+                  const from = items.findIndex((task) => task.id === id);
+                  return {
+                    title: items[from]?.title ?? "",
+                    place: t("mobile.board.place", {
+                      place: (landing?.index ?? from) + 1,
+                      total: items.length,
+                    }),
+                  };
+                },
+              }
         }
-        renderItem={({ item }) => (
-          <TaskCard
-            task={item}
-            now={now}
-            color={columnColors[active]}
-            nextLabel={t(next.titleKey)}
-            onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-            onNext={() => actions.move(item, next.status)}
-            onActions={() => setActionsFor(item.id)}
-          />
-        )}
-      />
+        onHold={setActionsFor}
+      >
+        <FlatList
+          // A new list for each column starts from the top.
+          key={active}
+          ref={list}
+          onScroll={(event) => {
+            scrolled.current = event.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+          data={items}
+          keyExtractor={(task) => task.id}
+          refreshing={pulling}
+          keyboardShouldPersistTaps="handled"
+          onRefresh={() => void refresh()}
+          contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
+          ListEmptyComponent={
+            <View
+              style={{
+                padding: 40,
+                alignItems: "center",
+                borderWidth: 1,
+                borderStyle: "dashed",
+                borderRadius: 8,
+                borderColor: colors.lineStrong,
+              }}
+            >
+              <Text size={14} color="muted">
+                {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <DragCard id={item.id} style={{ opacity: landing?.id === item.id ? 0.3 : 1 }}>
+              <TaskCard
+                task={item}
+                now={now}
+                color={columnColors[active]}
+                nextLabel={t(next.titleKey)}
+                drags={!filtering}
+                onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
+                onNext={() => actions.move(item, next.status)}
+                onActions={() => setActionsFor(item.id)}
+              />
+              <LandingLine side={lineAt(item.id)} />
+            </DragCard>
+          )}
+        />
+      </DragArea>
       <NewTaskButton
         disabled={!project}
         onPress={() => router.push({ pathname: "/task", params: { status: active } })}
       />
       <ProjectSheets open={sheet} onChange={setSheet} />
-      <TaskActionsSheet taskId={actionsFor} reorderable={!filtering} onClose={() => setActionsFor(null)} />
+      <TaskActionsSheet
+        taskId={actionsFor}
+        reorderable={!filtering}
+        onClose={() => setActionsFor(null)}
+      />
     </View>
+  );
+}
+
+/** In the middle of the space between two cards. */
+function LandingLine({ side }: { side: "top" | "bottom" | null }) {
+  const colors = useColors();
+  if (!side) return null;
+  return (
+    <View
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        [side]: -8,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: colors.fg,
+      }}
+    />
   );
 }
 

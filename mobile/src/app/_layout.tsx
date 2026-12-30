@@ -2,6 +2,7 @@ import { useFonts } from "expo-font";
 import { SplashScreen, Stack, useRouter } from "expo-router";
 import { setOptions as setSplashOptions } from "expo-splash-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
@@ -31,18 +32,20 @@ export default function RootLayout() {
   const endLaunch = useCallback(() => setLaunched(true), []);
   if (!fontsReady && !fontsError) return null;
   return (
-    <SafeAreaProvider>
-      <AppTheme>
-        <ToastProvider>
-          <AccountProvider>
-            <RemindersProvider>
-              <Screens launched={launched} />
-              {launched ? null : <Launch onEnd={endLaunch} />}
-            </RemindersProvider>
-          </AccountProvider>
-        </ToastProvider>
-      </AppTheme>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AppTheme>
+          <ToastProvider>
+            <AccountProvider>
+              <RemindersProvider>
+                <Screens launched={launched} />
+                {launched ? null : <Launch onEnd={endLaunch} />}
+              </RemindersProvider>
+            </AccountProvider>
+          </ToastProvider>
+        </AppTheme>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

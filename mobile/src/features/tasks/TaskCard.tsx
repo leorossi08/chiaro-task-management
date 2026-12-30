@@ -25,13 +25,15 @@ interface TaskCardProps {
   projectName?: string;
   /** The column the shortcut moves to. */
   nextLabel: string;
+  /** Inside a list where holding the card lifts it, the list answers the long press. */
+  drags?: boolean;
   onOpen: () => void;
   onNext: () => void;
   onActions: () => void;
 }
 
 export function TaskCard(props: TaskCardProps) {
-  const { task, now, color, projectName, nextLabel, onOpen, onNext, onActions } = props;
+  const { task, now, color, projectName, nextLabel, drags, onOpen, onNext, onActions } = props;
   const { t } = useTranslation();
   const colors = useColors();
   const language = useLanguage();
@@ -51,7 +53,7 @@ export function TaskCard(props: TaskCardProps) {
         role="button"
         aria-label={t("tasks.card.editLabel", { title: task.title })}
         onPress={onOpen}
-        onLongPress={onActions}
+        onLongPress={drags ? undefined : onActions}
         style={{ padding: 16, paddingBottom: 8, gap: 6 }}
       >
         <Text font="medium">{task.title}</Text>
@@ -66,7 +68,9 @@ export function TaskCard(props: TaskCardProps) {
               <Detail icon={<Folder size={13} color={colors.subtle} />}>{projectName}</Detail>
             ) : null}
             {task.tags.length > 0 ? (
-              <Detail icon={<Tag size={13} color={colors.subtle} />}>{task.tags.join(" · ")}</Detail>
+              <Detail icon={<Tag size={13} color={colors.subtle} />}>
+                {task.tags.join(" · ")}
+              </Detail>
             ) : null}
             {task.due_at ? (
               <Detail
@@ -138,7 +142,12 @@ function Detail(props: { icon: React.ReactNode; danger?: boolean; children: stri
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 }}>
       {props.icon}
-      <Text size={12.5} font="mono" color={props.danger ? "danger" : "muted"} style={{ flexShrink: 1 }}>
+      <Text
+        size={12.5}
+        font="mono"
+        color={props.danger ? "danger" : "muted"}
+        style={{ flexShrink: 1 }}
+      >
         {props.children}
       </Text>
     </View>
