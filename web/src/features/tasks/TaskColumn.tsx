@@ -82,7 +82,7 @@ export function TaskColumn({
         highlighted ? "bg-sunken ring-1 ring-inset ring-faint" : ""
       }`}
     >
-      <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">
+      <div className="mb-3 hidden shrink-0 items-center justify-between px-0.5 sm:flex">
         <div className="flex items-center gap-2">
           <ColumnColorPicker
             status={status}

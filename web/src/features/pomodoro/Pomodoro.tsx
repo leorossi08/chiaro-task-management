@@ -2,26 +2,27 @@ import { Pause, Play, RotateCcw, SkipForward, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button";
-import { DURATIONS, formatTime } from "./timer";
+import { DURATIONS, formatTime, type Phase } from "./timer";
 import { TomatoIcon } from "./TomatoIcon";
-import { usePomodoro } from "./usePomodoro";
 
 interface PomodoroProps {
-  userId: string;
-  projectId: string | null;
-  onFocusSaved: () => void;
+  phase: Phase;
+  running: boolean;
+  left: number;
+  focusDone: number;
+  toggle: () => void;
+  reset: () => void;
+  skip: () => void;
 }
 
-export function Pomodoro(props: PomodoroProps) {
+export function Pomodoro({ phase, running, left, focusDone, toggle, reset, skip }: PomodoroProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { phase, running, left, focusDone, toggle, reset, skip } = usePomodoro(props);
   const started = running || left < DURATIONS[phase];
 
   return (
-    // On mobile it sits above the quick-create button.
     <div
-      className="fixed right-4 bottom-[max(7.25rem,calc(env(safe-area-inset-bottom)+6.5rem))] z-40 flex flex-col items-end gap-2 sm:bottom-14 sm:right-5"
+      className="fixed right-5 bottom-14 z-40 hidden flex-col items-end gap-2 sm:flex"
       onKeyDown={(event) => {
         if (event.key === "Escape") setOpen(false);
       }}
