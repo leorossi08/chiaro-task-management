@@ -1,7 +1,9 @@
-import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Pause, Play, RotateCcw, Settings2, SkipForward } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button";
-import { DURATIONS, formatTime, type Phase } from "./timer";
+import { DurationsEditor } from "./DurationsEditor";
+import { formatTime, type Minutes, type Phase } from "./timer";
 import { TomatoIcon } from "./TomatoIcon";
 
 interface PomodoroViewProps {
@@ -9,6 +11,10 @@ interface PomodoroViewProps {
   running: boolean;
   left: number;
   focusDone: number;
+  total: number;
+  started: boolean;
+  minutes: Minutes;
+  onMinutes: (phase: Phase, value: number) => void;
   projectName?: string;
   onToggle: () => void;
   onReset: () => void;
@@ -21,13 +27,18 @@ export function PomodoroView({
   running,
   left,
   focusDone,
+  total,
+  started,
+  minutes,
+  onMinutes,
   projectName,
   onToggle,
   onReset,
   onSkip,
 }: PomodoroViewProps) {
   const { t } = useTranslation();
-  const progress = Math.min(100, Math.max(0, 100 * (1 - left / DURATIONS[phase])));
+  const [editing, setEditing] = useState(false);
+  const progress = Math.min(100, Math.max(0, 100 * (1 - left / total)));
 
   return (
     <section
@@ -87,6 +98,16 @@ export function PomodoroView({
           <p className="text-sm text-muted">
             {t("pomodoro.project", { name: projectName })}
           </p>
+        ) : null}
+      </div>
+
+      <div className="flex w-full max-w-sm flex-col items-center gap-3">
+        <Button variant="ghost" onClick={() => setEditing((value) => !value)} aria-expanded={editing}>
+          <Settings2 className="h-4 w-4" />
+          {t("pomodoro.durations")}
+        </Button>
+        {editing ? (
+          <DurationsEditor minutes={minutes} started={started} onChange={onMinutes} />
         ) : null}
       </div>
     </section>

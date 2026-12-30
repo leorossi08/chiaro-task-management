@@ -219,6 +219,10 @@ export const itIT = {
     skip: "Salta fase",
     completed: "Sessioni di focus completate: {{done}}",
     project: "Conta per {{name}}",
+    durations: "Imposta i minuti",
+    less: "Un minuto in meno: {{phase}}",
+    more: "Un minuto in più: {{phase}}",
+    nextStage: "La fase in corso non cambia.",
     phases: {
       focus: "Focus",
       shortBreak: "Pausa breve",

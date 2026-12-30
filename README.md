@@ -62,7 +62,7 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 - **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
 - **Detalhes em Markdown** em cada tarefa, com visualização formatada, botões para formatar sem conhecer Markdown e Raw/Preview enquanto você escreve.
 - **Tema claro e escuro**, com três tons de fundo em cada um, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
-- **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
+- **Pomodoro**: botão de tomate flutuante com foco de 25 min e pausas de 5 e 15 (os minutos de cada etapa podem ser trocados e ficam salvos no aparelho), e contagem que continua com o painel fechado.
 - **Desempenho**: horas de pomodoro e tarefas concluídas em 7 dias, 30 dias ou 12 semanas, por projeto, comparadas com o período anterior. O histórico começa na migração `0005`.
 - **Privacidade (LGPD)**: aviso de privacidade, download dos próprios dados, exclusão da conta, limite de tentativas de login e de uso, e remoção de contas inativas.
 - **Layout responsivo com menu lateral retrátil**: cabeçalho fixo, menu lateral em sanfona (`236px` expandido ↔ `64px` recolhido no desktop; drawer deslizante no mobile/tablet), seção de tags recolhível e rodapé com resumo do quadro.

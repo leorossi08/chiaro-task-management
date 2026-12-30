@@ -217,6 +217,10 @@ export const ptBR = {
     skip: "Pular etapa",
     completed: "Focos concluídos: {{done}}",
     project: "Conta para {{name}}",
+    durations: "Ajustar minutos",
+    less: "Um minuto a menos: {{phase}}",
+    more: "Um minuto a mais: {{phase}}",
+    nextStage: "A etapa em andamento não muda.",
     phases: {
       focus: "Foco",
       shortBreak: "Pausa curta",

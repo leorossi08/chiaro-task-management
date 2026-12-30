@@ -219,6 +219,10 @@ export const enUS = {
     skip: "Skip step",
     completed: "Focus sessions done: {{done}}",
     project: "Counts for {{name}}",
+    durations: "Set minutes",
+    less: "One minute less: {{phase}}",
+    more: "One minute more: {{phase}}",
+    nextStage: "The stage under way does not change.",
     phases: {
       focus: "Focus",
       shortBreak: "Short break",

@@ -2,6 +2,7 @@ import {
   advance,
   DURATIONS,
   initialState,
+  stageLength,
   start,
   type TimerState,
 } from "@web/features/pomodoro/timer";
@@ -41,7 +42,7 @@ export function finish(state: TimerState): { next: TimerState; op: Op | null } {
       // When it ended, even if the app was only opened later.
       at: new Date(state.endsAt).toISOString(),
       project_id: state.projectId ?? null,
-      seconds: DURATIONS.focus / 1000,
+      seconds: stageLength(state) / 1000,
     },
   };
 }
