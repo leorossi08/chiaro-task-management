@@ -23,6 +23,12 @@ npm test
 npm run bundle
 ```
 
+## Criar tarefas mais rápido
+
+- **Prazo no título:** "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com prazo. A leitura acontece no celular (`web/src/shared/lib/parseTask.ts`), em português, inglês e italiano.
+- **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
+- **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
+
 ## Como a sincronização funciona
 
 ```text

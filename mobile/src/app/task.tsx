@@ -10,6 +10,7 @@ import { useProjectName } from "@/features/projects/ProjectSheets";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags } from "@/features/tasks/form";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
+import { taskFromShare } from "@/features/tasks/fromShare";
 import { useNow } from "@/features/tasks/useNow";
 import { errorMessage, useLanguage } from "@/i18n";
 import { formatDue } from "@/i18n/format";
@@ -23,14 +24,25 @@ import { Sheet } from "@/ui/Sheet";
 import { Label } from "@/ui/Text";
 
 export default function TaskScreen() {
-  const { id, status } = useLocalSearchParams<{ id?: string; status?: TaskStatus }>();
+  const { id, status, shared } = useLocalSearchParams<{
+    id?: string;
+    status?: TaskStatus;
+    /** Text from the Share menu of another app. */
+    shared?: string;
+  }>();
   const { tasks } = useAccount();
   // Kept as it was on opening: a download meanwhile must not erase what is being typed.
   const [task] = useState(() => tasks.find((entry) => entry.id === id) ?? null);
-  return <TaskForm task={task} initialStatus={status ?? "todo"} />;
+  return <TaskForm task={task} initialStatus={status ?? "todo"} shared={shared} />;
 }
 
-function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: TaskStatus }) {
+interface TaskFormProps {
+  task: Task | null;
+  initialStatus: TaskStatus;
+  shared?: string;
+}
+
+function TaskForm({ task, initialStatus, shared }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { projects, project } = useAccount();
@@ -44,6 +56,7 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
     status: task?.status ?? initialStatus,
     due_at: task?.due_at ?? null,
     tags: task?.tags ?? [],
+    ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
   const [tagInput, setTagInput] = useState("");
@@ -96,7 +109,9 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
   }
 
   useEffect(() => {
-    if (finished) router.back();
+    if (!finished) return;
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
   }, [finished, router]);
 
   return (
@@ -118,7 +133,7 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
         value={fields.title}
         onChangeText={(title) => edit({ title })}
         maxLength={160}
-        autoFocus={!task}
+        autoFocus={!task && !shared}
       />
       {read ? (
         <Chip
