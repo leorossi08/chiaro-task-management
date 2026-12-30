@@ -136,8 +136,8 @@ class ActivityRepository(Protocol):
 
 
 class NoteRepository(Protocol):
-    def list_heads(self, *, owner_id: UUID) -> list[NoteHead]:
-        """Every note of the owner without its strokes, oldest first."""
+    def list_heads(self, *, owner_id: UUID, task_id: UUID | None = None) -> list[NoteHead]:
+        """The notes of the owner, or of one task, without their strokes. Oldest first."""
         ...
 
     def list_all(self, *, owner_id: UUID) -> list[Note]: ...

@@ -84,7 +84,7 @@ A regra (todo dia, dias da semana ou dia do mês) vale para tarefas com prazo e 
 
 Na tela de uma tarefa já criada, **Adicionar nota** abre uma folha para escrever com a caneta: pressão, 4 cores, 3 espessuras, borracha, desfazer e refazer. O dedo só escreve depois de liberado, para a palma não riscar a folha. Funciona no Expo Go.
 
-A nota é salva no celular a cada pausa de 0,8 segundo e ao sair da folha, também sem internet. Depois vai para a conta e chega aos outros celulares. O site ainda não mostra as notas, mas elas saem em "Baixar meus dados".
+A nota é salva no celular a cada pausa de 0,8 segundo e ao sair da folha, também sem internet. Depois vai para a conta e chega aos outros celulares. No site, elas aparecem na tarefa; em tela de celular dá para escrever novas. Também saem em "Baixar meus dados".
 
 ```text
  folha ──► tabela notes no celular ──► PUT /notes/{id} ──► conta
@@ -94,12 +94,13 @@ A nota é salva no celular a cada pausa de 0,8 segundo e ao sair da folha, tamb�
 
 - As notas não passam pela fila de mudanças: só a última versão de cada uma é enviada, depois das tarefas.
 - `GET /sync` traz só a versão de cada nota. O app baixa apenas as que mudaram.
-- Se dois celulares mudam a mesma nota, fica a última a chegar, inteira.
+- O site não guarda cópia: salva a cada pausa de 1,5 segundo e ao voltar, e avisa quando não conseguiu salvar.
+- Se dois aparelhos mudam a mesma nota, fica a última a chegar, inteira.
 - Excluir a tarefa de vez apaga as notas. Uma tarefa que se repete leva uma cópia delas para a próxima vez. Duplicar uma tarefa não copia as notas.
 - Limites: 50 notas por conta e 30 mil pontos por nota, cerca de duas páginas cheias.
 - A API precisa da migração `0012_notes`. Com uma API mais antiga, as notas ficam no celular e a tela avisa.
 
-A folha é uma pequena página web (`src/features/notes/paperPage.ts`), porque o navegador entrega todos os pontos e a pressão da caneta. A prévia do navegador mostra a mesma página. O histórico fica no app; a folha só avisa o que foi escrito ou apagado.
+A folha é uma pequena página web (`web/src/features/notes/paperPage.ts`), porque o navegador entrega todos os pontos e a pressão da caneta. O site e a prévia do navegador mostram a mesma página. Uma nota escrita em uma tela mais alta encolhe para caber. O histórico fica no app; a folha só avisa o que foi escrito ou apagado.
 
 ## Como a sincronização funciona
 

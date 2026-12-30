@@ -1,5 +1,5 @@
 import type { NoteHead, Project, Snapshot, Task, TaskStatus } from "@/data/types";
-import type { Stroke } from "@/features/notes/strokes";
+import type { Stroke } from "@web/features/notes/strokes";
 import { ApiError, type ApiRequest, type Send } from "@/sync/api";
 
 type Input = Task & Project & { project_id: string };

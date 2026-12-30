@@ -12,11 +12,22 @@ from chiaro.http.dependencies import (
     get_note_repository,
     get_task_repository,
 )
-from chiaro.http.schemas import NoteResponse, SaveNoteRequest
+from chiaro.http.schemas import NoteHeadResponse, NoteResponse, SaveNoteRequest
 from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.repositories import SqlAlchemyNoteRepository, SqlAlchemyTaskRepository
 
 router = APIRouter(prefix="/notes", tags=["notes"])
+
+
+@router.get("", response_model=list[NoteHeadResponse])
+def list_notes(
+    task_id: UUID,
+    user_id: Annotated[UUID, Depends(get_current_user_id)],
+    notes: Annotated[SqlAlchemyNoteRepository, Depends(get_note_repository)],
+) -> list[NoteHeadResponse]:
+    """Without the strokes: together, the notes of a task could be too large for one answer."""
+    heads = notes.list_heads(owner_id=user_id, task_id=task_id)
+    return [NoteHeadResponse.from_domain(head) for head in heads]
 
 
 @router.get("/{note_id}", response_model=NoteResponse)

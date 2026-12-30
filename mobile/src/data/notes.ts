@@ -1,4 +1,4 @@
-import type { Stroke } from "@/features/notes/strokes";
+import type { Stroke } from "@web/features/notes/strokes";
 import type { Db } from "./db";
 import type { NoteHead } from "./types";
 

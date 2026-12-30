@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { paperPage, type ToPaper } from "./paperPage";
+import { paperPage, type ToPaper } from "@web/features/notes/paperPage";
 import { usePaper, type PaperProps } from "./usePaper";
 
 /** The browser preview shows the same page the phone does. */

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { Button } from "../../shared/ui/Button";
 import { Modal } from "../../shared/ui/Modal";
+import { NotesField } from "../notes/NotesField";
 import { toggleChecklistItem } from "./checklist";
 import { MarkdownEditor } from "./MarkdownEditor";
 import type { Task } from "./types";
@@ -83,6 +84,7 @@ export function DetailsModal({ task, onClose, onSave }: DetailsModalProps) {
     }
   }
 
+  const notes = task ? <NotesField key={task.id} taskId={task.id} /> : null;
   return (
     <Modal open={task !== null} title={task?.title ?? ""} onClose={close}>
       {editing ? (
@@ -96,6 +98,7 @@ export function DetailsModal({ task, onClose, onSave }: DetailsModalProps) {
             placeholder={t("details.placeholder")}
             autoFocus
           />
+          {notes}
           {error ? <p className="text-xs text-danger">{error}</p> : null}
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button size="sm" onClick={close}>
@@ -113,6 +116,7 @@ export function DetailsModal({ task, onClose, onSave }: DetailsModalProps) {
               <Markdown source={saved} onToggle={toggle} />
             </Suspense>
           </div>
+          {notes}
           {error ? <p className="text-xs text-danger">{error}</p> : null}
           <div className="flex justify-end border-t border-line pt-4">
             <Button size="sm" onClick={() => setEditing(true)}>

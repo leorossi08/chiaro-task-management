@@ -64,7 +64,7 @@ export default function SyncScreen() {
       ))}
       {notes.count > 0 ? (
         <View style={{ gap: 4 }}>
-          <Label>{t("mobile.notes.title")}</Label>
+          <Label>{t("notes.title")}</Label>
           <Text size={15}>{t("mobile.notes.unsent", { count: notes.count })}</Text>
           {notes.error ? (
             <Text size={14} color="danger">

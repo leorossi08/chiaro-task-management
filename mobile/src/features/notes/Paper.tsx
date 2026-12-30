@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { WebView } from "react-native-webview";
-import { paperPage, type ToPaper } from "./paperPage";
+import { paperPage, type ToPaper } from "@web/features/notes/paperPage";
 import { usePaper, type PaperProps } from "./usePaper";
 
 const ANY_ORIGIN = ["*"];

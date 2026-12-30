@@ -15,6 +15,8 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "invalid_focus_session",
   "focus_limit_reached",
   "task_limit_reached",
+  "note_limit_reached",
+  "note_too_long",
   "project_limit_reached",
   "project_not_found",
   "last_project",

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { followingId, type Op } from "@/data/ops";
 import { Store } from "@/data/store";
-import type { Stroke } from "@/features/notes/strokes";
+import type { Stroke } from "@web/features/notes/strokes";
 import { FakeApi, task } from "@/test/fakeApi";
 import { nodeDb } from "@/test/nodeDb";
 import { ApiError } from "./api";

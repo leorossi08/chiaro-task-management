@@ -3,12 +3,13 @@ import {
   addStroke,
   clearStrokes,
   eraseStrokes,
+  fitWidth,
   redo,
   startHistory,
   strokePath,
   undo,
   type Stroke,
-} from "./strokes";
+} from "../strokes";
 
 const stroke = (id: string): Stroke => ({ id, ink: 0, width: 3, points: [[1, 2, 0.5]] });
 const ids = (history: { strokes: Stroke[] }) => history.strokes.map(({ id }) => id).join("");
@@ -47,4 +48,13 @@ it("forgets what was undone once something new is written", () => {
 
 it("draws a dot in the thumbnail", () => {
   expect(strokePath(stroke("a"))).toBe("M1 2L1 2");
+});
+
+it("shrinks the sheet only when something would stay below the screen", () => {
+  const at = (y: number): Stroke => ({ id: "s", ink: 0, width: 2, points: [[10, y, 0.5]] });
+  expect(fitWidth([], 390, 100)).toBe(390);
+  expect(fitWidth([at(500)], 390, 600)).toBe(390);
+  const width = fitWidth([at(700)], 390, 600);
+  expect(width).toBeLessThan(390);
+  expect((700 * width) / 390).toBeLessThan(600);
 });

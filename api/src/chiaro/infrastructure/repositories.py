@@ -874,12 +874,13 @@ class SqlAlchemyNoteRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def list_heads(self, *, owner_id: UUID) -> list[NoteHead]:
-        rows = self._session.execute(
-            select(NoteModel.id, NoteModel.task_id, NoteModel.version, NoteModel.created_at)
-            .where(NoteModel.owner_id == owner_id)
-            .order_by(NoteModel.created_at, NoteModel.id)
-        )
+    def list_heads(self, *, owner_id: UUID, task_id: UUID | None = None) -> list[NoteHead]:
+        stmt = select(
+            NoteModel.id, NoteModel.task_id, NoteModel.version, NoteModel.created_at
+        ).where(NoteModel.owner_id == owner_id)
+        if task_id is not None:
+            stmt = stmt.where(NoteModel.task_id == task_id)
+        rows = self._session.execute(stmt.order_by(NoteModel.created_at, NoteModel.id))
         return [
             NoteHead(
                 id=row.id,

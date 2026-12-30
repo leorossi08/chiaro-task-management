@@ -6,8 +6,8 @@ import Svg, { Path } from "react-native-svg";
 import { errorMessage } from "@/i18n";
 import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
-import { INKS } from "./inks";
-import { SHEET_WIDTH, strokePath, type Stroke } from "./strokes";
+import { INKS } from "@web/features/notes/inks";
+import { SHEET_WIDTH, strokePath, type Stroke } from "@web/features/notes/strokes";
 import { useNotes, useUnsentNotes } from "./useNotes";
 
 const HEIGHT = 136;
@@ -32,13 +32,13 @@ export function NotesField({ taskId }: { taskId: string }) {
   } as const;
   return (
     <View style={{ gap: 6 }}>
-      <Label>{t("mobile.notes.title")}</Label>
+      <Label>{t("notes.title")}</Label>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
         {list.map((note, index) => (
           <Pressable
             key={note.id}
             role="button"
-            aria-label={t("mobile.notes.open", { number: index + 1 })}
+            aria-label={t("notes.open", { number: index + 1 })}
             disabled={!note.strokes}
             onPress={() => open(note.id)}
             style={{ ...card, borderColor: colors.line, backgroundColor: colors.surface }}
@@ -67,7 +67,7 @@ export function NotesField({ taskId }: { taskId: string }) {
         >
           <Plus size={20} color={colors.muted} />
           <Text size={14} color="muted" style={{ textAlign: "center" }}>
-            {t("mobile.notes.add")}
+            {t("notes.add")}
           </Text>
         </Pressable>
       </View>

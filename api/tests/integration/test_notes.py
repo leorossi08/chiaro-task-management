@@ -54,6 +54,16 @@ def test_a_note_comes_back_as_it_was_written(api_client: TestClient) -> None:
     assert found == {**head, "strokes": [stroke()]}
 
 
+def test_the_notes_of_one_task(api_client: TestClient) -> None:
+    task_id = task(api_client)
+    note_id, _, _ = save(api_client, task_id)
+    save(api_client, task(api_client))
+    found = api_client.get("/notes", params={"task_id": task_id}).json()
+    assert found == [heads(api_client)[note_id]]
+    sign_up(api_client, "bia@chiaro.app")
+    assert api_client.get("/notes", params={"task_id": task_id}).json() == []
+
+
 def test_saving_again_replaces_and_deleting_twice_is_harmless(api_client: TestClient) -> None:
     task_id = task(api_client)
     note_id, _, _ = save(api_client, task_id)

@@ -11,6 +11,7 @@ import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/rep
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
+import { NotesField } from "../notes/NotesField";
 import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { ReminderField } from "./ReminderField";
@@ -222,6 +223,8 @@ export function TaskModal({
           onChange={setDescription}
           placeholder={t("tasks.form.descriptionPlaceholder")}
         />
+
+        {task ? <NotesField key={task.id} taskId={task.id} /> : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">

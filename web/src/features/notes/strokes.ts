@@ -1,5 +1,7 @@
 /** The sheet is always this wide, so a note looks the same on any screen. */
 export const SHEET_WIDTH = 390;
+/** For the thickness of the last line. */
+const BOTTOM_MARGIN = 6;
 
 /** Position on the sheet and pressure, from 0 to 1. */
 export type StrokePoint = [x: number, y: number, pressure: number];
@@ -46,6 +48,17 @@ export function undo({ strokes, past, next }: History): History {
 export function redo({ strokes, past, next }: History): History {
   const last = next.at(-1);
   return last ? { strokes: last, past: [...past, strokes], next: next.slice(0, -1) } : { strokes, past, next };
+}
+
+/**
+ * How wide the sheet may be drawn so that nothing written stays below the screen: a note made on
+ * a tall phone also has to fit in a browser. The sheet has no scroll.
+ */
+export function fitWidth(strokes: Stroke[], width: number, height: number): number {
+  let bottom = 0;
+  for (const { points } of strokes) for (const [, y] of points) bottom = Math.max(bottom, y);
+  if (bottom === 0) return width;
+  return Math.min(width, Math.floor((height * SHEET_WIDTH) / (bottom + BOTTOM_MARGIN)));
 }
 
 /** A stroke as an SVG path, for the thumbnails. */

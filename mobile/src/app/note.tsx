@@ -13,22 +13,23 @@ import { AppState, Pressable, View, type PressableProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StoredNote } from "@/data/notes";
 import { useAccount } from "@/features/account/AccountProvider";
-import { INKS, WIDTHS } from "@/features/notes/inks";
 import { Paper } from "@/features/notes/Paper";
-import type { Tool } from "@/features/notes/paperPage";
+import { Button } from "@/ui/Button";
+import { Label, Text } from "@/ui/Text";
+import { useColors } from "@/ui/theme";
+import { INKS, WIDTHS } from "@web/features/notes/inks";
+import type { Tool } from "@web/features/notes/paperPage";
 import {
   addStroke,
   clearStrokes,
   eraseStrokes,
+  fitWidth,
   redo,
   startHistory,
   undo,
   type History,
   type Stroke,
-} from "@/features/notes/strokes";
-import { Button } from "@/ui/Button";
-import { Label, Text } from "@/ui/Text";
-import { useColors } from "@/ui/theme";
+} from "@web/features/notes/strokes";
 
 const HINT_MS = 4000;
 /** A pause this long saves. Leaving the sheet or the app saves at once. */
@@ -76,6 +77,13 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
   const [options, setOptions] = useState(false);
   const [finger, setFinger] = useState(false);
   const [hint, setHint] = useState(false);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const sheetWidth = useMemo(
+    () => fitWidth(history.strokes, area.width, area.height),
+    // Only what did not come from the sheet can be out of it.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [area, revision],
+  );
 
   const tool = useMemo<Tool>(
     () => (kind === "pen" ? { kind, ink, width } : { kind }),
@@ -121,17 +129,17 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
         />
         <Text role="heading" size={18} font="semibold" numberOfLines={1} style={{ flex: 1 }}>
-          {t("mobile.notes.name", { number })}
+          {t("notes.name", { number })}
         </Text>
         <ToolButton
           icon={Undo2}
-          aria-label={t("mobile.notes.undo")}
+          aria-label={t("notes.undo")}
           disabled={history.past.length === 0}
           onPress={() => redraw(undo)}
         />
         <ToolButton
           icon={Redo2}
-          aria-label={t("mobile.notes.redo")}
+          aria-label={t("notes.redo")}
           disabled={history.next.length === 0}
           onPress={() => redraw(redo)}
         />
@@ -150,13 +158,13 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
       >
         <ToolButton
           icon={PenLine}
-          aria-label={t("mobile.notes.pen")}
+          aria-label={t("notes.pen")}
           selected={kind === "pen"}
           onPress={() => choose("pen")}
         />
         <ToolButton
           icon={Eraser}
-          aria-label={t("mobile.notes.eraser")}
+          aria-label={t("notes.eraser")}
           selected={kind === "eraser"}
           onPress={() => choose("eraser")}
         />
@@ -167,7 +175,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
             <Pressable
               key={name}
               role="button"
-              aria-label={t(`mobile.notes.inks.${name}`)}
+              aria-label={t(`notes.inks.${name}`)}
               aria-selected={selected}
               onPress={() => {
                 setInk(index);
@@ -194,26 +202,31 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
         <Divider />
         <ToolButton
           icon={Pointer}
-          aria-label={t("mobile.notes.finger")}
+          aria-label={t("notes.finger")}
           selected={finger}
           onPress={() => allowFinger(!finger)}
         />
       </View>
 
-      <View style={{ flex: 1, marginBottom: insets.bottom }}>
-        <Paper
-          look={look}
-          tool={tool}
-          finger={finger}
-          strokes={history.strokes}
-          revision={revision}
-          onAdd={(stroke) => {
-            setHistory((current) => addStroke(current, stroke));
-            setHint(false);
-          }}
-          onErase={(ids) => setHistory((current) => eraseStrokes(current, ids))}
-          onFingerRefused={() => setHint(true)}
-        />
+      <View
+        style={{ flex: 1, marginBottom: insets.bottom }}
+        onLayout={({ nativeEvent }) => setArea(nativeEvent.layout)}
+      >
+        <View style={{ flex: 1, width: sheetWidth || "100%", alignSelf: "center" }}>
+          <Paper
+            look={look}
+            tool={tool}
+            finger={finger}
+            strokes={history.strokes}
+            revision={revision}
+            onAdd={(stroke) => {
+              setHistory((current) => addStroke(current, stroke));
+              setHint(false);
+            }}
+            onErase={(ids) => setHistory((current) => eraseStrokes(current, ids))}
+            onFingerRefused={() => setHint(true)}
+          />
+        </View>
         {options ? (
           <>
             <Pressable
@@ -237,7 +250,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
             >
               {kind === "pen" ? (
                 <>
-                  <Label>{t("mobile.notes.width")}</Label>
+                  <Label>{t("notes.width")}</Label>
                   <View role="radiogroup" style={{ flexDirection: "row", gap: 8 }}>
                     {WIDTHS.map((option) => {
                       const selected = option.width === width;
@@ -271,7 +284,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
                             }}
                           />
                           <Text size={14} color={selected ? "fg" : "muted"}>
-                            {t(`mobile.notes.widths.${option.name}`)}
+                            {t(`notes.widths.${option.name}`)}
                           </Text>
                         </Pressable>
                       );
@@ -281,7 +294,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
               ) : (
                 <Button
                   variant="danger"
-                  label={t("mobile.notes.clear")}
+                  label={t("notes.clear")}
                   onPress={() => redraw(clearStrokes)}
                 />
               )}
@@ -306,7 +319,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
             }}
           >
             <Text size={14} style={{ flex: 1, padding: 14 }}>
-              {t("mobile.notes.penOnly")}
+              {t("notes.penOnly")}
             </Text>
             <Pressable
               role="button"
@@ -314,7 +327,7 @@ function Sheet({ task, note, saved }: { task: string; note?: string; saved: Stor
               style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 16 }}
             >
               <Text size={14} font="semibold">
-                {t("mobile.notes.useFinger")}
+                {t("notes.useFinger")}
               </Text>
             </Pressable>
           </View>

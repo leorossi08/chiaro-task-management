@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { FromPaper, PaperLook, Tool, ToPaper } from "./paperPage";
-import type { Stroke } from "./strokes";
+import type { FromPaper, PaperLook, Tool, ToPaper } from "@web/features/notes/paperPage";
+import type { Stroke } from "@web/features/notes/strokes";
 
 export interface PaperProps {
   look: PaperLook;

@@ -1,6 +1,6 @@
 import type { NoteStore } from "../data/notes";
 import type { NoteHead } from "../data/types";
-import type { Stroke } from "../features/notes/strokes";
+import type { Stroke } from "@web/features/notes/strokes";
 import { ApiError, type Send } from "./api";
 
 /** The API that is running does not know the notes yet. They wait on the phone. */
