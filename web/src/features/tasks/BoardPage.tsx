@@ -38,8 +38,10 @@ import { ProfileView } from "../auth/ProfileView";
 import { dayKey } from "../calendar/dates";
 import { columnColors } from "../calendar/DueCard";
 import { MonthView } from "../calendar/MonthView";
+import { SwipeViews } from "../calendar/SwipeViews";
 import { TodayView } from "../calendar/TodayView";
 import { useCalendar } from "../calendar/useCalendar";
+import { WeekView } from "../calendar/WeekView";
 import { Pomodoro } from "../pomodoro/Pomodoro";
 import { PomodoroView } from "../pomodoro/PomodoroView";
 import { usePomodoro } from "../pomodoro/usePomodoro";
@@ -66,6 +68,10 @@ import { useColumnTurn } from "./useColumnTurn";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useTasks } from "./useTasks";
 import { useUrlFilters } from "./useUrlFilters";
+
+/** The calendar screens, in the order of their tabs. */
+const DUE_VIEWS = ["today", "week", "calendar"] as const;
+type DueView = (typeof DUE_VIEWS)[number];
 
 const OPENING_COLOR: Record<TaskStatus, string> = {
   todo: "bg-todo",
@@ -135,7 +141,7 @@ export function BoardPage() {
   const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
   const [mobileSearching, setMobileSearching] = useState(false);
   const [mobileSheet, setMobileSheet] = useState<"projects" | "colors" | null>(null);
-  const [lastCalendarView, setLastCalendarView] = useState<"today" | "calendar">("today");
+  const [lastCalendarView, setLastCalendarView] = useState<DueView>("today");
   const [focusSaved, setFocusSaved] = useState(0);
   const handleFocusSaved = useCallback(() => setFocusSaved((count) => count + 1), []);
   const pomodoro = usePomodoro({
@@ -146,7 +152,8 @@ export function BoardPage() {
   const statsOpen = filters.view === "stats";
   const pomodoroOpen = filters.view === "pomodoro";
   const profileViewOpen = filters.view === "profile";
-  const byDueDate = filters.view === "today" || filters.view === "calendar";
+  const dueView = DUE_VIEWS.find((view) => view === filters.view);
+  const byDueDate = dueView !== undefined;
   /** These screens cover every project. */
   const everyProject = statsOpen || byDueDate || pomodoroOpen || profileViewOpen;
   const projectName = project?.name || t("projects.defaultName");
@@ -155,9 +162,13 @@ export function BoardPage() {
   );
   const showMobileSearch = mobileSearching || hasActiveBoardFilters;
   const [chosenDay, setChosenDay] = useState(() => dayKey(new Date()));
+  /** A day of the week on screen. */
+  const [weekDay, setWeekDay] = useState(() => dayKey(new Date()));
   const newTaskDay =
     filters.view === "calendar"
       ? chosenDay
+      : filters.view === "week"
+        ? weekDay
       : filters.view === "today"
         ? dayKey(new Date())
         : undefined;
@@ -196,7 +207,9 @@ export function BoardPage() {
   const sectionLabel =
     filters.view === "trash"
       ? t("navigation.trash")
-      : everyProject
+      : filters.view === "week"
+        ? t("calendar.week")
+        : everyProject
         ? t(`navigation.${filters.view}`)
         : filters.overdue
           ? t("navigation.overdue")
@@ -285,6 +298,19 @@ export function BoardPage() {
           }
         : args,
     );
+
+  function openDueView(view: DueView) {
+    setLastCalendarView(view);
+    updateFilters({ view, overdue: false, tag: "" });
+  }
+
+  function renderDueView(view: DueView) {
+    if (view === "today") return <TodayView {...dueViewProps} />;
+    if (view === "week") {
+      return <WeekView {...dueViewProps} day={weekDay} onTurn={setWeekDay} />;
+    }
+    return <MonthView {...dueViewProps} selected={chosenDay} onSelect={setChosenDay} />;
+  }
 
   function handleDragStart(event: DragStartEvent) {
     dragHint.dismiss();
@@ -422,11 +448,12 @@ export function BoardPage() {
         <div
           role="tablist"
           aria-label={t("navigation.calendar")}
-          className="sticky top-0 z-30 grid shrink-0 grid-cols-2 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm sm:hidden"
+          className="sticky top-0 z-30 grid shrink-0 grid-cols-3 border-b border-line bg-bg/95 pt-safe backdrop-blur-sm sm:hidden"
         >
           {(
             [
               { value: "today", label: t("navigation.today") },
+              { value: "week", label: t("calendar.week") },
               { value: "calendar", label: t("calendar.month") },
             ] as const
           ).map(({ value, label }) => {
@@ -437,10 +464,7 @@ export function BoardPage() {
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                onClick={() => {
-                  setLastCalendarView(value);
-                  updateFilters({ view: value, overdue: false, tag: "" });
-                }}
+                onClick={() => openDueView(value)}
                 className={`flex h-14 items-center justify-center border-b-2 text-sm font-medium transition-colors cursor-pointer touch-manipulation ${
                   selected ? "border-fg text-fg" : "border-transparent text-muted"
                 }`}
@@ -472,7 +496,7 @@ export function BoardPage() {
         <Sidebar
           collapsed={sidebar.collapsed}
           mobileOpen={sidebar.mobileOpen}
-          activeView={filters.view}
+          activeView={filters.view === "week" ? "calendar" : filters.view}
           overdueActive={filters.overdue}
           selectedTag={filters.tag}
           tags={tags}
@@ -618,10 +642,13 @@ export function BoardPage() {
           ) : byDueDate ? (
             !calendar.tasks ? (
               calendar.error ? null : <BoardSkeleton />
-            ) : filters.view === "today" ? (
-              <TodayView {...dueViewProps} />
             ) : (
-              <MonthView {...dueViewProps} selected={chosenDay} onSelect={setChosenDay} />
+              <SwipeViews
+                views={DUE_VIEWS}
+                current={dueView!}
+                onChange={openDueView}
+                render={renderDueView}
+              />
             )
           ) : loading ? (
             projects.error ? null : <BoardSkeleton />

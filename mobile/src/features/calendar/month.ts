@@ -32,6 +32,15 @@ export function monthWeeks(year: number, month: number, language: AppLanguage): 
   );
 }
 
+/** The seven days of the week that has this date. */
+export function weekOf(date: Date, language: AppLanguage): Date[] {
+  const before = (date.getDay() - firstWeekday(language) + 7) % 7;
+  return Array.from(
+    { length: 7 },
+    (_, day) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - before + day),
+  );
+}
+
 /** Tasks with a due date, open ones first, then by hour. */
 export function tasksByDay(tasks: Task[]): Map<string, Task[]> {
   const days = new Map<string, Task[]>();

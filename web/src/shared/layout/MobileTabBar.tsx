@@ -40,7 +40,7 @@ export function MobileTabBar({
     {
       id: "calendar",
       label: t("navigation.calendar"),
-      active: activeView === "today" || activeView === "calendar",
+      active: activeView === "today" || activeView === "week" || activeView === "calendar",
       onClick: onSelectCalendar,
       icon: <CalendarDays className="h-5 w-5" />,
       mono: false,
