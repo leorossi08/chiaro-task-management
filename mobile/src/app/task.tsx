@@ -1,5 +1,5 @@
 import { googleCalendarUrl } from "@web/shared/lib/googleCalendar";
-import { readRepeat, writeRepeat } from "@web/shared/lib/repeat";
+import { readRepeat } from "@web/shared/lib/repeat";
 import { parseTask } from "@web/shared/lib/parseTask";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
@@ -13,7 +13,7 @@ import { useProjectName } from "@/features/projects/ProjectSheets";
 import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
 import { DueField } from "@/features/tasks/DueField";
-import { changesBetween, cleanTags } from "@/features/tasks/form";
+import { changesBetween, cleanTags, repeatRule } from "@/features/tasks/form";
 import { RepeatField } from "@/features/tasks/RepeatField";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { taskFromShare } from "@/features/tasks/fromShare";
@@ -93,7 +93,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     readsTitle && fields.due_at === null ? parseTask(fields.title, language, now) : null;
   const title = read?.title ?? fields.title.trim();
   const due = read?.due.toISOString() ?? fields.due_at;
-  const rule = writeRepeat(repeat, due, initial.repeat);
+  const rule = repeatRule(repeat, due, initial);
   const dirty =
     !finished &&
     (tagInput.trim() !== "" ||
