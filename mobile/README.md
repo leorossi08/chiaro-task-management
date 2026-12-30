@@ -47,12 +47,18 @@ Se o site e o app mudam a mesma tarefa, só os campos alterados são enviados, e
 
 O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 dia e é renovado com uma chave guardada no cofre do Android, trocada a cada uso e válida por 90 dias sem uso. Se a chave for recusada, as tarefas continuam no celular por até 30 dias, à espera de um novo login. Sair apaga tudo do aparelho.
 
+## Lembretes e pomodoro
+
+Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A escolha feita em uma tarefa fica só naquele aparelho. Um prazo mudado no site só ajusta o aviso quando o app sincronizar. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+
+O pomodoro continua contando com o app fechado. Um foco terminado sem internet entra na fila e conta no dia em que terminou. O Desempenho vem da API; sem internet, mostra os últimos números recebidos.
+
 ## Pastas
 
 ```text
 src/
   app/        telas (expo-router)
-  features/   quadro, projetos, conta e sincronização
+  features/   quadro, busca, calendário, pomodoro, lembretes, desempenho, projetos e conta
   data/       banco do celular e mudanças
   sync/       envio, download e renovação do acesso
   platform/   o que muda entre Android e a prévia (.web.ts)
@@ -60,4 +66,4 @@ src/
   ui/         componentes visuais e cores
 ```
 
-O app usa arquivos de `web/src` (traduções e tipos) e as fontes de `web/public/fonts`. Ao mudar esses arquivos, rode também as verificações do app.
+O app usa arquivos de `web/src` (traduções, tipos, cronômetro e contas do desempenho) e as fontes de `web/public/fonts`. Ao mudar esses arquivos, rode também as verificações do app.

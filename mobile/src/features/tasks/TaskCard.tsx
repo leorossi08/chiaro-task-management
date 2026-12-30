@@ -3,21 +3,24 @@ import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Calendar from "lucide-react-native/icons/calendar";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
+import Folder from "lucide-react-native/icons/folder";
 import Tag from "lucide-react-native/icons/tag";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import type { Task } from "@/data/types";
+import { isOverdue } from "@/features/search/filter";
 import { useLanguage } from "@/i18n";
 import { formatDue } from "@/i18n/format";
 import { IconButton } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
-import { isOverdue } from "./useTaskActions";
 
 interface TaskCardProps {
   task: Task;
   now: Date;
   color: string;
+  /** Said where tasks of several projects appear together. */
+  projectName?: string;
   /** The column the shortcut moves to. */
   nextLabel: string;
   onOpen: () => void;
@@ -25,7 +28,8 @@ interface TaskCardProps {
   onActions: () => void;
 }
 
-export function TaskCard({ task, now, color, nextLabel, onOpen, onNext, onActions }: TaskCardProps) {
+export function TaskCard(props: TaskCardProps) {
+  const { task, now, color, projectName, nextLabel, onOpen, onNext, onActions } = props;
   const { t } = useTranslation();
   const colors = useColors();
   const language = useLanguage();
@@ -54,8 +58,11 @@ export function TaskCard({ task, now, color, nextLabel, onOpen, onNext, onAction
             {description}
           </Text>
         ) : null}
-        {task.tags.length > 0 || task.due_at ? (
+        {task.tags.length > 0 || task.due_at || projectName ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 }}>
+            {projectName ? (
+              <Detail icon={<Folder size={13} color={colors.subtle} />}>{projectName}</Detail>
+            ) : null}
             {task.tags.length > 0 ? (
               <Detail icon={<Tag size={13} color={colors.subtle} />}>{task.tags.join(" · ")}</Detail>
             ) : null}

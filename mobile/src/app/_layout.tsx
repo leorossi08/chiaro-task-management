@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
+import { RemindersProvider } from "@/features/reminders/Reminders";
 import "@/i18n";
 import { sharedText } from "@/platform/incomingShare";
 import { ToastProvider } from "@/ui/Toast";
@@ -25,7 +26,9 @@ export default function RootLayout() {
       <AppTheme>
         <ToastProvider>
           <AccountProvider>
-            <Screens />
+            <RemindersProvider>
+              <Screens />
+            </RemindersProvider>
           </AccountProvider>
         </ToastProvider>
       </AppTheme>

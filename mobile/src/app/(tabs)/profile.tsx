@@ -8,6 +8,9 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { session } from "@/currentSession";
 import { useAccount } from "@/features/account/AccountProvider";
+import { REMINDER_CHOICES } from "@/features/reminders/plan";
+import { BlockedNotice } from "@/features/reminders/ReminderField";
+import { useReminders } from "@/features/reminders/Reminders";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
 import { changeLanguage, LANGUAGES, useLanguage } from "@/i18n";
 import { Button, Row } from "@/ui/Button";
@@ -24,6 +27,7 @@ export default function ProfileScreen() {
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
+  const { usual, setUsual, ask } = useReminders();
   const [leaving, setLeaving] = useState(false);
   const themeLabels = {
     system: t("mobile.profile.system"),
@@ -53,6 +57,25 @@ export default function ProfileScreen() {
         options={LANGUAGES}
         onChange={changeLanguage}
       />
+      <View style={{ gap: 8 }}>
+        <Choice
+          wrap
+          label={t("mobile.reminders.title")}
+          value={usual}
+          options={REMINDER_CHOICES.map((value) => ({
+            value,
+            label: t(`mobile.reminders.choices.${value}`),
+          }))}
+          onChange={(next) => {
+            setUsual(next);
+            if (next !== "off") void ask();
+          }}
+        />
+        <Text size={13} color="muted">
+          {t("mobile.reminders.explain")}
+        </Text>
+        <BlockedNotice />
+      </View>
       <View style={{ marginHorizontal: -12 }}>
         <Row
           icon={RefreshCw}

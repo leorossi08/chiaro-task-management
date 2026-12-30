@@ -7,9 +7,6 @@ import { useAccount } from "@/features/account/AccountProvider";
 import { useToast } from "@/ui/Toast";
 import { copyTitle } from "./form";
 
-export const isOverdue = (task: Task, now: Date) =>
-  task.due_at !== null && task.status !== "done" && Date.parse(task.due_at) < now.getTime();
-
 export const columnOf = (tasks: Task[], projectId: string | undefined, status: TaskStatus) =>
   tasks.filter(
     (task) => task.project_id === projectId && task.status === status && !task.deleted_at,
@@ -28,6 +25,7 @@ export function useTaskActions() {
     const create = (projectId: string, fields: TaskFields) => {
       const id = randomUUID();
       write({ type: "task.create", id, at: stamp(), project_id: projectId, fields });
+      return id;
     };
     const restore = (task: Task) => {
       write({ type: "task.restore", id: task.id, at: stamp() });
@@ -36,8 +34,9 @@ export function useTaskActions() {
     return {
       restore,
       create(projectId: string, fields: TaskFields) {
-        create(projectId, fields);
+        const id = create(projectId, fields);
         say(t("tasks.toast.created"));
+        return id;
       },
       update(task: Task, changes: Partial<TaskFields>) {
         if (Object.keys(changes).length === 0) return;

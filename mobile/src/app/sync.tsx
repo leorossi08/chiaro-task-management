@@ -8,24 +8,12 @@ import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
-import { useNow } from "@/features/tasks/useNow";
-import { errorMessage, useLanguage } from "@/i18n";
-import { formatDay, formatTime } from "@/i18n/format";
+import { errorMessage } from "@/i18n";
+import { useMoment } from "@/i18n/useMoment";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
-
-function useMoment() {
-  const { t } = useTranslation();
-  const language = useLanguage();
-  const now = useNow();
-  return (iso: string) => {
-    const date = new Date(iso);
-    const day = formatDay(date, language, t("mobile.days", { returnObjects: true }), now);
-    return `${day} ${formatTime(date, language)}`;
-  };
-}
 
 export default function SyncScreen() {
   const { t } = useTranslation();
@@ -97,6 +85,8 @@ function useOpLabel() {
         const column = COLUMNS.find(({ status }) => status === op.status);
         return t("mobile.sync.ops.taskMove", { column: column ? t(column.titleKey) : "" });
       }
+      case "focus.record":
+        return t("mobile.sync.ops.focusRecord");
       case "task.delete":
         return t("mobile.sync.ops.taskDelete");
       case "task.restore":

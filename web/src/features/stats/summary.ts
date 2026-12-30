@@ -1,5 +1,12 @@
-import type { AppLanguage } from "../../shared/i18n/index";
-import type { DayActivity } from "./api";
+// The phone app uses this file too, so it must not import anything that needs a browser.
+
+export interface DayActivity {
+  /** Calendar day, as in 2026-12-28. */
+  date: string;
+  focus_seconds: number;
+  focus_count: number;
+  tasks_completed: number;
+}
 
 /** The longest period is a whole number of weeks, because it is drawn in weekly bars. */
 export const PERIODS = [7, 30, 84] as const;
@@ -70,13 +77,13 @@ const toDate = (day: string) => new Date(`${day}T12:00:00`);
 
 export function formatDay(
   day: string,
-  locale: AppLanguage,
+  locale: string,
   options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" },
 ): string {
   return new Intl.DateTimeFormat(locale, options).format(toDate(day)).replaceAll(".", "");
 }
 
-export function formatBucket({ from, to }: Bucket, locale: AppLanguage): string {
+export function formatBucket({ from, to }: Bucket, locale: string): string {
   if (from === to) {
     return formatDay(from, locale, { weekday: "short", day: "numeric", month: "short" });
   }

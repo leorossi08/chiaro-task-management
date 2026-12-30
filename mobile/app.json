@@ -3,19 +3,20 @@
     "name": "Chiaro",
     "slug": "chiaro",
     "scheme": "chiaro",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "platforms": ["android", "web"],
     "android": {
       "package": "app.chiaro.mobile",
+      "versionCode": 2,
       "allowBackup": false,
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.VIBRATE"
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
@@ -31,6 +32,10 @@
       [
         "expo-sharing",
         { "ios": { "enabled": false }, "android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] } }
+      ],
+      [
+        "expo-notifications",
+        { "icon": "./assets/icon-notification.png", "enableRemoteNotifications": false }
       ],
       ["expo-secure-store", { "configureAndroidBackup": false }],
       [
