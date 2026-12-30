@@ -1,15 +1,18 @@
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack } from "expo-router";
-import { useEffect } from "react";
+import { setOptions as setSplashOptions } from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
 import { RemindersProvider } from "@/features/reminders/Reminders";
 import "@/i18n";
+import { LaunchLogo } from "@/ui/LaunchLogo";
 import { ToastProvider } from "@/ui/Toast";
 import { AppTheme } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
+// The animated logo starts on the same background, so there is nothing to blend.
+setSplashOptions({ duration: 0 });
 void session.boot();
 
 export default function RootLayout() {
@@ -27,6 +30,7 @@ export default function RootLayout() {
           <AccountProvider>
             <RemindersProvider>
               <Screens />
+              <Launch />
             </RemindersProvider>
           </AccountProvider>
         </ToastProvider>
@@ -35,14 +39,21 @@ export default function RootLayout() {
   );
 }
 
-function Screens() {
+function useWaiting() {
   const { phase } = useSession();
   const ready = useAccountReady();
-  const waiting = phase === "loading" || (phase === "ready" && !ready);
+  return phase === "loading" || (phase === "ready" && !ready);
+}
 
-  useEffect(() => {
-    if (!waiting) SplashScreen.hide();
-  }, [waiting]);
+/** Covers the screens while they load. */
+function Launch() {
+  const waiting = useWaiting();
+  return <LaunchLogo ready={!waiting} />;
+}
+
+function Screens() {
+  const { phase } = useSession();
+  const waiting = useWaiting();
 
   if (waiting) return null;
   return (

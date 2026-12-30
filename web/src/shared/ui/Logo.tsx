@@ -5,11 +5,15 @@ interface LogoProps {
   variant?: "inline" | "stacked";
   /** The logo scales with the font size. */
   className?: string;
+  /** Draws the bars and brings in the name when it appears. */
+  animated?: boolean;
 }
 
 const BARS = ["bg-logo-1", "bg-logo-2", "bg-fg"];
 
-export function Logo({ variant = "inline", className = "text-xl" }: LogoProps) {
+const NAME = "chiaro";
+
+export function Logo({ variant = "inline", className = "text-xl", animated = false }: LogoProps) {
   const { t } = useTranslation();
   const stacked = variant === "stacked";
 
@@ -19,19 +23,33 @@ export function Logo({ variant = "inline", className = "text-xl" }: LogoProps) {
       aria-label={t("app.brand")}
       className={`inline-flex select-none font-medium leading-none tracking-tight text-fg ${
         stacked ? "flex-col items-center gap-[0.35em]" : "items-baseline gap-[0.25em]"
-      } ${className}`}
+      } ${animated ? "logo-animated" : ""} ${className}`}
     >
-      <span aria-hidden="true" className="inline-flex gap-[0.13em]">
+      <span aria-hidden="true" className="relative inline-flex gap-[0.13em]">
+        {animated ? (
+          <>
+            <span className="logo-card" />
+            <span className="logo-card" />
+          </>
+        ) : null}
         {BARS.map((bar) => (
           <span
             key={bar}
-            className={`inline-block w-[0.22em] rounded-[0.05em] ${bar} ${
+            className={`logo-bar relative inline-block w-[0.22em] rounded-[0.05em] ${bar} ${
               stacked ? "h-[0.95em]" : "h-[0.68em]"
             }`}
           />
         ))}
       </span>
-      <span aria-hidden="true">chiaro</span>
+      <span aria-hidden="true">
+        {animated
+          ? [...NAME].map((letter) => (
+              <span key={letter} className="logo-letter">
+                {letter}
+              </span>
+            ))
+          : NAME}
+      </span>
     </span>
   );
 }
