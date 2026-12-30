@@ -284,6 +284,16 @@ export const itIT = {
       title: "Modifica attività",
       submit: "Salva modifiche",
     },
+    repeat: {
+      label: "Ripeti",
+      none: "Non si ripete",
+      daily: "Ogni giorno",
+      weekly: "Ogni settimana",
+      monthly: "Ogni mese",
+      everyDay: "il {{day}} del mese",
+      weekdays: "Giorni della settimana",
+      next: "Fatto. La prossima è {{when}}.",
+    },
     form: {
       titleLabel: "Titolo",
       titlePlaceholder: "Es.: Scrivere il README",
@@ -328,6 +338,7 @@ export const itIT = {
     },
   },
   errors: {
+    invalid_repeat: "Ripetizione non valida.",
     invalid_email: "Inserisci un indirizzo e-mail valido.",
     invalid_name: "Il nome deve avere tra 2 e 80 caratteri.",
     invalid_password: "La password deve avere tra 8 e 128 caratteri.",

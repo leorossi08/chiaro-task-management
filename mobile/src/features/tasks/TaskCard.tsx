@@ -1,9 +1,11 @@
 import { plainText } from "@web/features/tasks/plainText";
+import { describeRepeat } from "@web/shared/lib/repeat";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Calendar from "lucide-react-native/icons/calendar";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import Folder from "lucide-react-native/icons/folder";
+import Repeat from "lucide-react-native/icons/repeat";
 import Tag from "lucide-react-native/icons/tag";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -78,6 +80,14 @@ export function TaskCard(props: TaskCardProps) {
                 }
               >
                 {formatDue(task.due_at, language, t("mobile.days", { returnObjects: true }), now)}
+              </Detail>
+            ) : null}
+            {task.repeat ? (
+              <Detail icon={<Repeat size={13} color={colors.subtle} />}>
+                {describeRepeat(task.repeat, language, {
+                  daily: t("tasks.repeat.daily"),
+                  monthly: (day) => t("tasks.repeat.everyDay", { day }),
+                })}
               </Detail>
             ) : null}
           </View>

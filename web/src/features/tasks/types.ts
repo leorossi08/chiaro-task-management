@@ -14,6 +14,8 @@ export interface Task {
   due_at: string | null;
   is_overdue: boolean;
   tags: string[];
+  /** See shared/lib/repeat. Only on the open task of a repetition. */
+  repeat: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;

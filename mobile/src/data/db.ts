@@ -28,6 +28,7 @@ const MIGRATIONS = [
   `CREATE TABLE reminders (task_id TEXT PRIMARY KEY, choice TEXT NOT NULL);`,
   // A reminder put off by an hour. It lapses when the due date changes.
   `CREATE TABLE snoozes (task_id TEXT PRIMARY KEY, due_at TEXT NOT NULL, until TEXT NOT NULL);`,
+  `ALTER TABLE tasks ADD COLUMN repeat TEXT; ALTER TABLE tasks ADD COLUMN series TEXT;`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

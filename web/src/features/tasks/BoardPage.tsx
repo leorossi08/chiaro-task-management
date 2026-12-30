@@ -25,6 +25,7 @@ import { Header } from "../../shared/layout/Header";
 import { Sidebar } from "../../shared/layout/Sidebar";
 import { SettingsModal } from "../../shared/layout/SettingsModal";
 import { useSidebarState } from "../../shared/layout/useSidebarState";
+import { nextDueOf } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
 import { BoardSkeleton } from "../../shared/ui/Skeleton";
 import { Toast } from "../../shared/ui/Toast";
@@ -259,6 +260,13 @@ export function BoardPage() {
         due_at: values.due_at,
         clear_due_at: values.clear_due_at,
         tags: values.tags,
+        repeat: values.repeat,
+        clear_repeat: values.repeat === null,
+        ...nextDueOf(
+          { status: editingTask.status, repeat: values.repeat, due_at: values.due_at },
+          values.status,
+          new Date(),
+        ),
       });
     } else {
       await createTask({
@@ -267,6 +275,7 @@ export function BoardPage() {
         status: values.status,
         due_at: values.due_at,
         tags: values.tags,
+        repeat: values.repeat,
         project_id: values.project_id,
       });
     }

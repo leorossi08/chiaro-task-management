@@ -3,14 +3,14 @@
     "name": "Chiaro",
     "slug": "chiaro",
     "scheme": "chiaro",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "platforms": ["android", "web"],
     "android": {
       "package": "app.chiaro.mobile",
-      "versionCode": 2,
+      "versionCode": 3,
       "allowBackup": false,
       "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "blockedPermissions": [

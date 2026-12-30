@@ -243,7 +243,7 @@ export class Store {
         ]);
       }
       for (const t of snapshot.tasks) {
-        await this.db.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        await this.db.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
           t.id,
           t.project_id,
           t.title,
@@ -255,6 +255,8 @@ export class Store {
           t.deleted_at,
           t.created_at,
           t.updated_at,
+          t.repeat ?? null,
+          t.series ?? null,
         ]);
       }
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);

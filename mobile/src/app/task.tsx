@@ -1,4 +1,5 @@
 import { googleCalendarUrl } from "@web/shared/lib/googleCalendar";
+import { readRepeat, writeRepeat } from "@web/shared/lib/repeat";
 import { parseTask } from "@web/shared/lib/parseTask";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
@@ -13,6 +14,7 @@ import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags } from "@/features/tasks/form";
+import { RepeatField } from "@/features/tasks/RepeatField";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { taskFromShare } from "@/features/tasks/fromShare";
 import { useNow } from "@/features/tasks/useNow";
@@ -69,9 +71,11 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     status: task?.status ?? status,
     due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
+    repeat: task?.repeat ?? null,
     ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
+  const [repeat, setRepeat] = useState(() => readRepeat(initial.repeat));
   const [tagInput, setTagInput] = useState("");
   const [projectId, setProjectId] = useState(project?.id);
   const [error, setError] = useState<string | null>(null);
@@ -89,10 +93,11 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     readsTitle && fields.due_at === null ? parseTask(fields.title, language, now) : null;
   const title = read?.title ?? fields.title.trim();
   const due = read?.due.toISOString() ?? fields.due_at;
+  const rule = writeRepeat(repeat, due, initial.repeat);
   const dirty =
     !finished &&
     (tagInput.trim() !== "" ||
-      reminder !== initialReminder || Object.keys(changesBetween(initial, fields)).length > 0);
+      reminder !== initialReminder || Object.keys(changesBetween(initial, { ...fields, repeat: rule })).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
 
   function addTags(text: string): string[] | null {
@@ -118,6 +123,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
       title,
       due_at: due,
       tags,
+      repeat: rule,
     };
     if (!complete.title) return setError(errorMessage("invalid_title"));
     let id = task?.id;
@@ -195,6 +201,10 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
             value={reminder ?? usual}
             onChange={setReminder}
           />
+          {/* A task that is already done has passed its repetition on. */}
+          {task?.status === "done" ? null : (
+            <RepeatField value={repeat} due={new Date(due)} onChange={setRepeat} />
+          )}
           <View style={{ marginHorizontal: -12 }}>
             <Row
               icon={CalendarPlus}

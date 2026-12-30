@@ -121,8 +121,14 @@ class InMemoryTaskRepository:
         self._tasks[stored.id] = stored
         return deepcopy(stored)
 
-    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
-        del completed_at
+    def save(
+        self,
+        task: Task,
+        *,
+        completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
+    ) -> Task:
+        del completed_at, next_due_at  # Nor are repetitions.
         stored = deepcopy(task)
         self._tasks[stored.id] = stored
         return deepcopy(stored)
@@ -142,8 +148,9 @@ class InMemoryTaskRepository:
         target_status: TaskStatus,
         target_position: int,
         completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
     ) -> Task | None:
-        del completed_at
+        del completed_at, next_due_at
         moving = self._tasks.get(task_id)
         if moving is None or moving.owner_id != owner_id or moving.is_deleted:
             return None

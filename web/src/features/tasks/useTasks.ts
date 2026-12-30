@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { formatDueDate } from "../../shared/i18n/format";
+import { getActiveLanguage } from "../../shared/i18n/index";
+import { nextDueOf } from "../../shared/lib/repeat";
 import type { ToastMessage } from "../../shared/ui/Toast";
 import * as tasksApi from "./api";
 import type { CreateTaskPayload, UpdateTaskPayload } from "./api";
@@ -58,10 +61,10 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     }
   }, [projectId]);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async (quiet = false) => {
     if (!projectId) return;
     const request = ++latestRequest.current;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       if (filters.view === "trash") {
@@ -198,6 +201,16 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     [columns, filters.overdue, filters.search, filters.sort, filters.tag, projectId, showToast, t],
   );
 
+  /** The API made the next task of a repetition and may have removed an old one. */
+  const showNext = useCallback(
+    (nextDueAt: string) => {
+      void fetchAll(true);
+      const when = formatDueDate(nextDueAt, getActiveLanguage()) ?? "";
+      showToast({ text: t("tasks.repeat.next", { when }) });
+    },
+    [fetchAll, showToast, t],
+  );
+
   const createTask = useCallback(
     async (payload: CreateTaskPayload) => {
       const targetId = payload.project_id ?? projectId ?? undefined;
@@ -244,10 +257,11 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         return next;
       });
       void refreshTags();
-      showToast({ text: t("tasks.toast.updated") });
+      if (payload.next_due_at) showNext(payload.next_due_at);
+      else showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
-    [refreshTags, showToast, t],
+    [refreshTags, showNext, showToast, t],
   );
 
   const moveTaskOptimistic = useCallback(
@@ -303,7 +317,13 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       });
 
       try {
-        await tasksApi.moveTask(taskId, { status: targetStatus, position: targetPosition });
+        const next = nextDueOf(moving, targetStatus, new Date());
+        await tasksApi.moveTask(taskId, {
+          status: targetStatus,
+          position: targetPosition,
+          ...next,
+        });
+        if (next.next_due_at) showNext(next.next_due_at);
       } catch (err) {
         setColumns(snapshot);
         showToast({
@@ -312,7 +332,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         });
       }
     },
-    [columns, showToast, t],
+    [columns, showNext, showToast, t],
   );
 
   const duplicateTask = useCallback(
@@ -426,7 +446,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     toast,
     dismissToast: () => setToast(null),
     showToast,
-    refresh: fetchAll,
+    refresh: () => fetchAll(),
     loadMoreColumn,
     createTask,
     updateTask,

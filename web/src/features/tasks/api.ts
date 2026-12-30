@@ -39,6 +39,7 @@ export interface CreateTaskPayload {
   status?: TaskStatus;
   due_at?: string | null;
   tags?: string[];
+  repeat?: string | null;
 }
 
 export function createTask(payload: CreateTaskPayload): Promise<Task> {
@@ -52,6 +53,10 @@ export interface UpdateTaskPayload {
   due_at?: string | null;
   clear_due_at?: boolean;
   tags?: string[];
+  repeat?: string | null;
+  clear_repeat?: boolean;
+  /** Sent when a repeating task is completed. */
+  next_due_at?: string;
 }
 
 export function updateTask(taskId: string, payload: UpdateTaskPayload): Promise<Task> {
@@ -60,7 +65,7 @@ export function updateTask(taskId: string, payload: UpdateTaskPayload): Promise<
 
 export function moveTask(
   taskId: string,
-  payload: { status: TaskStatus; position: number },
+  payload: { status: TaskStatus; position: number; next_due_at?: string },
 ): Promise<Task> {
   return apiRequest<Task>(`/tasks/${taskId}/move`, { method: "POST", body: payload });
 }

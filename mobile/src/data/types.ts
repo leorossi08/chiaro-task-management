@@ -21,6 +21,10 @@ export interface Task {
   position: number;
   due_at: string | null;
   tags: string[];
+  /** See web/src/shared/lib/repeat. Only on the open task of a repetition. */
+  repeat: string | null;
+  /** Shared by the tasks of one repetition, from the first completion on. */
+  series: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
@@ -56,4 +60,5 @@ export interface TaskFields {
   status: TaskStatus;
   due_at: string | null;
   tags: string[];
+  repeat: string | null;
 }

@@ -50,7 +50,15 @@ class TaskWriter(Protocol):
         """`completed_at` is when a task entered DONE, for changes made offline."""
         ...
 
-    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task: ...
+    def save(
+        self,
+        task: Task,
+        *,
+        completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
+    ) -> Task:
+        """`next_due_at` is when a repeating task that enters DONE comes back."""
+        ...
 
     def delete_permanently(self, *, owner_id: UUID, task_id: UUID) -> bool: ...
 
@@ -62,6 +70,7 @@ class TaskWriter(Protocol):
         target_status: TaskStatus,
         target_position: int,
         completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
     ) -> Task | None: ...
 
 

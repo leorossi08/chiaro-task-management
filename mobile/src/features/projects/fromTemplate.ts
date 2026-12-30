@@ -15,7 +15,7 @@ export function projectOps(
       id: newId(),
       at,
       project_id: id,
-      fields: { title, description: "", status: "todo", due_at: null, tags: [] },
+      fields: { title, description: "", status: "todo", due_at: null, tags: [], repeat: null },
     }),
   );
   return [{ type: "project.create", id, at, name }, ...tasks];

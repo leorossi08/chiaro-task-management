@@ -10,7 +10,7 @@ npm ci
 npm start
 ```
 
-Abra o [Expo Go](https://expo.dev/go) no celular e leia o QR code, com o celular e o computador na mesma rede. Sem configuração, o app usa a API publicada, que precisa ter a migração `0008`. Para usar uma API local, copie `.env.example` para `.env` e informe o endereço do computador na rede, não `localhost`; a API precisa ser iniciada com `--host 0.0.0.0`.
+Abra o [Expo Go](https://expo.dev/go) no celular e leia o QR code, com o celular e o computador na mesma rede. Sem configuração, o app usa a API publicada, que precisa ter a migração `0009`. Para usar uma API local, copie `.env.example` para `.env` e informe o endereço do computador na rede, não `localhost`; a API precisa ser iniciada com `--host 0.0.0.0`.
 
 `npm run web` abre uma prévia no navegador, só para desenvolvimento. A API local precisa aceitar a origem: `CORS_ORIGINS=http://localhost:8081`.
 
@@ -36,6 +36,10 @@ npm run bundle
 - **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
 
 O widget e os botões dos avisos só funcionam no app instalado, não no Expo Go.
+
+## Tarefas que se repetem
+
+A regra (todo dia, dias da semana ou dia do mês) vale para tarefas com prazo e funciona também no site. Concluir a tarefa cria a próxima, com a mesma hora; datas perdidas não se acumulam. No quadro fica só a última concluída, e o Desempenho conta todas. Quem conclui calcula a próxima data, porque conhece o fuso da pessoa (`web/src/shared/lib/repeat.ts`). O id da próxima sai do id da atual, então concluir a mesma tarefa no app sem internet e no site cria uma só.
 
 ## Como a sincronização funciona
 

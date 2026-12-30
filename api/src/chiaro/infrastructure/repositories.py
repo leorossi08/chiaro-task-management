@@ -124,9 +124,30 @@ def _to_task(model: TaskModel) -> Task:
         due_at=model.due_at.astimezone(UTC) if model.due_at is not None else None,
         tags=tuple(model.tags),
         project_id=model.project_id,
+        repeat=model.repeat,
+        series=model.series,
         deleted_at=model.deleted_at.astimezone(UTC) if model.deleted_at is not None else None,
         created_at=model.created_at.astimezone(UTC),
         updated_at=model.updated_at.astimezone(UTC),
+    )
+
+
+def _to_task_model(task: Task) -> TaskModel:
+    return TaskModel(
+        id=task.id,
+        owner_id=task.owner_id,
+        project_id=task.project_id,
+        title=task.title,
+        description=task.description,
+        status=task.status.value,
+        position=task.position,
+        due_at=task.due_at,
+        tags=list(task.tags),
+        repeat=task.repeat,
+        series=task.series,
+        deleted_at=task.deleted_at,
+        created_at=task.created_at,
+        updated_at=task.updated_at,
     )
 
 
@@ -469,20 +490,7 @@ class SqlAlchemyTaskRepository:
         return self._session.scalar(stmt) or 0
 
     def add(self, task: Task, *, completed_at: datetime | None = None) -> Task:
-        model = TaskModel(
-            id=task.id,
-            owner_id=task.owner_id,
-            project_id=task.project_id,
-            title=task.title,
-            description=task.description,
-            status=task.status.value,
-            position=task.position,
-            due_at=task.due_at,
-            tags=list(task.tags),
-            deleted_at=task.deleted_at,
-            created_at=task.created_at,
-            updated_at=task.updated_at,
-        )
+        model = _to_task_model(task)
         self._session.add(model)
         try:
             self._track_completion(model, previous=None, completed_at=completed_at)
@@ -493,7 +501,13 @@ class SqlAlchemyTaskRepository:
             raise ConflictError("This id is already in use.") from exc
         return _to_task(model)
 
-    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
+    def save(
+        self,
+        task: Task,
+        *,
+        completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
+    ) -> Task:
         model = self._session.scalar(
             select(TaskModel).where(
                 TaskModel.id == task.id,
@@ -509,9 +523,11 @@ class SqlAlchemyTaskRepository:
         model.position = task.position
         model.due_at = task.due_at
         model.tags = list(task.tags)
+        model.repeat = task.repeat
         model.deleted_at = task.deleted_at
         model.updated_at = task.updated_at
         self._track_completion(model, previous=previous_status, completed_at=completed_at)
+        self._pass_on(model, previous=previous_status, next_due_at=next_due_at)
         self._session.commit()
         return _to_task(model)
 
@@ -536,6 +552,7 @@ class SqlAlchemyTaskRepository:
         target_status: TaskStatus,
         target_position: int,
         completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
     ) -> Task | None:
         moving = self._session.scalar(
             select(TaskModel).where(
@@ -586,6 +603,7 @@ class SqlAlchemyTaskRepository:
                 item.position = idx
 
         self._track_completion(moving, previous=source_status, completed_at=completed_at)
+        self._pass_on(moving, previous=source_status, next_due_at=next_due_at)
         self._session.commit()
         return _to_task(moving)
 
@@ -610,6 +628,34 @@ class SqlAlchemyTaskRepository:
             self._session.execute(
                 delete(TaskCompletionModel).where(TaskCompletionModel.task_id == model.id)
             )
+
+    def _pass_on(self, model: TaskModel, *, previous: str, next_due_at: datetime | None) -> None:
+        """A repeating task that enters DONE leaves the next one in its place."""
+        done = TaskStatus.DONE.value
+        if next_due_at is None or model.repeat is None or model.status != done or previous == done:
+            return
+        task = _to_task(model)
+        following = task.pass_on(next_due_at)
+        model.repeat = task.repeat
+        model.series = task.series
+        # Only the latest completed one stays, or a daily task would fill the board. The
+        # history in Performance does not depend on it.
+        self._session.execute(
+            delete(TaskModel).where(
+                TaskModel.owner_id == model.owner_id,
+                TaskModel.series == task.series,
+                TaskModel.status == done,
+                TaskModel.deleted_at.is_(None),
+                TaskModel.id != model.id,
+            )
+        )
+        if self._session.get(TaskModel, following.id) is None:
+            following.position = self.next_position(
+                owner_id=following.owner_id,
+                status=following.status,
+                project_id=following.project_id,
+            )
+            self._session.add(_to_task_model(following))
 
     def _translate_rule(self, rule: TaskFilterRule) -> ColumnElement[bool]:
         translator = FILTER_TRANSLATORS.get(type(rule))
