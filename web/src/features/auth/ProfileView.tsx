@@ -24,6 +24,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { AccountData } from "./AccountData";
 import { useAuth } from "./AuthContext";
 import { ReminderPicker } from "./ReminderPicker";
+import { TwoFactorSection } from "./TwoFactorSection";
 
 const LANGUAGE_KEYS = { "pt-BR": "ptBR", "en-US": "enUS", "it-IT": "itIT" } as const;
 
@@ -228,6 +229,8 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
         </span>
         <ReminderPicker />
       </div>
+
+      <TwoFactorSection />
 
       {/* Account Data (Export, Privacy, Delete) */}
       <AccountData />

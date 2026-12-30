@@ -2,6 +2,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** With `mfa_required`: what the code must be sent with. */
+    readonly challenge: string | null = null,
   ) {
     super(code);
     this.name = "ApiError";
@@ -58,9 +60,13 @@ export function createSend(baseUrl: string, appVersion: string): Send {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (!response.ok && response.status !== 304) {
-        const payload = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        const payload = (await response.json().catch(() => null)) as {
+          error?: unknown;
+          challenge?: unknown;
+        } | null;
         const code = typeof payload?.error === "string" ? payload.error : "unknown_error";
-        throw new ApiError(response.status, code);
+        const challenge = typeof payload?.challenge === "string" ? payload.challenge : null;
+        throw new ApiError(response.status, code, challenge);
       }
       const empty = response.status === 204 || response.status === 304;
       return {

@@ -63,6 +63,14 @@ class FakeSessions:
         raise NotImplementedError
 
 
+class NoSecondStep:
+    def require(self, user_id: UUID, *, trusted_token: str | None = None) -> None:
+        del user_id, trusted_token
+
+    def finish(self, challenge: str, code: str) -> UUID:
+        raise NotImplementedError
+
+
 def test_auth_use_cases_flow() -> None:
     users = InMemoryUserRepository()
     hasher = FakeHasher()
@@ -85,7 +93,7 @@ def test_auth_use_cases_flow() -> None:
         )
     assert conflict_exc.value.code == "email_already_registered"
 
-    logged = LoginUser(users, hasher, tokens, sessions).execute(
+    logged = LoginUser(users, hasher, tokens, sessions, NoSecondStep()).execute(
         email="leo@chiaro.app",
         password="strongpassword",
     )
@@ -96,7 +104,9 @@ def test_auth_use_cases_flow() -> None:
     assert list(sessions.active) == [UUID(reg.token)]
 
     with pytest.raises(UnauthorizedError) as auth_exc:
-        LoginUser(users, hasher, tokens, sessions).execute(email="leo@chiaro.app", password="wrong")
+        LoginUser(users, hasher, tokens, sessions, NoSecondStep()).execute(
+            email="leo@chiaro.app", password="wrong"
+        )
     assert auth_exc.value.code == "invalid_credentials"
 
     updated = UpdateProfile(users).execute(user_id=reg.user.id, name="Leonardo Rossi")
@@ -113,7 +123,9 @@ def test_unknown_email_costs_as_much_as_a_wrong_password() -> None:
             return super().hash(password)
 
     hasher = CountingHasher()
-    login = LoginUser(InMemoryUserRepository(), hasher, FakeTokens(), FakeSessions())
+    login = LoginUser(
+        InMemoryUserRepository(), hasher, FakeTokens(), FakeSessions(), NoSecondStep()
+    )
     with pytest.raises(UnauthorizedError):
         login.execute(email="ninguem@chiaro.app", password="qualquer")
     assert hasher.calls == 1

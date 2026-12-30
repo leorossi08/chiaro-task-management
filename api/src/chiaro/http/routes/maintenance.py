@@ -15,8 +15,11 @@ from chiaro.infrastructure.config import Settings
 from chiaro.infrastructure.models import (
     AuthAttemptModel,
     DeviceSessionModel,
+    LoginChallengeModel,
     PasswordResetModel,
     SessionModel,
+    TrustedBrowserModel,
+    TwoFactorModel,
 )
 from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
@@ -44,5 +47,18 @@ def purge(
         session.execute(delete(SessionModel).where(SessionModel.expires_at < utc_now()))
         session.execute(delete(DeviceSessionModel).where(DeviceSessionModel.expires_at < utc_now()))
         session.execute(delete(PasswordResetModel).where(PasswordResetModel.expires_at < utc_now()))
+        session.execute(
+            delete(LoginChallengeModel).where(LoginChallengeModel.expires_at < utc_now())
+        )
+        session.execute(
+            delete(TrustedBrowserModel).where(TrustedBrowserModel.expires_at < utc_now())
+        )
+        # Set-ups that someone started and never finished.
+        session.execute(
+            delete(TwoFactorModel).where(
+                TwoFactorModel.enabled_at.is_(None),
+                TwoFactorModel.created_at < utc_now() - timedelta(days=1),
+            )
+        )
     removed = PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
     return {"removed_accounts": removed}

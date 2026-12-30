@@ -52,6 +52,7 @@ def api_client(pg_engine: Engine, pg_session: Session) -> Generator[TestClient, 
         database_url=_test_database_url(),
         jwt_secret="test-secret-with-at-least-thirty-two-bytes-length",
         cookie_secure=False,
+        mfa_encryption_key="ab" * 32,
         cors_origins="http://localhost:5173",
     )
     app = create_app(settings=settings, engine=pg_engine)

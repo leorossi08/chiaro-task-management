@@ -7,12 +7,14 @@ import { View } from "react-native";
 import { session } from "@/currentSession";
 import { saveFile } from "@/platform/saveFile";
 import { Button, Row } from "@/ui/Button";
+import { ApiError } from "@/sync/api";
 import { ErrorText } from "@/ui/ErrorText";
 import { PasswordField } from "@/ui/PasswordField";
 import { Sheet } from "@/ui/Sheet";
 import { Text } from "@/ui/Text";
 import { useToast } from "@/ui/Toast";
 import { useAccount } from "./AccountProvider";
+import { CodeField } from "./CodeField";
 import { exportData } from "./exportData";
 import { useRequest } from "./useRequest";
 
@@ -97,14 +99,22 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const showToast = useToast();
   const [password, setPassword] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const file = useDownload();
   const { busy, error, run } = useRequest();
 
   async function confirm() {
     if (busy || !password) return;
-    if (await run(() => session.deleteAccount(password))) {
-      showToast({ text: t("mobile.data.deleted") });
-    }
+    const done = await run(async () => {
+      try {
+        await session.deleteAccount(password, needsCode ? code : undefined);
+      } catch (err) {
+        if (err instanceof ApiError && err.code === "mfa_code_required") setNeedsCode(true);
+        throw err;
+      }
+    });
+    if (done) showToast({ text: t("mobile.data.deleted") });
   }
 
   return (
@@ -125,12 +135,13 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         onChangeText={setPassword}
         onSubmitEditing={() => void confirm()}
       />
+      {needsCode ? <CodeField value={code} onChange={setCode} onSubmit={() => void confirm()} /> : null}
       <ErrorText>{error}</ErrorText>
       <Button
         variant="danger"
         label={t("privacy.deleteConfirm")}
         loading={busy}
-        disabled={!password || file.busy}
+        disabled={!password || (needsCode && !code) || file.busy}
         onPress={() => void confirm()}
       />
       <Button label={t("common.cancel")} disabled={busy} onPress={onClose} />

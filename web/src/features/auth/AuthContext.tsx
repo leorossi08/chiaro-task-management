@@ -13,12 +13,14 @@ import { forgetAccount } from "./localData";
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  /** Rejects with `mfa_required` and a challenge when a code is also needed. */
   login: (email: string, password: string) => Promise<void>;
+  verifyLogin: (challenge: string, code: string, trustBrowser: boolean) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateName: (name: string) => Promise<void>;
   setReminders: (reminders: number[]) => Promise<void>;
-  deleteAccount: (password: string) => Promise<void>;
+  deleteAccount: (password: string, code?: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -50,6 +52,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(logged);
   }, []);
 
+  const verifyLogin = useCallback(
+    async (challenge: string, code: string, trustBrowser: boolean) => {
+      setUser(await authApi.verifyLogin({ challenge, code, trust_browser: trustBrowser }));
+    },
+    [],
+  );
+
   const register = useCallback(async (name: string, email: string, password: string) => {
     const created = await authApi.register({ name, email, password });
     setUser(created);
@@ -71,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = user?.id;
   const deleteAccount = useCallback(
-    async (password: string) => {
-      await authApi.deleteAccount({ password });
+    async (password: string, code?: string) => {
+      await authApi.deleteAccount({ password, code });
       if (userId) forgetAccount(userId);
       setUser(null);
     },
@@ -81,7 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, updateName, setReminders, deleteAccount }}
+      value={{
+        user,
+        loading,
+        login,
+        verifyLogin,
+        register,
+        logout,
+        updateName,
+        setReminders,
+        deleteAccount,
+      }}
     >
       {children}
     </AuthContext.Provider>

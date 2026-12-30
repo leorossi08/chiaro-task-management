@@ -144,6 +144,11 @@ const pt = {
     hidePassword: "Esconder senha",
     read: "Ler o aviso de privacidade",
   },
+  twoFactor: {
+    open: "Abrir no app autenticador",
+    noApp: "Nenhum app autenticador abriu. Instale um, ou digite a chave nele.",
+    openHint: "Toque para passar a chave ao app autenticador deste celular.",
+  },
   profile: {
     theme: "Tema",
     system: "Do sistema",
@@ -313,6 +318,11 @@ const en: Strings = {
     hidePassword: "Hide password",
     read: "Read the privacy notice",
   },
+  twoFactor: {
+    open: "Open in the authenticator app",
+    noApp: "No authenticator app opened. Install one, or type the key in it.",
+    openHint: "Tap to send the key to the authenticator app on this phone.",
+  },
   profile: {
     theme: "Theme",
     system: "System",
@@ -479,6 +489,11 @@ const it: Strings = {
     showPassword: "Mostra password",
     hidePassword: "Nascondi password",
     read: "Leggi l'informativa sulla privacy",
+  },
+  twoFactor: {
+    open: "Apri nell'app di autenticazione",
+    noApp: "Nessuna app di autenticazione si è aperta. Installane una o digita la chiave.",
+    openHint: "Tocca per passare la chiave all'app di autenticazione di questo telefono.",
   },
   profile: {
     theme: "Tema",

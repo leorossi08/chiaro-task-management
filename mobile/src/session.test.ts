@@ -11,11 +11,22 @@ let api: FakeApi;
 let saved: Credentials | null;
 let databases: Map<string, Db>;
 let accessValid: boolean;
+let secondStep: boolean;
 let revoked: number;
 let online: boolean;
 let session: Session;
 
 const send: Send = async (request) => {
+  if (request.path === "/auth/device-sessions" && secondStep) {
+    throw new ApiError(401, "mfa_required", "desafio");
+  }
+  if (request.path === "/auth/device-sessions/verify") {
+    const { challenge, code } = request.body as Record<string, string>;
+    if (challenge !== "desafio" || code !== "123456") throw new ApiError(422, "mfa_code_invalid");
+    accessValid = true;
+    const user = { id: "u1", name: "Ana", email: "ana@chiaro.app" };
+    return { status: 201, etag: null, data: { user, access_token: "a", key: "k" } as never };
+  }
   if (request.path === "/auth/device-sessions" && request.method === "POST") {
     accessValid = true;
     const { email } = request.body as { email: string };
@@ -61,6 +72,7 @@ beforeEach(() => {
   saved = null;
   databases = new Map();
   accessValid = true;
+  secondStep = false;
   revoked = 0;
   online = true;
 });
@@ -154,4 +166,25 @@ it("deletes the account and erases the phone only after the server confirms", as
   expect(session.state.phase).toBe("signedOut");
   expect(databases.size).toBe(0);
   expect(saved).toBeNull();
+});
+
+it("opens nothing before the code, and keeps unsent changes when signing in again", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().store.write(change);
+  await loseAccess(); // As when two-step verification is turned on elsewhere.
+
+  secondStep = true;
+  const missing = { code: "mfa_required", challenge: "desafio" };
+  await expect(session.login("ana@chiaro.app", "segredo")).rejects.toMatchObject(missing);
+  await expect(session.verifyLogin("desafio", "000000")).rejects.toMatchObject({
+    code: "mfa_code_invalid",
+  });
+  expect(account().needsLogin).toBe(true);
+
+  await session.verifyLogin("desafio", "123456");
+  secondStep = false;
+  await account().syncer.sync();
+  expect(account().needsLogin).toBe(false);
+  expect(api.projects.map((project) => project.name)).toContain("Casa");
 });

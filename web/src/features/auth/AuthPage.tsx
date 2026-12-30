@@ -6,11 +6,13 @@ import { Logo } from "../../shared/ui/Logo";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { ApiError } from "../../shared/lib/api";
 import { Footer } from "../../shared/layout/Footer";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { forgotPassword } from "./api";
 import { useAuth } from "./AuthContext";
+import { CodeStep } from "./CodeStep";
 import { PrivacyModal } from "./PrivacyModal";
 
 export function AuthPage({ initialNotice = null }: { initialNotice?: string | null }) {
@@ -24,7 +26,15 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  /** Back to the password, with the reason when there is one. */
+  function leaveCode(reason: string | null) {
+    setChallenge(null);
+    setPassword("");
+    setError(reason);
+  }
 
   function show(next: "login" | "register" | "forgot") {
     setMode(next);
@@ -47,7 +57,8 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
         setNotice(t("auth.forgot.sent"));
       }
     } catch (err) {
-      setError(translateApiError(err, t));
+      if (err instanceof ApiError && err.challenge) setChallenge(err.challenge);
+      else setError(translateApiError(err, t));
     } finally {
       setSubmitting(false);
     }
@@ -83,110 +94,116 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
           </div>
 
           <div className="rounded-[8px] border border-line bg-surface p-5 sm:p-6">
-            <div className="mb-5 sm:mb-6 flex gap-2 border-b border-line pb-4">
-              <Button
-                variant={mode === "login" ? "primary" : "secondary"}
-                size="sm"
-                className="flex-1"
-                onClick={() => show("login")}
-              >
-                {t("auth.login.tab")}
-              </Button>
-              <Button
-                variant={mode === "register" ? "primary" : "secondary"}
-                size="sm"
-                className="flex-1"
-                onClick={() => show("register")}
-              >
-                {t("auth.register.tab")}
-              </Button>
-            </div>
+            {challenge ? (
+              <CodeStep challenge={challenge} onLeave={leaveCode} />
+            ) : (
+              <>
+                <div className="mb-5 sm:mb-6 flex gap-2 border-b border-line pb-4">
+                  <Button
+                    variant={mode === "login" ? "primary" : "secondary"}
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => show("login")}
+                  >
+                    {t("auth.login.tab")}
+                  </Button>
+                  <Button
+                    variant={mode === "register" ? "primary" : "secondary"}
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => show("register")}
+                  >
+                    {t("auth.register.tab")}
+                  </Button>
+                </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              {mode === "register" ? (
-                <Input
-                  id="auth-name"
-                  label={t("auth.fields.name")}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("auth.fields.namePlaceholder")}
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  autoComplete="name"
-                />
-              ) : null}
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                  {mode === "register" ? (
+                    <Input
+                      id="auth-name"
+                      label={t("auth.fields.name")}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t("auth.fields.namePlaceholder")}
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      autoComplete="name"
+                    />
+                  ) : null}
 
-              <Input
-                id="auth-email"
-                label={t("auth.fields.email")}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t("auth.fields.emailPlaceholder")}
-                required
-                autoComplete="email"
-              />
+                  <Input
+                    id="auth-email"
+                    label={t("auth.fields.email")}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t("auth.fields.emailPlaceholder")}
+                    required
+                    autoComplete="email"
+                  />
 
-              {mode === "forgot" ? (
-                <p className="text-xs text-muted">{t("auth.forgot.hint")}</p>
-              ) : (
-                <Input
-                  id="auth-password"
-                  label={t("auth.fields.password")}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    mode === "register"
-                      ? t("auth.register.passwordPlaceholder")
-                      : t("auth.login.passwordPlaceholder")
-                  }
-                  required
-                  minLength={mode === "register" ? 8 : 1}
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                />
-              )}
+                  {mode === "forgot" ? (
+                    <p className="text-xs text-muted">{t("auth.forgot.hint")}</p>
+                  ) : (
+                    <Input
+                      id="auth-password"
+                      label={t("auth.fields.password")}
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={
+                        mode === "register"
+                          ? t("auth.register.passwordPlaceholder")
+                          : t("auth.login.passwordPlaceholder")
+                      }
+                      required
+                      minLength={mode === "register" ? 8 : 1}
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    />
+                  )}
 
-              {mode === "register" ? (
-                <p className="text-xs text-muted">{t("privacy.signupNotice")}</p>
-              ) : null}
+                  {mode === "register" ? (
+                    <p className="text-xs text-muted">{t("privacy.signupNotice")}</p>
+                  ) : null}
 
-              {notice ? (
-                <p role="status" className="rounded-[8px] border border-line px-3 py-2 text-xs">
-                  {notice}
-                </p>
-              ) : null}
+                  {notice ? (
+                    <p role="status" className="rounded-[8px] border border-line px-3 py-2 text-xs">
+                      {notice}
+                    </p>
+                  ) : null}
 
-              {error ? (
-                <p
-                  role="alert"
-                  className="rounded-[8px] border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger"
-                >
-                  {error}
-                </p>
-              ) : null}
+                  {error ? (
+                    <p
+                      role="alert"
+                      className="rounded-[8px] border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger"
+                    >
+                      {error}
+                    </p>
+                  ) : null}
 
-              <Button type="submit" variant="primary" disabled={submitting} className="mt-1 w-full">
-                {submitting
-                  ? t("common.wait")
-                  : mode === "login"
-                    ? t("auth.login.submit")
-                    : mode === "register"
-                      ? t("auth.register.submit")
-                      : t("auth.forgot.submit")}
-              </Button>
-            </form>
+                  <Button type="submit" variant="primary" disabled={submitting} className="mt-1 w-full">
+                    {submitting
+                      ? t("common.wait")
+                      : mode === "login"
+                        ? t("auth.login.submit")
+                        : mode === "register"
+                          ? t("auth.register.submit")
+                          : t("auth.forgot.submit")}
+                  </Button>
+                </form>
 
-            {mode !== "register" ? (
-              <button
-                type="button"
-                onClick={() => show(mode === "login" ? "forgot" : "login")}
-                className="mt-4 w-full cursor-pointer text-center text-xs text-muted underline hover:text-fg"
-              >
-                {mode === "login" ? t("auth.forgot.link") : t("auth.forgot.back")}
-              </button>
-            ) : null}
+                {mode !== "register" ? (
+                  <button
+                    type="button"
+                    onClick={() => show(mode === "login" ? "forgot" : "login")}
+                    className="mt-4 w-full cursor-pointer text-center text-xs text-muted underline hover:text-fg"
+                  >
+                    {mode === "login" ? t("auth.forgot.link") : t("auth.forgot.back")}
+                  </button>
+                ) : null}
+              </>
+            )}
 
             <button
               type="button"

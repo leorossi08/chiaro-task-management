@@ -1,6 +1,7 @@
 import { SCENES } from "@web/shared/theme/scene";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
+import KeyRound from "lucide-react-native/icons/key-round";
 import Languages from "lucide-react-native/icons/languages";
 import LogOut from "lucide-react-native/icons/log-out";
 import Palette from "lucide-react-native/icons/palette";
@@ -31,7 +32,7 @@ import { FONT_SIZES, THEME_CHOICES, useFontSize, useScene, useThemeChoice, useTo
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, outbox, store, usualReminders } = useAccount();
+  const { user, outbox, store, usualReminders, needsLogin } = useAccount();
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
@@ -103,6 +104,11 @@ export default function ProfileScreen() {
           label={t("mobile.sync.title")}
           detail={status.label}
           onPress={() => router.push("/sync")}
+        />
+        <Row
+          icon={KeyRound}
+          label={t("twoFactor.title")}
+          onPress={() => router.push(needsLogin ? "/reconnect" : "/two-factor")}
         />
         <Row
           icon={ShieldCheck}
