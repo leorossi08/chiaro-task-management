@@ -61,6 +61,8 @@ describe("visual editor", () => {
     await editor();
     await user.click(screen.getByRole("button", { name: "Caixa de seleção" }));
     expect(onChange).toHaveBeenLastCalledWith("- [ ] pagar luz");
+    // The editor scrolls to the cursor one frame after the focus: that has to work here too.
+    await new Promise((done) => requestAnimationFrame(done));
   });
 
   it.each(["![foto](https://x.test/a.png)", "<div>oi</div>", "texto[^1]\n\n[^1]: nota"])(
