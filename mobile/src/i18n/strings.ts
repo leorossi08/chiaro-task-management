@@ -103,6 +103,9 @@ const pt = {
   calendar: {
     title: "Calendário",
     today: "Hoje",
+    week: "Semana",
+    previousWeek: "Semana anterior",
+    nextWeek: "Próxima semana",
     month: "Mês",
     overdue: "Atrasadas",
     free: "Nada para hoje.",
@@ -277,6 +280,9 @@ const en: Strings = {
   calendar: {
     title: "Calendar",
     today: "Today",
+    week: "Week",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
     month: "Month",
     overdue: "Overdue",
     free: "Nothing for today.",
@@ -449,6 +455,9 @@ const it: Strings = {
   calendar: {
     title: "Calendario",
     today: "Oggi",
+    week: "Settimana",
+    previousWeek: "Settimana precedente",
+    nextWeek: "Settimana successiva",
     month: "Mese",
     overdue: "In ritardo",
     free: "Niente per oggi.",

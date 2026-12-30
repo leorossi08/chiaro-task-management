@@ -296,6 +296,9 @@ export const ptBR = {
     },
   },
   calendar: {
+    week: "Semana",
+    previousWeek: "Semana anterior",
+    nextWeek: "Próxima semana",
     month: "Mês",
     free: "Nada para hoje.",
     finish: "Concluir {{title}}",

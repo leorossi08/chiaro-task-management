@@ -298,6 +298,9 @@ export const enUS = {
     },
   },
   calendar: {
+    week: "Week",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
     month: "Month",
     free: "Nothing for today.",
     finish: "Finish {{title}}",

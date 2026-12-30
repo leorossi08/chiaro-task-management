@@ -14,8 +14,17 @@ import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 import { dayKey } from "./month";
 
+interface Section {
+  title?: string;
+  /** The title of the current day stands out. */
+  current?: boolean;
+  data: Task[];
+}
+
 interface DueTasksProps {
-  sections: { title?: string; data: Task[] }[];
+  sections: Section[];
+  /** Keeps the titles of the sections without tasks. */
+  keepEmpty?: boolean;
   now: Date;
   header: ReactElement;
   /** The due date of a task created here. */
@@ -27,7 +36,7 @@ interface DueTasksProps {
 }
 
 /** Tasks of every project, listed by due date. */
-export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksProps) {
+export function DueTasks({ sections, now, header, day, finish, drag, keepEmpty }: DueTasksProps) {
   const colors = useColors();
   const router = useRouter();
   const { projects, project } = useAccount();
@@ -35,7 +44,7 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
   const actions = useTaskActions();
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
-  const list = useRef<SectionList<Task, { title?: string; data: Task[] }>>(null);
+  const list = useRef<SectionList<Task, Section>>(null);
   const projectOf = (task: Task) => projects.find(({ id }) => id === task.project_id) ?? null;
 
   const handlers: DragHandlers<string> | null = drag
@@ -59,14 +68,20 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
       <DragArea drag={handlers} onHold={setActionsFor}>
         <SectionList
           ref={list}
-          sections={sections.filter(({ data }) => data.length > 0)}
+          sections={keepEmpty ? sections : sections.filter(({ data }) => data.length > 0)}
           keyExtractor={(task) => task.id}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={{ padding: 16, paddingBottom: 96 }}
           ListHeaderComponent={header}
           renderSectionHeader={({ section }) =>
             section.title ? (
-              <Text role="heading" size={14} color="muted" style={{ marginTop: 16 }}>
+              <Text
+                role="heading"
+                size={14}
+                font={section.current ? "semibold" : undefined}
+                color={section.current ? "fg" : "muted"}
+                style={{ marginTop: 16 }}
+              >
                 {section.title}
               </Text>
             ) : null
@@ -82,7 +97,9 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
                 now={now}
                 color={columnColors(projectOf(item), colors)[item.status]}
                 projectName={projects.length > 1 ? nameOf(projectOf(item)) : undefined}
-                onFinish={finish ? () => actions.finish(item) : undefined}
+                onFinish={
+                  finish && item.status !== "done" ? () => actions.finish(item) : undefined
+                }
                 onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
                 onActions={() => setActionsFor(item.id)}
               />

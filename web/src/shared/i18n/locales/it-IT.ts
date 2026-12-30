@@ -298,6 +298,9 @@ export const itIT = {
     },
   },
   calendar: {
+    week: "Settimana",
+    previousWeek: "Settimana precedente",
+    nextWeek: "Settimana successiva",
     month: "Mese",
     free: "Niente per oggi.",
     finish: "Completa {{title}}",

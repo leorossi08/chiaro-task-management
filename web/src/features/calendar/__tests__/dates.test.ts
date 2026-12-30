@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "../../tasks/types";
-import { dayKey, monthWeeks, moveToDay, tasksByDay, tasksForToday } from "../dates";
+import { dayKey, monthWeeks, moveToDay, tasksByDay, tasksForToday, weekOf } from "../dates";
 
 const at = (day: string, hour = "10:00") => new Date(`${day}T${hour}`).toISOString();
 const task = (id: string, due_at: string | null, status: Task["status"] = "todo") =>
@@ -13,6 +13,13 @@ describe("calendar dates", () => {
     expect(brazil).toHaveLength(5);
     expect(dayKey(brazil[0]![0]!)).toBe("2026-11-29");
     expect(dayKey(monthWeeks(2026, 11, "it-IT")[0]![0]!)).toBe("2026-11-30");
+  });
+
+  it("gives the week of a day, from the first day of the week of the language", () => {
+    const sunday = new Date(2027, 0, 3);
+    expect(weekOf(sunday, "pt-BR").map(dayKey)[0]).toBe("2027-01-03");
+    const italian = weekOf(sunday, "it-IT").map(dayKey);
+    expect([italian[0], italian[6]]).toEqual(["2026-12-28", "2027-01-03"]);
   });
 
   it("lists the tasks of a day by hour, with the finished ones last", () => {

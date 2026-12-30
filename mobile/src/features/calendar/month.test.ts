@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { task } from "@/test/fakeApi";
-import { dateOf, dayKey, monthWeeks, onDay, tasksByDay } from "./month";
+import { dateOf, dayKey, monthWeeks, onDay, tasksByDay, weekOf } from "./month";
 
 it("covers the month with whole weeks", () => {
   const weeks = monthWeeks(2027, 1, "pt-BR"); // February 2027 starts on a Monday.
@@ -10,6 +10,13 @@ it("covers the month with whole weeks", () => {
   const italian = monthWeeks(2027, 1, "it-IT");
   expect(italian).toHaveLength(4);
   expect(dayKey(italian[0]![0]!)).toBe("2027-02-01");
+});
+
+it("gives the week of a day, from the first day of the week of the language", () => {
+  const sunday = new Date(2027, 0, 3);
+  expect(weekOf(sunday, "pt-BR").map(dayKey)[0]).toBe("2027-01-03");
+  const italian = weekOf(sunday, "it-IT").map(dayKey);
+  expect([italian[0], italian[6]]).toEqual(["2026-12-28", "2027-01-03"]);
 });
 
 it("groups by the day on this phone, open tasks first", () => {

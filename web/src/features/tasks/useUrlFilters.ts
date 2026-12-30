@@ -9,7 +9,7 @@ const VALID_SORTS = new Set<TaskSort>([
   "title_asc",
 ]);
 
-const VIEWS: ViewMode[] = ["board", "today", "calendar", "stats", "trash", "pomodoro", "profile"];
+const VIEWS: ViewMode[] = ["board", "today", "week", "calendar", "stats", "trash", "pomodoro", "profile"];
 
 function readFiltersFromUrl(): TaskFilters {
   const params = new URLSearchParams(window.location.search);
