@@ -1,3 +1,4 @@
+import { newReach, OPEN_AGAIN_MS, OPEN_MS, sideAsked } from "@web/shared/lib/columnTurn";
 import { useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import Search from "lucide-react-native/icons/search";
@@ -36,11 +37,6 @@ function scrollStep(y: number, list: { y: number; height: number }): number {
   return depth <= 0 ? 0 : (above > below ? -1 : 1) * depth * MAX_STEP;
 }
 
-/** How long a dragged card waits at a side, or on a tab, before that column opens. */
-const OPEN_MS = 700;
-const SIDE = 44;
-const PULL = 24;
-
 interface Landing {
   id: string;
   status: TaskStatus;
@@ -74,7 +70,7 @@ export default function BoardScreen() {
   /** The column a dragged card is asking for, and since when. */
   const waiting = useRef<{ status: TaskStatus | null; since: number }>({ status: null, since: 0 });
   /** How far to each side the finger has been in this drag. */
-  const reach = useRef({ left: Infinity, right: -Infinity });
+  const reach = useRef(newReach());
   const list = useRef<FlatList<Task>>(null);
   const scrolled = useRef(0);
   const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
@@ -93,17 +89,8 @@ export default function BoardScreen() {
     if (tab) return tab.status;
     const area = boxOf("list");
     if (!area) return null;
-    // A card held near a side and moved up or down asks for nothing.
-    reach.current.left = Math.min(reach.current.left, finger.x);
-    reach.current.right = Math.max(reach.current.right, finger.x);
-    const column = order(active);
-    const { left, right } = reach.current;
-    if (finger.x > area.x + area.width - SIDE && finger.x - left > PULL) {
-      return COLUMNS[column + 1]?.status ?? null;
-    }
-    if (finger.x < area.x + SIDE && right - finger.x > PULL) {
-      return COLUMNS[column - 1]?.status ?? null;
-    }
+    const side = sideAsked(finger.x, { left: area.x, right: area.x + area.width }, reach.current);
+    if (side !== 0) return COLUMNS[order(active) + side]?.status ?? null;
     return null;
   }
   function land(next: Landing) {
@@ -118,7 +105,9 @@ export default function BoardScreen() {
     const asked = columnAsked(finger, boxOf);
     const opening = asked === active ? null : asked;
     if (opening !== waiting.current.status) {
-      waiting.current = { status: opening, since: Date.now() };
+      // Straight from one column to the next: the card is still at the side.
+      const extra = waiting.current.status ? OPEN_AGAIN_MS - OPEN_MS : 0;
+      waiting.current = { status: opening, since: Date.now() + extra };
     } else if (opening && Date.now() - waiting.current.since > OPEN_MS) {
       scrolled.current = 0;
       setActive(opening);
@@ -144,7 +133,7 @@ export default function BoardScreen() {
   }
   function drop(id: string, target: Landing | null) {
     setLanding(null);
-    reach.current = { left: Infinity, right: -Infinity };
+    reach.current = newReach();
     waiting.current = { status: null, since: 0 };
     const task = tasks.find((item) => item.id === id);
     if (!task || !target) return;
