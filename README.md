@@ -59,7 +59,7 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
 - **Recuperar senha**: link por e-mail (Brevo), válido por 30 minutos e uma vez só; trocar a senha encerra as sessões abertas.
 - **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
-- **Detalhes em Markdown** em cada tarefa, com visualização formatada e botão Raw/Preview enquanto você escreve.
+- **Detalhes em Markdown** em cada tarefa, com visualização formatada, botões para formatar sem conhecer Markdown e Raw/Preview enquanto você escreve.
 - **Tema claro e escuro**, com três tons de fundo em cada um, e colunas com cores próprias: roxo (a fazer), azul (fazendo) e verde (feito).
 - **Pomodoro**: botão de tomate flutuante com foco de 25 min, pausas de 5 e 15, e contagem que continua com o painel fechado.
 - **Desempenho**: horas de pomodoro e tarefas concluídas em 7 dias, 30 dias ou 12 semanas, por projeto, comparadas com o período anterior. O histórico começa na migração `0005`.

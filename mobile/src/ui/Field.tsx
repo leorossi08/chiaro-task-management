@@ -1,20 +1,23 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { FONTS, Label } from "./Text";
 import { useColors } from "./theme";
 
 interface FieldProps extends TextInputProps {
   label: string;
+  /** Takes the place of the label above the box, which screen readers still say. */
+  header?: ReactNode;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
   /** Sits inside the box, on the right. */
   trailing?: ReactNode;
 }
 
-export function Field({ label, trailing, multiline, style, ...props }: FieldProps) {
+export function Field({ label, header, trailing, multiline, style, ref, ...props }: FieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Label>{label}</Label>
+      {header ?? <Label>{label}</Label>}
       <View
         style={{
           flexDirection: "row",
@@ -25,6 +28,7 @@ export function Field({ label, trailing, multiline, style, ...props }: FieldProp
         }}
       >
         <TextInput
+          ref={ref}
           aria-label={label}
           multiline={multiline}
           placeholderTextColor={colors.subtle}

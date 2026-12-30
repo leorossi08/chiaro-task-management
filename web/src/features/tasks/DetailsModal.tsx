@@ -68,7 +68,6 @@ export function DetailsModal({ task, onClose, onSave }: DetailsModalProps) {
             placeholder={t("details.placeholder")}
             autoFocus
           />
-          <p className="text-xs text-subtle">{t("details.hint")}</p>
           {error ? <p className="text-xs text-danger">{error}</p> : null}
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button size="sm" onClick={close}>

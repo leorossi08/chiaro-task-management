@@ -41,6 +41,10 @@ O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; es
 - **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
 - **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
 
+## Detalhes em Markdown
+
+Os detalhes de uma tarefa abrem formatados. **Raw** mostra o texto para editar, com botões de formatação para quem não conhece Markdown, e **Preview** volta à visualização, como no site. O app lê o texto com o mesmo interpretador do site (`remark`) e desenha com componentes nativos (`src/features/tasks/Markdown.tsx`). HTML aparece como texto, imagens viram links e só abrem endereços `http`, `https` e `mailto`. O que cada botão muda no texto fica em `web/src/shared/lib/formatMarkdown.ts`, usado também pelo site.
+
 ## Segurar e arrastar
 
 Segurar um card e arrastar funciona em dois lugares. Segurar e soltar sem arrastar abre as ações da tarefa.
