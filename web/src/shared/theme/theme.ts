@@ -18,6 +18,9 @@ export const TONES = {
 
 export type ToneId = (typeof TONES)[Theme][number]["id"];
 
+export const FONT_SIZES = ["small", "medium", "large"] as const;
+export type FontSize = (typeof FONT_SIZES)[number];
+
 const listeners = new Set<() => void>();
 
 function currentTheme(): Theme {
@@ -28,6 +31,11 @@ function currentTone(): ToneId {
   const tones = TONES[currentTheme()];
   const saved = document.documentElement.dataset.tone;
   return (tones.find((tone) => tone.id === saved) ?? tones[0]).id;
+}
+
+function currentFontSize(): FontSize {
+  const saved = document.documentElement.dataset.fontSize;
+  return saved === "small" || saved === "large" ? saved : "medium";
 }
 
 function read(key: string): string | null {
@@ -53,6 +61,10 @@ export function applySavedTheme() {
   const theme = saved === "light" || saved === "dark" ? saved : system;
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.tone = read(`chiaro.tone.${theme}`) ?? "";
+  const fontSize = read("chiaro.fontSize");
+  if (fontSize === "small" || fontSize === "medium" || fontSize === "large") {
+    document.documentElement.dataset.fontSize = fontSize;
+  }
   syncThemeColor();
 }
 
@@ -73,6 +85,13 @@ export function setTheme(theme: Theme, tone?: ToneId) {
   listeners.forEach((listener) => listener());
 }
 
+/** Scales the interface text size across the app. */
+export function setFontSize(size: FontSize) {
+  document.documentElement.dataset.fontSize = size;
+  save("chiaro.fontSize", size);
+  listeners.forEach((listener) => listener());
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -84,4 +103,8 @@ export function useTheme(): { theme: Theme; tone: ToneId } {
   const theme = useSyncExternalStore(subscribe, currentTheme);
   const tone = useSyncExternalStore(subscribe, currentTone);
   return { theme, tone };
+}
+
+export function useFontSize(): FontSize {
+  return useSyncExternalStore(subscribe, currentFontSize);
 }

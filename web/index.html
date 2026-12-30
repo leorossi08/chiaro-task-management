@@ -19,6 +19,10 @@
         document.documentElement.dataset.theme = theme;
         try {
           document.documentElement.dataset.tone = localStorage.getItem("chiaro.tone." + theme) || "";
+          var fontSize = localStorage.getItem("chiaro.fontSize");
+          if (fontSize === "small" || fontSize === "medium" || fontSize === "large") {
+            document.documentElement.dataset.fontSize = fontSize;
+          }
         } catch (e) {}
       })();
     </script>

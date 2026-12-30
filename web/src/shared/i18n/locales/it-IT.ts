@@ -232,6 +232,12 @@ export const itIT = {
       paper: "Carta",
       mist: "Grigio",
     },
+    fontSize: "Dimensione del testo",
+    fontSizes: {
+      small: "Piccolo",
+      medium: "Predefinito",
+      large: "Grande",
+    },
   },
   calendar: {
     month: "Mese",

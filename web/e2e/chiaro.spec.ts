@@ -58,7 +58,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
 
   // Search filter synced to URL
-  await page.getByLabel("Buscar tarefas").fill("README");
+  await page.getByRole("searchbox", { name: "Buscar tarefas" }).fill("README");
   await expect(page).toHaveURL(/q=README/);
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar" }).first().click();

@@ -230,6 +230,12 @@ export const ptBR = {
       paper: "Papel",
       mist: "Cinza",
     },
+    fontSize: "Tamanho da fonte",
+    fontSizes: {
+      small: "Pequena",
+      medium: "Padrão",
+      large: "Grande",
+    },
   },
   calendar: {
     month: "Mês",

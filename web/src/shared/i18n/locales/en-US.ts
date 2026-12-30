@@ -232,6 +232,12 @@ export const enUS = {
       paper: "Paper",
       mist: "Gray",
     },
+    fontSize: "Font size",
+    fontSizes: {
+      small: "Small",
+      medium: "Default",
+      large: "Large",
+    },
   },
   calendar: {
     month: "Month",

@@ -38,6 +38,14 @@
   color-scheme: dark;
 }
 
+:root[data-font-size="small"] {
+  font-size: 14px;
+}
+
+:root[data-font-size="large"] {
+  font-size: 18px;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
   --color-logo-1: #d4d4d8;

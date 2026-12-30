@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { LanguageToggle } from "../../shared/i18n/LanguageToggle";
 import { setTheme, useTheme } from "../../shared/theme/theme";
+import { FontSizePicker } from "../../shared/theme/FontSizePicker";
 import { TonePicker } from "../../shared/theme/TonePicker";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -142,6 +143,14 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
           {t("theme.background")}
         </span>
         <TonePicker />
+      </div>
+
+      {/* Font size */}
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted">
+          {t("theme.fontSize")}
+        </span>
+        <FontSizePicker />
       </div>
 
       {/* Language */}
