@@ -186,7 +186,7 @@ export const ptBR = {
         title: "Pelo site, sem o app",
         step1: "Abra o Chiaro neste site e entre com seu e-mail e senha.",
         step2: "Abra o Perfil e toque em “Excluir conta”.",
-        step3: "Digite sua senha e confirme. A exclusão acontece na hora.",
+        step3: "Digite sua senha, e um código se usa a verificação em duas etapas, e confirme. A exclusão acontece na hora.",
       },
       email: {
         title: "Se você não consegue entrar",
@@ -194,7 +194,7 @@ export const ptBR = {
       },
       removed: {
         title: "O que é apagado",
-        body: "Nome, e-mail, senha (guardada só como hash), projetos, tarefas, histórico de conclusão, focos do pomodoro e aparelhos conectados. Não dá para desfazer. Se quiser guardar uma cópia, use “Baixar meus dados” no Perfil antes.",
+        body: "Nome, e-mail, senha (guardada só como hash), projetos, tarefas, histórico de conclusão, focos do pomodoro, aparelhos conectados e verificação em duas etapas. Não dá para desfazer. Se quiser guardar uma cópia, use “Baixar meus dados” no Perfil antes.",
       },
       kept: {
         title: "O que ainda fica por um tempo",

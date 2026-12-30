@@ -188,7 +188,7 @@ export const enUS = {
         title: "On the site, without the app",
         step1: "Open Chiaro on this site and sign in with your e-mail and password.",
         step2: "Open the Profile and choose “Delete account”.",
-        step3: "Type your password and confirm. The account is deleted right away.",
+        step3: "Type your password, and a code if you use two-step verification, and confirm. The account is deleted right away.",
       },
       email: {
         title: "If you cannot sign in",
@@ -196,7 +196,7 @@ export const enUS = {
       },
       removed: {
         title: "What is deleted",
-        body: "Name, e-mail, password (kept only as a hash), projects, tasks, completion history, pomodoro sessions and connected devices. This cannot be undone. To keep a copy, use “Download my data” in the Profile first.",
+        body: "Name, e-mail, password (kept only as a hash), projects, tasks, completion history, pomodoro sessions, connected devices and two-step verification. This cannot be undone. To keep a copy, use “Download my data” in the Profile first.",
       },
       kept: {
         title: "What stays for a while",

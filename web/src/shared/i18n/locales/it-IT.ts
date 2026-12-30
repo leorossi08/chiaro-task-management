@@ -188,7 +188,7 @@ export const itIT = {
         title: "Dal sito, senza l'app",
         step1: "Apri Chiaro su questo sito e accedi con e-mail e password.",
         step2: "Apri il Profilo e scegli “Elimina account”.",
-        step3: "Scrivi la password e conferma. L'account viene eliminato subito.",
+        step3: "Scrivi la password, e un codice se usi la verifica in due passaggi, e conferma. L'account viene eliminato subito.",
       },
       email: {
         title: "Se non riesci ad accedere",
@@ -196,7 +196,7 @@ export const itIT = {
       },
       removed: {
         title: "Cosa viene eliminato",
-        body: "Nome, e-mail, password (conservata solo come hash), progetti, attività, cronologia di completamento, sessioni del pomodoro e dispositivi collegati. Non si può annullare. Per tenere una copia, usa prima “Scarica i miei dati” nel Profilo.",
+        body: "Nome, e-mail, password (conservata solo come hash), progetti, attività, cronologia di completamento, sessioni del pomodoro, dispositivi collegati e verifica in due passaggi. Non si può annullare. Per tenere una copia, usa prima “Scarica i miei dati” nel Profilo.",
       },
       kept: {
         title: "Cosa resta per un po'",
