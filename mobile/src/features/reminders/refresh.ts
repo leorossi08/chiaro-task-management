@@ -1,20 +1,25 @@
+import { REMINDER_CHOICES } from "@web/shared/lib/reminder";
 import i18n from "i18next";
 import type { Store } from "@/data/store";
-import type { ReminderChoice } from "@/data/types";
 import { lock } from "@/features/lock/lock";
 import { appLanguage } from "@/i18n";
 import { formatDate, formatTime, hasTime } from "@/i18n/format";
 import { notices } from "@/platform/notifications";
 import { prefs } from "@/platform/prefs";
-import { applyReminders, planReminders, REMINDER_CHOICES } from "./plan";
+import { applyReminders, planReminders } from "./plan";
 
-const KEY = "chiaro.reminders";
+const OLD_KEY= "chiaro.reminders";
 
-export const usualReminder = {
-  get: (): ReminderChoice =>
-    REMINDER_CHOICES.find((choice) => choice === prefs.get(KEY)) ?? "onTime",
-  set: (choice: ReminderChoice) => prefs.set(KEY, choice),
-};
+/** Until version 0.3 the usual choice was kept on each phone. It moves to the account once. */
+async function moveOldChoice(store: Store) {
+  const old = prefs.get(OLD_KEY);
+  if (old === null) return;
+  const reminder = REMINDER_CHOICES.find((choice) => choice === old);
+  if (reminder) {
+    await store.write({ type: "user.update", id: "me", at: new Date().toISOString(), reminder });
+  }
+  prefs.remove(OLD_KEY);
+}
 
 let queue: Promise<void> = Promise.resolve();
 
@@ -27,18 +32,18 @@ function applying(work: () => Promise<void>): Promise<void> {
 /** Schedules what the local copy asks for. Works with the app closed, outside of React. */
 export const refreshReminders = (store: Store) =>
   applying(async () => {
-    const [tasks, projects, chosen, snoozed] = await Promise.all([
+    await moveOldChoice(store);
+    const [tasks, projects, usual, snoozed] = await Promise.all([
       store.tasks(),
       store.projects(),
-      store.reminders(),
+      store.usualReminder(),
       store.snoozes(),
     ]);
     const language = appLanguage();
     const wanted = planReminders({
       tasks,
-      chosen,
       snoozed,
-      usual: usualReminder.get(),
+      usual,
       now: new Date(),
       hidden: lock.enabled() ? i18n.t("mobile.reminders.hidden") : null,
       describe(task, dueAt) {

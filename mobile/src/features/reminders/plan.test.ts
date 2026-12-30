@@ -13,9 +13,9 @@ function plan(
   chosen: [string, ReminderChoice][] = [],
   more: { snoozed?: Map<string, Snooze>; hidden?: string } = {},
 ) {
+  const own = new Map(chosen);
   return planReminders({
-    tasks,
-    chosen: new Map(chosen),
+    tasks: tasks.map((entry) => ({ ...entry, reminder: own.get(entry.id) ?? null })),
     usual: "onTime",
     snoozed: more.snoozed ?? new Map(),
     hidden: more.hidden ?? null,

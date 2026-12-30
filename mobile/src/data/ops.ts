@@ -1,5 +1,5 @@
 import type { Db } from "./db";
-import type { ProjectChanges, TaskFields, TaskStatus } from "./types";
+import type { ProjectChanges, ReminderChoice, TaskFields, TaskStatus } from "./types";
 
 /**
  * A change made on the phone. It is applied to the local copy at once and waits in the outbox
@@ -14,6 +14,8 @@ export type Op =
   | ({ type: "task.move"; id: string; at: string; status: TaskStatus; position: number } & Repeats)
   /** A pomodoro that reached the end, at `at`. Nothing on the phone shows it, only Performance. */
   | { type: "focus.record"; id: string; at: string; project_id: string | null; seconds: number }
+  /** The usual reminder of the account. The id is always "me". */
+  | { type: "user.update"; id: "me"; at: string; reminder: ReminderChoice }
   | { type: "task.delete" | "task.restore" | "task.purge"; id: string; at: string };
 
 interface Repeats {
@@ -68,6 +70,7 @@ export function toApiCall(op: Op): ApiCall {
           ...op.changes,
           ...(op.changes.due_at === null ? { clear_due_at: true } : {}),
           ...(op.changes.repeat === null ? { clear_repeat: true } : {}),
+          ...(op.changes.reminder === null ? { clear_reminder: true } : {}),
           ...completion(op.changes.status, op.at, op.next_due_at),
         },
       };
@@ -82,6 +85,8 @@ export function toApiCall(op: Op): ApiCall {
       const body = { project_id, seconds, ended_at: at };
       return { method: "PUT", path: `/focus-sessions/${op.id}`, body };
     }
+    case "user.update":
+      return { method: "PATCH", path: "/auth/me", body: { reminder: op.reminder } };
     case "task.delete":
       return { method: "DELETE", path: task };
     case "task.restore":
@@ -91,10 +96,16 @@ export function toApiCall(op: Op): ApiCall {
   }
 }
 
+/** Where the local copy keeps the usual reminder of the account. */
+export const USUAL_REMINDER = "reminder";
+
 /** Repeats on the local copy what the API will do. A missing item is simply skipped. */
 export async function applyOp(db: Db, op: Op): Promise<void> {
   switch (op.type) {
     case "focus.record":
+      return;
+    case "user.update":
+      await db.runAsync("INSERT OR REPLACE INTO meta VALUES (?, ?)", [USUAL_REMINDER, op.reminder]);
       return;
     case "project.create":
       await db.runAsync("INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)", [
@@ -112,12 +123,12 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
       }
       return;
     case "task.create": {
-      const { title, description, status, due_at, tags, repeat } = op.fields;
+      const { title, description, status, due_at, tags, repeat, reminder } = op.fields;
       await db.runAsync(
         `INSERT OR IGNORE INTO tasks
            (id, project_id, title, description, status, position, due_at, tags, created_at, updated_at,
-            repeat)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            repeat, reminder)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           op.id,
           op.project_id,
@@ -130,6 +141,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
           op.at,
           op.at,
           due_at ? (repeat ?? null) : null,
+          reminder ?? null,
         ],
       );
       return;
@@ -138,7 +150,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
       const task = await place(db, op.id);
       if (!task || task.deleted_at) return;
       const { status, tags, ...text } = op.changes;
-      for (const key of ["title", "description", "due_at", "repeat"] as const) {
+      for (const key of ["title", "description", "due_at", "repeat", "reminder"] as const) {
         const value = text[key];
         if (value !== undefined) {
           await db.runAsync(`UPDATE tasks SET ${key} = ? WHERE id = ?`, [value, op.id]);
@@ -212,15 +224,11 @@ async function passOn(
   );
   await db.runAsync(
     `INSERT OR IGNORE INTO tasks
-       SELECT ?, project_id, title, description, 'todo', ?, ?, tags, NULL, ?, ?, repeat, ?
+       SELECT ?, project_id, title, description, 'todo', ?, ?, tags, NULL, ?, ?, repeat, ?, reminder
        FROM tasks WHERE id = ?`,
     [next, await endOfColumn(db, task.project_id, "todo"), next_due_at, at, at, task.series, id],
   );
   await db.runAsync("UPDATE tasks SET repeat = NULL, series = ? WHERE id = ?", [task.series, id]);
-  await db.runAsync(
-    "INSERT OR IGNORE INTO reminders SELECT ?, choice FROM reminders WHERE task_id = ?",
-    [next, id],
-  );
 }
 
 interface Place {

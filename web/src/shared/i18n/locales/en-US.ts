@@ -300,6 +300,23 @@ export const enUS = {
       title: "Edit task",
       submit: "Save changes",
     },
+    reminder: {
+      label: "Reminder",
+      title: "Reminders",
+      usual: "Usual ({{choice}})",
+      where: "The reminder arrives on your phone, through the Chiaro app.",
+      explain:
+        "Used for tasks with a due date where you do not choose another reminder. It arrives on your phone, through the Chiaro app.",
+      choices: {
+        off: "None",
+        onTime: "On time",
+        tenMinutes: "10 min before",
+        oneHour: "1 hour before",
+        oneDay: "1 day before",
+      },
+      /** For a due date without an hour. */
+      dayChoices: { onTime: "That day, 9 AM", oneDay: "Day before, 9 AM" },
+    },
     repeat: {
       label: "Repeat",
       none: "Does not repeat",

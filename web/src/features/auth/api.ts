@@ -1,9 +1,12 @@
 import { apiRequest } from "../../shared/lib/api";
+import type { ReminderChoice } from "../../shared/lib/reminder";
 
 export interface User {
   id: string;
   name: string;
   email: string;
+  /** For the tasks without a reminder of their own. */
+  reminder: ReminderChoice;
   created_at: string;
   updated_at: string;
 }
@@ -44,6 +47,9 @@ export function logout(): Promise<void> {
   return apiRequest<void>("/auth/logout", { method: "POST" });
 }
 
-export function updateProfile(payload: { name: string }): Promise<User> {
+export function updateProfile(payload: {
+  name?: string;
+  reminder?: ReminderChoice;
+}): Promise<User> {
   return apiRequest<User>("/auth/me", { method: "PATCH", body: payload });
 }

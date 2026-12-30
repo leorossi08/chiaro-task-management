@@ -8,11 +8,13 @@ import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
 import { parseTask } from "../../shared/lib/parseTask";
 import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/repeat";
+import type { ReminderChoice } from "../../shared/lib/reminder";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
 import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { ReminderField } from "./ReminderField";
 import { RepeatField } from "./RepeatField";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
@@ -24,6 +26,7 @@ export interface TaskFormValues {
   clear_due_at: boolean;
   tags: string[];
   repeat: string | null;
+  reminder: ReminderChoice | null;
   /** Only sent when creating a task. */
   project_id?: string;
 }
@@ -39,6 +42,7 @@ interface TaskModalProps {
   task: Task | null;
   projects: Project[];
   currentProjectId: string | null;
+  usualReminder: ReminderChoice;
   onClose: () => void;
   onSubmit: (values: TaskFormValues) => Promise<void>;
 }
@@ -50,6 +54,7 @@ export function TaskModal({
   task,
   projects,
   currentProjectId,
+  usualReminder,
   onClose,
   onSubmit,
 }: TaskModalProps) {
@@ -60,6 +65,7 @@ export function TaskModal({
   const [dueDate, setDueDate] = useState("");
   const [dueTime, setDueTime] = useState("");
   const [repeat, setRepeat] = useState<RepeatChoice>(() => readRepeat(null));
+  const [reminder, setReminder] = useState<ReminderChoice | null>(null);
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -73,6 +79,7 @@ export function TaskModal({
       setTitle(task.title);
       setDescription(task.description);
       setRepeat(readRepeat(task.repeat));
+      setReminder(task.reminder);
       setStatus(task.status);
       const [date = "", time = ""] = toDateTimeLocalValue(task.due_at).split("T");
       setDueDate(date);
@@ -82,6 +89,7 @@ export function TaskModal({
       setTitle("");
       setDescription("");
       setRepeat(readRepeat(null));
+      setReminder(null);
       setStatus(initialStatus);
       setDueDate(initialDay);
       setDueTime("");
@@ -151,6 +159,7 @@ export function TaskModal({
         clear_due_at: clearDue,
         tags: finalTags,
         repeat: sameRule ? task.repeat : rule,
+        reminder,
         project_id: task ? undefined : projectId || undefined,
       });
       onClose();
@@ -279,6 +288,15 @@ export function TaskModal({
         {/* A task that is already done has passed its repetition on. */}
         {dueIso && task?.status !== "done" ? (
           <RepeatField value={repeat} due={new Date(dueIso)} onChange={setRepeat} />
+        ) : null}
+
+        {dueIso ? (
+          <ReminderField
+            value={reminder}
+            usual={usualReminder}
+            timed={!toDateTimeLocalValue(dueIso).endsWith(END_OF_DAY)}
+            onChange={setReminder}
+          />
         ) : null}
 
         {dueIso && finalTitle ? (

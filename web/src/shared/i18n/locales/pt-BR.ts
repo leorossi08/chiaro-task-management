@@ -298,6 +298,23 @@ export const ptBR = {
       title: "Editar tarefa",
       submit: "Salvar alterações",
     },
+    reminder: {
+      label: "Lembrete",
+      title: "Lembretes",
+      usual: "Padrão ({{choice}})",
+      where: "O aviso chega no celular, pelo app do Chiaro.",
+      explain:
+        "Vale para as tarefas com prazo em que você não escolher outro lembrete. O aviso chega no celular, pelo app do Chiaro.",
+      choices: {
+        off: "Não avisar",
+        onTime: "Na hora",
+        tenMinutes: "10 min antes",
+        oneHour: "1 hora antes",
+        oneDay: "1 dia antes",
+      },
+      /** For a due date without an hour. */
+      dayChoices: { onTime: "No dia, às 9h", oneDay: "Na véspera, às 9h" },
+    },
     repeat: {
       label: "Repetir",
       none: "Não repete",

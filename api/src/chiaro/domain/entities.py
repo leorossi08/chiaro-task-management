@@ -104,6 +104,16 @@ def following_id(task_id: UUID) -> UUID:
     return UUID(int=(task_id.int & ~mask) | ((task_id.int + 1) & mask))
 
 
+class Reminder(StrEnum):
+    """How long before the due date the phone warns. The API only keeps the choice."""
+
+    OFF = "off"
+    ON_TIME = "onTime"
+    TEN_MINUTES = "tenMinutes"
+    ONE_HOUR = "oneHour"
+    ONE_DAY = "oneDay"
+
+
 class TaskStatus(StrEnum):
     TODO = "todo"
     DOING = "doing"
@@ -127,6 +137,8 @@ class User:
     created_at: datetime
     updated_at: datetime
     last_seen_at: datetime
+    reminder: Reminder = Reminder.ON_TIME
+    """For the tasks without a choice of their own."""
 
     @classmethod
     def create(cls, *, name: str, email: str, password_hash: str) -> User:
@@ -143,6 +155,10 @@ class User:
 
     def rename(self, new_name: str) -> None:
         self.name = normalize_name(new_name)
+        self.updated_at = utc_now()
+
+    def choose_reminder(self, reminder: Reminder) -> None:
+        self.reminder = reminder
         self.updated_at = utc_now()
 
 
@@ -204,6 +220,8 @@ class Task:
     """Only on the open task: completing it passes the rule on to the next one."""
     series: UUID | None = None
     """Shared by the tasks of one repetition, from the first completion on."""
+    reminder: Reminder | None = None
+    """None follows the person's usual choice."""
     created_at: datetime = field(default_factory=utc_now)
     updated_at: datetime = field(default_factory=utc_now)
 
@@ -221,6 +239,7 @@ class Task:
         project_id: UUID | None = None,
         id: UUID | None = None,
         repeat: str | None = None,
+        reminder: Reminder | None = None,
     ) -> Task:
         now = utc_now()
         normalized_due = due_at.astimezone(UTC) if due_at is not None else None
@@ -237,6 +256,7 @@ class Task:
             project_id=project_id,
             # The next date is counted from the due date, so there is no repetition without one.
             repeat=normalize_repeat(repeat) if repeat and normalized_due else None,
+            reminder=reminder,
             created_at=now,
             updated_at=now,
         )
@@ -262,6 +282,8 @@ class Task:
         tags: list[str] | tuple[str, ...] | None = None,
         repeat: str | None = None,
         clear_repeat: bool = False,
+        reminder: Reminder | None = None,
+        clear_reminder: bool = False,
     ) -> None:
         if title is not None:
             self.title = normalize_title(title)
@@ -279,6 +301,8 @@ class Task:
             self.repeat = normalize_repeat(repeat)
         if clear_repeat or self.due_at is None:
             self.repeat = None
+        if reminder is not None or clear_reminder:
+            self.reminder = reminder
         self.updated_at = utc_now()
 
     def move(self, *, status: TaskStatus, position: int) -> None:
@@ -302,6 +326,7 @@ class Task:
             tags=self.tags,
             project_id=self.project_id,
             repeat=self.repeat,
+            reminder=self.reminder,
         )
         self.series = following.series = self.series or self.id
         self.repeat = None
@@ -320,6 +345,7 @@ class Task:
             tags=self.tags,
             project_id=self.project_id,
             repeat=self.repeat,
+            reminder=self.reminder,
         )
 
     def soft_delete(self) -> None:
