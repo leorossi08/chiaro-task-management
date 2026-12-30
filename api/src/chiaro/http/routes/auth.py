@@ -211,7 +211,9 @@ def update_me(
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
 ) -> UserResponse:
-    user = UpdateProfile(users=users).execute(user_id=user_id, name=body.name)
+    user = UpdateProfile(users=users).execute(
+        user_id=user_id, name=body.name, reminder=body.reminder
+    )
     return UserResponse.from_domain(user)
 
 

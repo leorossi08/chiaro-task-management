@@ -1,3 +1,4 @@
+import { reminderOptions } from "@web/shared/lib/reminder";
 import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";
 import type { ReminderChoice } from "@/data/types";
@@ -5,7 +6,6 @@ import { hasTime } from "@/i18n/format";
 import { Button } from "@/ui/Button";
 import { Choice } from "@/ui/Choice";
 import { Text } from "@/ui/Text";
-import { REMINDER_CHOICES } from "./plan";
 import { useReminders } from "./Reminders";
 
 interface ReminderFieldProps {
@@ -16,22 +16,16 @@ interface ReminderFieldProps {
 
 export function ReminderField({ due, value, onChange }: ReminderFieldProps) {
   const { t } = useTranslation();
-  const choices = t("mobile.reminders.choices", { returnObjects: true });
-  const dayChoices = t("mobile.reminders.dayChoices", { returnObjects: true });
-  // Minutes and hours before mean nothing without an hour: they count as "that day".
-  const options = hasTime(due)
-    ? REMINDER_CHOICES.map((choice) => ({ value: choice, label: choices[choice] }))
-    : [
-        { value: "off" as const, label: choices.off },
-        { value: "onTime" as const, label: dayChoices.onTime },
-        { value: "oneDay" as const, label: dayChoices.oneDay },
-      ];
+  const options = reminderOptions(hasTime(due)).map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }));
   const shown = options.some((option) => option.value === value) ? value : "onTime";
   return (
     <View style={{ gap: 8 }}>
       <Choice
         wrap
-        label={t("mobile.reminders.field")}
+        label={t("tasks.reminder.label")}
         value={shown}
         options={options}
         onChange={onChange}

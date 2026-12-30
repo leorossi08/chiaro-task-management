@@ -1,4 +1,11 @@
-import type { NoteHead, Project, Snapshot, Task, TaskStatus } from "@/data/types";
+import type {
+  NoteHead,
+  Project,
+  ReminderChoice,
+  Snapshot,
+  Task,
+  TaskStatus,
+} from "@/data/types";
 import type { Stroke } from "@/features/notes/strokes";
 import { ApiError, type ApiRequest, type Send } from "@/sync/api";
 
@@ -12,6 +19,7 @@ export class FakeApi {
   focus = new Map<string, unknown>();
   /** Null for an API that is older than the notes. */
   notes: (NoteHead & { strokes: Stroke[] })[] | null = [];
+  reminder: ReminderChoice = "onTime";
   maxTasks = 100;
   received: ApiRequest[] = [];
   /** One entry for each coming request; null lets it through. */
@@ -59,7 +67,7 @@ export class FakeApi {
     const [, resource, id, action] = path.split("/");
     if (resource === "sync") {
       const data: Snapshot = structuredClone({
-        user: { id: "u1", name: "Ana", email: "ana@chiaro.app" },
+        user: { id: "u1", name: "Ana", email: "ana@chiaro.app", reminder: this.reminder },
         projects: this.projects,
         tasks: this.tasks,
         notes: this.notes?.map(({ strokes: _, ...head }) => head),
@@ -82,6 +90,10 @@ export class FakeApi {
         others.push({ ...structuredClone(body as NoteHead & { strokes: Stroke[] }), id: id ?? "", created_at });
       }
       this.notes = others;
+      return {};
+    }
+    if (path === "/auth/me") {
+      this.reminder = (body as { reminder: ReminderChoice }).reminder;
       return {};
     }
     if (resource === "focus-sessions" && id) {
@@ -146,6 +158,7 @@ export function task(fields: Partial<Task> & { id: string }): Task {
     due_at: null,
     tags: [],
     repeat: null,
+    reminder: null,
     series: null,
     deleted_at: null,
     created_at: "2027-01-01T00:00:00Z",

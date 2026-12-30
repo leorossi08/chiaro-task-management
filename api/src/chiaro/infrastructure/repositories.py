@@ -18,6 +18,7 @@ from chiaro.domain.entities import (
     DeviceAccess,
     LoginSession,
     Project,
+    Reminder,
     Task,
     TaskSort,
     TaskStatus,
@@ -110,6 +111,7 @@ def _to_user(model: UserModel) -> User:
         name=model.name,
         email=model.email,
         password_hash=model.password_hash,
+        reminder=Reminder(model.reminder),
         created_at=model.created_at.astimezone(UTC),
         updated_at=model.updated_at.astimezone(UTC),
         last_seen_at=model.last_seen_at.astimezone(UTC),
@@ -129,6 +131,7 @@ def _to_task(model: TaskModel) -> Task:
         project_id=model.project_id,
         repeat=model.repeat,
         series=model.series,
+        reminder=Reminder(model.reminder) if model.reminder is not None else None,
         deleted_at=model.deleted_at.astimezone(UTC) if model.deleted_at is not None else None,
         created_at=model.created_at.astimezone(UTC),
         updated_at=model.updated_at.astimezone(UTC),
@@ -148,6 +151,7 @@ def _to_task_model(task: Task) -> TaskModel:
         tags=list(task.tags),
         repeat=task.repeat,
         series=task.series,
+        reminder=task.reminder.value if task.reminder is not None else None,
         deleted_at=task.deleted_at,
         created_at=task.created_at,
         updated_at=task.updated_at,
@@ -173,6 +177,7 @@ class SqlAlchemyUserRepository:
             name=user.name,
             email=user.email,
             password_hash=user.password_hash,
+            reminder=user.reminder.value,
             created_at=user.created_at,
             updated_at=user.updated_at,
             last_seen_at=user.last_seen_at,
@@ -195,6 +200,7 @@ class SqlAlchemyUserRepository:
         model.name = user.name
         model.email = user.email
         model.password_hash = user.password_hash
+        model.reminder = user.reminder.value
         model.updated_at = user.updated_at
         self._session.commit()
         return _to_user(model)
@@ -527,6 +533,7 @@ class SqlAlchemyTaskRepository:
         model.due_at = task.due_at
         model.tags = list(task.tags)
         model.repeat = task.repeat
+        model.reminder = task.reminder.value if task.reminder is not None else None
         model.deleted_at = task.deleted_at
         model.updated_at = task.updated_at
         self._track_completion(model, previous=previous_status, completed_at=completed_at)

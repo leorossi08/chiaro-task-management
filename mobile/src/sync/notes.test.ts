@@ -126,7 +126,7 @@ it("tells why the API refused it and tries again later", async () => {
 });
 
 it("sends the note after the task it belongs to", async () => {
-  const fields = { title: "Nova", description: "", status: "todo", due_at: null, tags: [], repeat: null } as const;
+  const fields = { title: "Nova", description: "", status: "todo", due_at: null, tags: [], repeat: null, reminder: null } as const;
   await store.write({ type: "task.create", id: "new", at, project_id: "p1", fields: { ...fields, tags: [] } });
   await save("v1", [line("a")], NOTE, "new");
   await syncer.sync();
@@ -155,7 +155,7 @@ it("goes away with the task, here and when the site deletes it", async () => {
 
 it("is lost together with a task that is discarded before it existed", async () => {
   api.maxTasks = 1;
-  const fields = { title: "Nova", description: "", status: "todo" as const, due_at: null, tags: [], repeat: null };
+  const fields = { title: "Nova", description: "", status: "todo" as const, due_at: null, tags: [], repeat: null, reminder: null };
   await store.write({ type: "task.create", id: "new", at, project_id: "p1", fields });
   await save("v1", [line("a")], NOTE, "new");
   await syncer.sync();
@@ -173,7 +173,7 @@ it("follows a repeating task, also when the sending comes later", async () => {
   const done: Op = { type: "task.move", id: TASK, at, status: "done", position: 0, next_due_at: at };
   await store.write(done);
   expect(await drawn(next)).toEqual([["a"]]);
-  await store.replaceWith({ user: { id: "u1", name: "", email: "" }, projects: api.projects, tasks: api.tasks, notes: [] }, null, at);
+  await store.replaceWith({ user: { id: "u1", name: "", email: "", reminder: "onTime" }, projects: api.projects, tasks: api.tasks, notes: [] }, null, at);
   expect(await drawn(TASK)).toEqual([["a"]]);
   expect(await drawn(next)).toEqual([["a"]]);
   api.tasks.push(task({ id: next }));

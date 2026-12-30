@@ -6,7 +6,7 @@ import { Store } from "./store";
 import type { Task } from "./types";
 
 const at = "2027-01-03T12:00:00.000Z";
-const user = { id: "u1", name: "Ana", email: "ana@chiaro.app" };
+const user = { id: "u1", name: "Ana", email: "ana@chiaro.app", reminder: "onTime" as const };
 let store: Store;
 
 async function open(tasks: Task[]) {

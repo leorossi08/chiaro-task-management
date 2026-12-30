@@ -1,3 +1,4 @@
+import { ReminderPicker } from "../../features/auth/ReminderPicker";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "../i18n/LanguageToggle";
 import { TonePicker } from "../theme/TonePicker";
@@ -17,6 +18,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       <LanguageToggle fullLabels />
       <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.background")}</h3>
       <TonePicker />
+      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("tasks.reminder.title")}</h3>
+      <ReminderPicker />
     </Modal>
   );
 }

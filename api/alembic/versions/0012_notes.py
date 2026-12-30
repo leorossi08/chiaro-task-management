@@ -3,10 +3,10 @@
 A new table only, so the API that is already running works before and after this.
 
 Revision ID: 0012_notes
-Revises: 0009_repeating_tasks
+Revises: 0010_reminders
 
-0010 and 0011 belong to the reminders, still on other branches. When they reach main,
-down_revision becomes the last one of them.
+0011 belongs to the reminders, still on another branch. If it reaches main first, it becomes
+the down_revision here.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
 revision = "0012_notes"
-down_revision = "0009_repeating_tasks"
+down_revision = "0010_reminders"
 branch_labels = None
 depends_on = None
 

@@ -4,6 +4,7 @@ import type { Account } from "./session";
 import { answerReminder } from "./features/reminders/answer";
 import { refreshReminders } from "./features/reminders/refresh";
 import { finishOp } from "./features/tasks/column";
+import { allowBackgroundSync, defineBackgroundSync } from "./platform/backgroundSync";
 import { drawWidget, FINISH, refreshWidget } from "./platform/homeWidget";
 import { notices } from "./platform/notifications";
 
@@ -19,6 +20,23 @@ function sync({ syncer }: Account): Promise<void> {
   const limit = new Promise<void>((resolve) => setTimeout(resolve, SYNC_MS));
   return Promise.race([syncer.sync(), limit]);
 }
+
+/** Brings what changed on the site and leaves the reminders and the widget as it asks. */
+async function catchUp(account: Account): Promise<void> {
+  await sync(account);
+  await refreshReminders(account.store);
+  await refreshWidget(account.store);
+}
+
+defineBackgroundSync(async () => {
+  const account = await openAccount();
+  if (account && !account.needsLogin) await catchUp(account);
+});
+
+session.subscribe(() => {
+  const { phase } = session.state;
+  if (phase !== "loading") void allowBackgroundSync(phase === "ready").catch(() => undefined);
+});
 
 notices.onButton(async (button, noticeId) => {
   const account = await openAccount();

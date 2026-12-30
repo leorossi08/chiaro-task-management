@@ -8,7 +8,7 @@ let store: Store;
 
 beforeEach(async () => {
   store = await Store.open(nodeDb());
-  const fields = { title: "Luz", description: "", status: "todo" as const, tags: [], repeat: null };
+  const fields = { title: "Luz", description: "", status: "todo" as const, tags: [], repeat: null, reminder: null };
   await store.write({
     type: "task.create",
     id: "a",

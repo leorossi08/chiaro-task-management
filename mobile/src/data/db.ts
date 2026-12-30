@@ -26,16 +26,24 @@ const MIGRATIONS = [
      seq INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, error TEXT
    );
    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
-  // Only on this phone: the site has no reminders. No row means the phone's usual choice.
   `CREATE TABLE reminders (task_id TEXT PRIMARY KEY, choice TEXT NOT NULL);`,
   // A reminder put off by an hour. It lapses when the due date changes.
   `CREATE TABLE snoozes (task_id TEXT PRIMARY KEY, due_at TEXT NOT NULL, until TEXT NOT NULL);`,
   `ALTER TABLE tasks ADD COLUMN repeat TEXT; ALTER TABLE tasks ADD COLUMN series TEXT;`,
+  // Reminders belong to the account now. What was chosen on this phone goes to the API.
+  `ALTER TABLE tasks ADD COLUMN reminder TEXT;
+   UPDATE tasks SET reminder = (SELECT choice FROM reminders WHERE task_id = id);
+   INSERT INTO outbox (op)
+     SELECT json_object('type', 'task.update', 'id', id, 'at', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+                        'changes', json_object('reminder', reminder))
+     FROM tasks WHERE reminder IS NOT NULL AND deleted_at IS NULL;
+   DROP TABLE reminders;`,
 ];
 
-export async function migrate(db: Db): Promise<void> {
+/** `target` is for tests that need an older database. */
+export async function migrate(db: Db, target = MIGRATIONS.length): Promise<void> {
   const [row] = await db.getAllAsync<{ user_version: number }>("PRAGMA user_version", []);
-  for (let version = row?.user_version ?? 0; version < MIGRATIONS.length; version++) {
+  for (let version = row?.user_version ?? 0; version < target; version++) {
     await db.execAsync(
       `BEGIN; ${MIGRATIONS[version]} PRAGMA user_version = ${version + 1}; COMMIT;`,
     );

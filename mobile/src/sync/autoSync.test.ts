@@ -54,7 +54,7 @@ it("syncs on opening, on waking and shortly after a change, and then rests", asy
 it("does not sync for what never leaves the phone", async () => {
   await start();
   await store.setMeta("pomodoro", "{}");
-  await store.setReminder("a", "oneHour");
+  await store.snooze("a", "2027-01-01T00:00:00Z", "2027-01-01T01:00:00Z");
   await wait(60_000);
   expect(downloads()).toBe(1);
 });

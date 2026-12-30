@@ -284,6 +284,8 @@ export function BoardPage() {
         tags: values.tags,
         repeat: values.repeat,
         clear_repeat: values.repeat === null,
+        reminder: values.reminder,
+        clear_reminder: values.reminder === null,
         ...nextDueOf(
           { status: editingTask.status, repeat: values.repeat, due_at: values.due_at },
           values.status,
@@ -298,6 +300,7 @@ export function BoardPage() {
         due_at: values.due_at,
         tags: values.tags,
         repeat: values.repeat,
+        reminder: values.reminder,
         project_id: values.project_id,
       });
     }
@@ -516,6 +519,7 @@ export function BoardPage() {
         task={editingTask}
         projects={projects.projects}
         currentProjectId={project?.id ?? null}
+        usualReminder={user?.reminder ?? "onTime"}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />

@@ -1,18 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
-import type { ReminderChoice } from "@/data/types";
 import { useAccount, useSession } from "@/features/account/AccountProvider";
 import { useLockEnabled } from "@/features/lock/LockGate";
 import { useLanguage } from "@/i18n";
 import type { Permission } from "@/platform/notice";
 import { notices } from "@/platform/notifications";
-import { clearReminders, refreshReminders, usualReminder } from "./refresh";
+import { clearReminders, refreshReminders } from "./refresh";
 
 interface ReminderSettings {
-  /** For the tasks without a choice of their own. */
-  usual: ReminderChoice;
-  setUsual: (choice: ReminderChoice) => void;
   permission: Permission;
   exact: boolean;
   /** Shows Android's question, once. After a refusal only the phone's settings can undo it. */
@@ -31,7 +27,6 @@ export function useReminders(): ReminderSettings {
 export function RemindersProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { phase } = useSession();
-  const [usual, setUsual] = useState(usualReminder.get);
   const [permission, setPermission] = useState<Permission>("granted");
   const [exact, setExact] = useState(true);
 
@@ -65,11 +60,6 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ReminderSettings>(
     () => ({
-      usual,
-      setUsual(choice) {
-        usualReminder.set(choice);
-        setUsual(choice);
-      },
       permission,
       exact,
       ask: async () => {
@@ -80,7 +70,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
         setExact(await notices.exact());
       },
     }),
-    [usual, permission, exact],
+    [permission, exact],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
@@ -89,11 +79,10 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
 /** Follows the local copy: changes made here and the ones downloaded from the site. */
 export function ReminderScheduler() {
   const language = useLanguage();
-  const { store, tasks, projects, reminders } = useAccount();
-  const { usual } = useReminders();
+  const { store, tasks, projects, usualReminder } = useAccount();
   const locked = useLockEnabled();
   useEffect(() => {
     void refreshReminders(store);
-  }, [store, tasks, projects, reminders, usual, locked, language]);
+  }, [store, tasks, projects, usualReminder, locked, language]);
   return null;
 }

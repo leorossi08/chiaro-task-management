@@ -100,6 +100,8 @@ function useOpLabel() {
       }
       case "focus.record":
         return t("mobile.sync.ops.focusRecord");
+      case "user.update":
+        return t("mobile.sync.ops.userUpdate");
       case "task.delete":
         return t("mobile.sync.ops.taskDelete");
       case "task.restore":

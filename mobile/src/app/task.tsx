@@ -6,7 +6,7 @@ import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";
-import type { ReminderChoice, Task, TaskFields, TaskStatus } from "@/data/types";
+import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { NotesField } from "@/features/notes/NotesField";
 import { COLUMNS } from "@/features/projects/colors";
@@ -57,11 +57,8 @@ interface TaskFormProps {
 function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { projects, project, store, reminders } = useAccount();
-  const { usual, ask } = useReminders();
-  const [initialReminder] = useState(() => (task && reminders.get(task.id)) || null);
-  /** Null follows the choice made in the profile. */
-  const [reminder, setReminder] = useState<ReminderChoice | null>(initialReminder);
+  const { projects, project, usualReminder } = useAccount();
+  const { ask } = useReminders();
   const nameOf = useProjectName();
   const actions = useTaskActions();
   const language = useLanguage();
@@ -73,6 +70,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
     repeat: task?.repeat ?? null,
+    reminder: task?.reminder ?? null,
     ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
@@ -98,7 +96,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const dirty =
     !finished &&
     (tagInput.trim() !== "" ||
-      reminder !== initialReminder || Object.keys(changesBetween(initial, { ...fields, repeat: rule })).length > 0);
+      Object.keys(changesBetween(initial, { ...fields, repeat: rule })).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
 
   function addTags(text: string): string[] | null {
@@ -127,12 +125,10 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
       repeat: rule,
     };
     if (!complete.title) return setError(errorMessage("invalid_title"));
-    let id = task?.id;
     if (task) actions.update(task, changesBetween(initial, complete));
-    else if (projectId) id = actions.create(projectId, complete);
-    if (id && reminder !== initialReminder) void store.setReminder(id, reminder);
+    else if (projectId) actions.create(projectId, complete);
     // The best moment to ask: the person has just made a task that wants to warn them.
-    if (complete.due_at && (reminder ?? usual) !== "off") void ask();
+    if (complete.due_at && (fields.reminder ?? usualReminder) !== "off") void ask();
     setFinished(true);
   }
 
@@ -200,8 +196,8 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
         <>
           <ReminderField
             due={new Date(due)}
-            value={reminder ?? usual}
-            onChange={setReminder}
+            value={fields.reminder ?? usualReminder}
+            onChange={(reminder) => edit({ reminder })}
           />
           {/* A task that is already done has passed its repetition on. */}
           {task?.status === "done" ? null : (

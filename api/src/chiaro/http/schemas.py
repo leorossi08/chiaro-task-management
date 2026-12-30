@@ -17,6 +17,7 @@ from chiaro.domain.entities import (
     Device,
     LoginSession,
     Project,
+    Reminder,
     Task,
     TaskStatus,
     User,
@@ -46,7 +47,8 @@ class ResetPasswordRequest(BaseModel):
 
 
 class UpdateProfileRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=80)
+    name: str | None = Field(default=None, min_length=2, max_length=80)
+    reminder: Reminder | None = None
 
 
 class DeleteAccountRequest(BaseModel):
@@ -57,6 +59,7 @@ class UserResponse(BaseModel):
     id: UUID
     name: str
     email: str
+    reminder: Reminder
     created_at: datetime
     updated_at: datetime
 
@@ -66,6 +69,7 @@ class UserResponse(BaseModel):
             id=user.id,
             name=user.name,
             email=user.email,
+            reminder=user.reminder,
             created_at=user.created_at,
             updated_at=user.updated_at,
         )
@@ -126,6 +130,7 @@ class CreateTaskRequest(BaseModel):
     tags: list[str] = Field(default_factory=list, max_length=10)
     project_id: UUID | None = None
     repeat: str | None = Field(default=None, max_length=20)
+    reminder: Reminder | None = None
 
 
 class UpdateTaskRequest(BaseModel):
@@ -137,7 +142,9 @@ class UpdateTaskRequest(BaseModel):
     completed_at: AwareDatetime | None = None
     tags: list[str] | None = Field(default=None, max_length=10)
     repeat: str | None = Field(default=None, max_length=20)
+    reminder: Reminder | None = None
     clear_repeat: bool = False
+    clear_reminder: bool = False
     # Counted on the device, which knows the person's time zone.
     next_due_at: AwareDatetime | None = None
 
@@ -161,6 +168,7 @@ class TaskResponse(BaseModel):
     tags: list[str]
     repeat: str | None
     series: UUID | None
+    reminder: Reminder | None
     deleted_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -179,6 +187,7 @@ class TaskResponse(BaseModel):
             tags=list(task.tags),
             repeat=task.repeat,
             series=task.series,
+            reminder=task.reminder,
             deleted_at=task.deleted_at,
             created_at=task.created_at,
             updated_at=task.updated_at,

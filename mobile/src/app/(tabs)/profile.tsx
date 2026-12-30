@@ -1,3 +1,4 @@
+import { reminderOptions } from "@web/shared/lib/reminder";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import LogOut from "lucide-react-native/icons/log-out";
@@ -10,7 +11,6 @@ import { session } from "@/currentSession";
 import { useAccount } from "@/features/account/AccountProvider";
 import { useUnsentNotes } from "@/features/notes/useNotes";
 import { LockField } from "@/features/lock/LockField";
-import { REMINDER_CHOICES } from "@/features/reminders/plan";
 import { BlockedNotice } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
@@ -25,12 +25,12 @@ import { THEME_CHOICES, useThemeChoice } from "@/ui/theme";
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, outbox } = useAccount();
+  const { user, outbox, store, usualReminder } = useAccount();
   const unsent = outbox.length + useUnsentNotes().count;
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
-  const { usual, setUsual, ask } = useReminders();
+  const { ask } = useReminders();
   const [leaving, setLeaving] = useState(false);
   const themeLabels = {
     system: t("mobile.profile.system"),
@@ -63,15 +63,13 @@ export default function ProfileScreen() {
       <View style={{ gap: 8 }}>
         <Choice
           wrap
-          label={t("mobile.reminders.title")}
-          value={usual}
-          options={REMINDER_CHOICES.map((value) => ({
-            value,
-            label: t(`mobile.reminders.choices.${value}`),
-          }))}
-          onChange={(next) => {
-            setUsual(next);
-            if (next !== "off") void ask();
+          label={t("tasks.reminder.title")}
+          value={usualReminder}
+          options={reminderOptions(true).map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          onChange={(reminder) => {
+            const at = new Date().toISOString();
+            void store.write({ type: "user.update", id: "me", at, reminder });
+            if (reminder !== "off") void ask();
           }}
         />
         <Text size={13} color="muted">
