@@ -1,17 +1,59 @@
-import { Check, LogOut, Pencil, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import {
+  Check,
+  ChevronRight,
+  Languages,
+  LogOut,
+  Palette,
+  Pencil,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { getActiveLanguage, isSupportedLanguage } from "../../shared/i18n";
 import { translateApiError } from "../../shared/i18n/errors";
-import { LanguageToggle } from "../../shared/i18n/LanguageToggle";
-import { setTheme, useTheme } from "../../shared/theme/theme";
+import { LanguageFlag, LanguageToggle } from "../../shared/i18n/LanguageToggle";
+import { setTheme, useScene, useTheme } from "../../shared/theme/theme";
 import { FontSizePicker } from "../../shared/theme/FontSizePicker";
+import { SceneIcon } from "../../shared/theme/SceneIcon";
+import { ScenePicker } from "../../shared/theme/ScenePicker";
 import { TonePicker } from "../../shared/theme/TonePicker";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
+import { Modal } from "../../shared/ui/Modal";
 import { AccountData } from "./AccountData";
 import { useAuth } from "./AuthContext";
 import { ReminderPicker } from "./ReminderPicker";
 import { TwoFactorSection } from "./TwoFactorSection";
+
+const LANGUAGE_KEYS = { "pt-BR": "ptBR", "en-US": "enUS", "it-IT": "itIT" } as const;
+
+function PickerRow(props: {
+  icon: LucideIcon;
+  label: string;
+  detail: string;
+  /** A small drawing of the current choice, before its name. */
+  mark: ReactNode;
+  onClick: () => void;
+}) {
+  const { icon: Icon, label, detail, mark, onClick } = props;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="flex min-h-13 w-full cursor-pointer touch-manipulation items-center gap-3 rounded-[8px] border border-line bg-surface px-3 py-2 text-left"
+    >
+      <Icon className="h-5 w-5 shrink-0 text-muted" />
+      <span className="flex-1 text-sm text-fg">{label}</span>
+      <span className="flex items-center gap-1.5 text-right font-mono text-xs text-muted">
+        {mark}
+        {detail}
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-subtle" />
+    </button>
+  );
+}
 
 interface ProfileViewProps {
   onUpdated: (message: string) => void;
@@ -20,8 +62,12 @@ interface ProfileViewProps {
 /** Full-screen Profile & Settings view for mobile web, matching the Chiaro mobile app. */
 export function ProfileView({ onUpdated }: ProfileViewProps) {
   const { user, updateName, logout } = useAuth();
-  const { t } = useTranslation();
-  const { theme } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { theme, tone } = useTheme();
+  const scene = useScene();
+  const language = isSupportedLanguage(i18n.language) ? i18n.language : getActiveLanguage();
+  const [picking, setPicking] = useState<"appearance" | "language" | null>(null);
+  const closePicker = useCallback(() => setPicking(null), []);
   const [editingName, setEditingName] = useState(false);
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
@@ -112,11 +158,34 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
         )}
       </div>
 
-      {/* Theme */}
+      {/* Look and language: one line each, the options open on tap */}
       <div className="flex flex-col gap-2">
-        <span className="font-mono text-xs uppercase tracking-wider text-muted">
-          {t("theme.title")}
-        </span>
+        <PickerRow
+          icon={Palette}
+          label={t("theme.appearance")}
+          detail={
+            scene === "none"
+              ? t(`theme.tones.${tone}`)
+              : `${t(`theme.tones.${tone}`)} · ${t(`theme.scenes.${scene}`)}`
+          }
+          mark={<SceneIcon scene={scene} />}
+          onClick={() => setPicking("appearance")}
+        />
+        <PickerRow
+          icon={Languages}
+          label={t("language.title")}
+          detail={t(`language.${LANGUAGE_KEYS[language]}.label`)}
+          mark={<LanguageFlag language={language} />}
+          onClick={() => setPicking("language")}
+        />
+      </div>
+
+      <Modal
+        open={picking === "appearance"}
+        title={t("theme.appearance")}
+        onClose={closePicker}
+      >
+        <h3 className="mb-2 text-sm font-medium text-fg">{t("theme.title")}</h3>
         <div
           role="group"
           aria-label={t("theme.title")}
@@ -136,15 +205,14 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Background tone */}
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-xs uppercase tracking-wider text-muted">
-          {t("theme.background")}
-        </span>
+        <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.background")}</h3>
         <TonePicker />
-      </div>
+        <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.scene")}</h3>
+        <ScenePicker />
+      </Modal>
+      <Modal open={picking === "language"} title={t("language.title")} onClose={closePicker}>
+        <LanguageToggle fullLabels />
+      </Modal>
 
       {/* Font size */}
       <div className="flex flex-col gap-2">
@@ -152,14 +220,6 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
           {t("theme.fontSize")}
         </span>
         <FontSizePicker />
-      </div>
-
-      {/* Language */}
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-xs uppercase tracking-wider text-muted">
-          {t("language.title")}
-        </span>
-        <LanguageToggle fullLabels />
       </div>
 
       {/* Reminders */}
