@@ -1,4 +1,3 @@
-import { REMINDER_CHOICES } from "@web/shared/lib/reminder";
 import i18n from "i18next";
 import type { Store } from "@/data/store";
 import { lock } from "@/features/lock/lock";
@@ -8,15 +7,22 @@ import { notices } from "@/platform/notifications";
 import { prefs } from "@/platform/prefs";
 import { applyReminders, planReminders } from "./plan";
 
-const OLD_KEY= "chiaro.reminders";
+const OLD_KEY = "chiaro.reminders";
+const OLD_CHOICES: Record<string, number[]> = {
+  off: [],
+  onTime: [0],
+  tenMinutes: [10],
+  oneHour: [60],
+  oneDay: [24 * 60],
+};
 
 /** Until version 0.3 the usual choice was kept on each phone. It moves to the account once. */
 async function moveOldChoice(store: Store) {
   const old = prefs.get(OLD_KEY);
   if (old === null) return;
-  const reminder = REMINDER_CHOICES.find((choice) => choice === old);
-  if (reminder) {
-    await store.write({ type: "user.update", id: "me", at: new Date().toISOString(), reminder });
+  const reminders = OLD_CHOICES[old];
+  if (reminders) {
+    await store.write({ type: "user.update", id: "me", at: new Date().toISOString(), reminders });
   }
   prefs.remove(OLD_KEY);
 }
@@ -36,7 +42,7 @@ export const refreshReminders = (store: Store) =>
     const [tasks, projects, usual, snoozed] = await Promise.all([
       store.tasks(),
       store.projects(),
-      store.usualReminder(),
+      store.usualReminders(),
       store.snoozes(),
     ]);
     const language = appLanguage();

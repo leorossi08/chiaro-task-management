@@ -23,7 +23,7 @@ beforeEach(async () => {
 });
 
 function create(id: string, fields: Partial<TaskFields> = {}, project_id = "p1"): Op {
-  const base = { title: id, description: "", status: "todo", due_at: null, tags: [], repeat: null, reminder: null } as const;
+  const base = { title: id, description: "", status: "todo", due_at: null, tags: [], repeat: null, reminders: null } as const;
   return { type: "task.create", id, at, project_id, fields: { ...base, tags: [], ...fields } };
 }
 
@@ -211,23 +211,23 @@ it("counts a focus finished offline once, at the hour it ended", async () => {
 });
 
 it("takes the reminders of the account, and sends the ones chosen here", async () => {
-  api.reminder = "oneDay";
-  api.tasks = [task({ id: "a", reminder: "off" }), task({ id: "b" })];
+  api.reminders = [0, 1440];
+  api.tasks = [task({ id: "a", reminders: [] }), task({ id: "b" })];
   await syncer.sync();
-  expect(await store.usualReminder()).toBe("oneDay");
-  expect((await store.tasks()).map(({ reminder }) => reminder)).toEqual(["off", null]);
+  expect(await store.usualReminders()).toEqual([0, 1440]);
+  expect((await store.tasks()).map(({ reminders }) => reminders)).toEqual([[], null]);
 
   await store.write(
-    { type: "user.update", id: "me", at, reminder: "tenMinutes" },
-    { type: "task.update", id: "b", at, changes: { reminder: "oneHour" } },
+    { type: "user.update", id: "me", at, reminders: [10] },
+    { type: "task.update", id: "b", at, changes: { reminders: [60, 120] } },
   );
-  expect(await store.usualReminder()).toBe("tenMinutes");
+  expect(await store.usualReminders()).toEqual([10]);
   api.failures = ["offline"];
   await syncer.sync();
   await syncer.sync();
-  expect(api.reminder).toBe("tenMinutes");
-  expect(api.tasks[1]?.reminder).toBe("oneHour");
-  expect(await store.usualReminder()).toBe("tenMinutes");
+  expect(api.reminders).toEqual([10]);
+  expect(api.tasks[1]?.reminders).toEqual([60, 120]);
+  expect(await store.usualReminders()).toEqual([10]);
 });
 
 it("skips the download when nothing changed", async () => {

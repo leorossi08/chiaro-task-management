@@ -79,10 +79,10 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
 /** Follows the local copy: changes made here and the ones downloaded from the site. */
 export function ReminderScheduler() {
   const language = useLanguage();
-  const { store, tasks, projects, usualReminder } = useAccount();
+  const { store, tasks, projects, usualReminders } = useAccount();
   const locked = useLockEnabled();
   useEffect(() => {
     void refreshReminders(store);
-  }, [store, tasks, projects, usualReminder, locked, language]);
+  }, [store, tasks, projects, usualReminders, locked, language]);
   return null;
 }

@@ -1,4 +1,3 @@
-import { reminderOptions } from "@web/shared/lib/reminder";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import LogOut from "lucide-react-native/icons/log-out";
@@ -12,6 +11,7 @@ import { useAccount } from "@/features/account/AccountProvider";
 import { useUnsentNotes } from "@/features/notes/useNotes";
 import { LockField } from "@/features/lock/LockField";
 import { BlockedNotice } from "@/features/reminders/ReminderField";
+import { ReminderOptions } from "@/features/reminders/ReminderOptions";
 import { useReminders } from "@/features/reminders/Reminders";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
 import { changeLanguage, LANGUAGES, useLanguage } from "@/i18n";
@@ -19,13 +19,13 @@ import { Button, Row } from "@/ui/Button";
 import { Choice } from "@/ui/Choice";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
-import { Text } from "@/ui/Text";
+import { Label, Text } from "@/ui/Text";
 import { THEME_CHOICES, useThemeChoice } from "@/ui/theme";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, outbox, store, usualReminder } = useAccount();
+  const { user, outbox, store, usualReminders } = useAccount();
   const unsent = outbox.length + useUnsentNotes().count;
   const status = useSyncStatus();
   const language = useLanguage();
@@ -61,15 +61,15 @@ export default function ProfileScreen() {
         onChange={changeLanguage}
       />
       <View style={{ gap: 8 }}>
-        <Choice
-          wrap
+        <Label>{t("tasks.reminder.title")}</Label>
+        <ReminderOptions
+          timed
           label={t("tasks.reminder.title")}
-          value={usualReminder}
-          options={reminderOptions(true).map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-          onChange={(reminder) => {
+          value={usualReminders}
+          onChange={(reminders) => {
             const at = new Date().toISOString();
-            void store.write({ type: "user.update", id: "me", at, reminder });
-            if (reminder !== "off") void ask();
+            void store.write({ type: "user.update", id: "me", at, reminders });
+            if (reminders.length > 0) void ask();
           }}
         />
         <Text size={13} color="muted">

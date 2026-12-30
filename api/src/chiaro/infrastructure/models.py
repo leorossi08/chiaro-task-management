@@ -19,7 +19,9 @@ class UserModel(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    reminder: Mapped[str] = mapped_column(String(12), nullable=False, server_default="onTime")
+    reminders: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, server_default="{0}"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(
@@ -115,7 +117,7 @@ class TaskModel(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), nullable=False, default=list)
     repeat: Mapped[str | None] = mapped_column(String(20), nullable=True)
     series: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
-    reminder: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    reminders: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

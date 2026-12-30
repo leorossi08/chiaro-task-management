@@ -57,7 +57,7 @@ interface TaskFormProps {
 function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { projects, project, usualReminder } = useAccount();
+  const { projects, project, usualReminders } = useAccount();
   const { ask } = useReminders();
   const nameOf = useProjectName();
   const actions = useTaskActions();
@@ -70,7 +70,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
     repeat: task?.repeat ?? null,
-    reminder: task?.reminder ?? null,
+    reminders: task?.reminders ?? null,
     ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
@@ -128,7 +128,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     if (task) actions.update(task, changesBetween(initial, complete));
     else if (projectId) actions.create(projectId, complete);
     // The best moment to ask: the person has just made a task that wants to warn them.
-    if (complete.due_at && (fields.reminder ?? usualReminder) !== "off") void ask();
+    if (complete.due_at && (fields.reminders ?? usualReminders).length > 0) void ask();
     setFinished(true);
   }
 
@@ -196,8 +196,9 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
         <>
           <ReminderField
             due={new Date(due)}
-            value={fields.reminder ?? usualReminder}
-            onChange={(reminder) => edit({ reminder })}
+            value={fields.reminders}
+            usual={usualReminders}
+            onChange={(reminders) => edit({ reminders })}
           />
           {/* A task that is already done has passed its repetition on. */}
           {task?.status === "done" ? null : (
