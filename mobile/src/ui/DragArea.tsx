@@ -15,7 +15,7 @@ import {
   usePanGesture,
   type PanGestureConfig,
 } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { onLift } from "@/platform/lift";
 import { Text } from "./Text";
@@ -26,6 +26,9 @@ const HOLD_MS = 350;
 /** Below this, the finger only held the card. */
 const SLOP = 8;
 const LABEL = { width: 232, height: 60, above: 28 };
+/** The label shows up, and after the release goes to the place of the card. */
+const SHOW_MS = 120;
+const LAND_MS = 200;
 
 export interface Point {
   x: number;
@@ -40,14 +43,22 @@ export type BoxOf = (name: string) => Box | undefined;
 export const contains = (box: Box | undefined, { x, y }: Point) =>
   box !== undefined && x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
 
+interface Label {
+  title: string;
+  place: string;
+}
+
 export interface DragHandlers<Target> {
   /** Written above the finger: the card, and where it will land. */
-  label: (id: string) => { title: string; place: string };
+  label: (id: string) => Label;
   onStart?: (id: string) => void;
   /** Runs at each frame, also with the finger still, and answers where a release would land. */
   onFrame: (id: string, finger: Point, boxOf: BoxOf) => Target | null;
-  /** The target is null after a cancelled drag or a release out of place. */
-  onEnd: (id: string, target: Target | null) => void;
+  /**
+   * The target is null after a cancelled drag or a release out of place. The answer is where the
+   * card lands, when that is on the screen.
+   */
+  onEnd: (id: string, target: Target | null, boxOf: BoxOf) => Box | undefined | void;
 }
 
 interface DragAreaProps<Target> {
@@ -64,6 +75,13 @@ interface Drag {
   finger: Point;
   moved: boolean;
   frame: number;
+}
+
+interface Lifted {
+  id: string;
+  areaWidth: number;
+  /** After the release, the label stops following the drag. */
+  released?: Label;
 }
 
 type Spots = Map<string, HostInstance>;
@@ -111,7 +129,7 @@ export function DragCard(props: { id: string; style?: StyleProp<ViewStyle>; chil
  */
 export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Target>) {
   const [spots] = useState<Spots>(() => new Map());
-  const [lifted, setLifted] = useState<{ id: string; areaWidth: number } | null>(null);
+  const [lifted, setLifted] = useState<Lifted | null>(null);
   const current = useRef<Drag | null>(null);
   const latest = useRef({ drag, onHold });
   useEffect(() => {
@@ -121,8 +139,17 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
 
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  const shown = useSharedValue(0);
 
-  const boxOf = useCallback<BoxOf>((name) => spots.get(name)?.getBoundingClientRect(), [spots]);
+  const boxOf = useCallback<BoxOf>(
+    (name) => {
+      const box = spots.get(name)?.getBoundingClientRect();
+      // Out of the screen, a place has no size.
+      if (!box?.height) return undefined;
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    },
+    [spots],
+  );
   const toScreen = useCallback(
     (px: number, py: number): Point => {
       const area = boxOf("area");
@@ -160,6 +187,7 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
       if (id === null) return;
       onLift();
       setLifted({ id, areaWidth: boxOf("area")?.width ?? 0 });
+      shown.set(withTiming(1, { duration: SHOW_MS }));
       const now: Drag = {
         id,
         finger,
@@ -175,7 +203,7 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
       };
       tick();
     },
-    [boxOf, cardAt, toScreen],
+    [boxOf, cardAt, toScreen, shown],
   );
 
   const follow = useCallback(
@@ -197,13 +225,27 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
       if (!now) return;
       cancelAnimationFrame(now.frame);
       current.current = null;
-      setLifted(null);
+      const { drag: handlers, onHold: held } = latest.current;
+      const released = handlers?.label(now.id);
+      setLifted((last) => last && { ...last, released });
       if (now.moved) {
-        const target = latest.current.drag?.onFrame(now.id, now.finger, boxOf) ?? null;
-        latest.current.drag?.onEnd(now.id, canceled ? null : target);
-      } else if (!canceled) latest.current.onHold(now.id);
+        const target = handlers?.onFrame(now.id, now.finger, boxOf) ?? null;
+        const box = handlers?.onEnd(now.id, canceled ? null : target, boxOf);
+        const area = boxOf("area");
+        if (box && area) {
+          const timing = { duration: LAND_MS };
+          x.set(withTiming(box.x - area.x + box.width / 2, timing));
+          y.set(withTiming(box.y - area.y + LABEL.height + LABEL.above, timing));
+        }
+      } else if (!canceled) held(now.id);
+      shown.set(
+        withTiming(0, { duration: LAND_MS }, (finished) => {
+          "worklet";
+          if (finished) scheduleOnRN(setLifted, null);
+        }),
+      );
     },
-    [boxOf],
+    [boxOf, shown, x, y],
   );
 
   const enabled = drag !== null;
@@ -241,6 +283,7 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
   const colors = useColors();
   const areaWidth = lifted?.areaWidth ?? 0;
   const labelStyle = useAnimatedStyle(() => ({
+    opacity: shown.value,
     transform: [
       {
         translateX: Math.max(8, Math.min(areaWidth - LABEL.width - 8, x.value - LABEL.width / 2)),
@@ -249,7 +292,7 @@ export function DragArea<Target>({ drag, onHold, children }: DragAreaProps<Targe
     ],
   }));
 
-  const label = lifted && drag?.label(lifted.id);
+  const label = lifted && (lifted.released ?? drag?.label(lifted.id));
   return (
     <SpotsContext.Provider value={spots}>
       <GestureDetector gesture={gesture} touchAction="pan-y">

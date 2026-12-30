@@ -51,9 +51,9 @@ export function DueTasks({ sections, now, header, day, finish, drag }: DueTasksP
           list.current?.getScrollResponder()?.scrollTo({ y: 0 });
           drag.onStart?.(id);
         },
-        onEnd(id, target) {
+        onEnd(id, target, boxOf) {
           setDragged(null);
-          drag.onEnd(id, target);
+          return drag.onEnd(id, target, boxOf);
         },
       }
     : null;

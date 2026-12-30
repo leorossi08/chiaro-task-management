@@ -12,6 +12,8 @@ interface ColumnTurnOptions {
 export interface Opening {
   status: TaskStatus;
   side: "left" | "right";
+  /** In milliseconds. */
+  wait: number;
 }
 
 /** A card held at a side of the screen opens the column of that side, and then the next one. */
@@ -34,7 +36,7 @@ export function useColumnTurn({ dragging, shown, onOpen }: ColumnTurnOptions): O
       const status = side === 0 ? undefined : next(side);
       setOpening((current) => {
         if (current?.status === status) return current;
-        return status ? { status, side: side > 0 ? "right" : "left" } : null;
+        return status ? { status, side: side > 0 ? "right" : "left", wait } : null;
       });
     };
     const follow = (x: number) => {

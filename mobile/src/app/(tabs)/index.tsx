@@ -3,9 +3,10 @@ import { useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import Search from "lucide-react-native/icons/search";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Task, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
@@ -21,7 +22,15 @@ import { useNow } from "@/features/tasks/useNow";
 import { columnOf, placeAt } from "@/features/tasks/column";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { IconButton } from "@/ui/Button";
-import { contains, DragArea, DragCard, DragSpot, type BoxOf, type Point } from "@/ui/DragArea";
+import {
+  contains,
+  DragArea,
+  DragCard,
+  DragSpot,
+  type Box,
+  type BoxOf,
+  type Point,
+} from "@/ui/DragArea";
 import { LogoBars } from "@/ui/Logo";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
@@ -29,6 +38,12 @@ import { useColors } from "@/ui/theme";
 /** Near the top or the bottom of the list, a dragged card makes it scroll. */
 const EDGE = 80;
 const MAX_STEP = 14;
+const GAP = 12;
+/** Room below the last card for the button of a new task. */
+const BOTTOM = 96;
+/** The cards make room for the dragged one, and the column that opens slides in. */
+const ROOM_MS = 200;
+const TURN_MS = 260;
 
 function scrollStep(y: number, list: { y: number; height: number }): number {
   const above = list.y + EDGE - y;
@@ -44,7 +59,19 @@ interface Landing {
   index: number;
   /** The column that opens if the card waits where it is. */
   opening: TaskStatus | null;
+  /** The height of the dragged card, and how far its own place is from the landing. */
+  height: number;
+  shift: number;
+  /** The wait that opens the column. */
+  wait: number;
 }
+
+interface Waiting {
+  status: TaskStatus | null;
+  since: number;
+  wait: number;
+}
+const NOT_WAITING: Waiting = { status: null, since: 0, wait: OPEN_MS };
 
 export default function BoardScreen() {
   const { t } = useTranslation();
@@ -66,9 +93,15 @@ export default function BoardScreen() {
   const found = filterTasks(tasks, filters, now);
   const items = columnOf(found, project?.id, active);
   /** A dragged card and where it goes if it is released now. */
-  const [landing, setLanding] = useState<Landing | null>(null);
+  const [target, setLanding] = useState<Landing | null>(null);
+  /** The tasks at the release. The cards stay where they are until the change is saved. */
+  const [released, setReleased] = useState<Task[] | null>(null);
+  const landing = released && released !== tasks ? null : target;
+  const [turn, setTurn] = useState(0);
+  const still = useReducedMotion();
+  const height = useRef(0);
   /** The column a dragged card is asking for, and since when. */
-  const waiting = useRef<{ status: TaskStatus | null; since: number }>({ status: null, since: 0 });
+  const waiting = useRef<Waiting>(NOT_WAITING);
   /** How far to each side the finger has been in this drag. */
   const reach = useRef(newReach());
   const list = useRef<FlatList<Task>>(null);
@@ -97,25 +130,31 @@ export default function BoardScreen() {
     const same =
       next.index === landing?.index &&
       next.status === landing.status &&
-      next.opening === landing.opening;
+      next.opening === landing.opening &&
+      next.shift === landing.shift;
     if (!same) setLanding(next);
     return next;
   }
   function dragOver(id: string, finger: Point, boxOf: BoxOf): Landing {
+    setReleased(null);
+    height.current = boxOf(`card:${id}`)?.height ?? height.current;
     const asked = columnAsked(finger, boxOf);
     const opening = asked === active ? null : asked;
     if (opening !== waiting.current.status) {
       // Straight from one column to the next: the card is still at the side.
-      const extra = waiting.current.status ? OPEN_AGAIN_MS - OPEN_MS : 0;
-      waiting.current = { status: opening, since: Date.now() + extra };
-    } else if (opening && Date.now() - waiting.current.since > OPEN_MS) {
+      const wait = waiting.current.status ? OPEN_AGAIN_MS : OPEN_MS;
+      waiting.current = { status: opening, since: Date.now(), wait };
+    } else if (opening && Date.now() - waiting.current.since > waiting.current.wait) {
       scrolled.current = 0;
+      setTurn(order(opening) - order(active));
       setActive(opening);
     }
+    const sizes = { height: height.current, wait: waiting.current.wait };
     if (asked && contains(boxOf(`tab:${asked}`), finger)) {
       const column = columnOf(tasks, project?.id, asked);
       const own = column.findIndex((task) => task.id === id);
-      return land({ id, status: asked, index: own < 0 ? column.length : own, opening });
+      const index = own < 0 ? column.length : own;
+      return land({ id, status: asked, index, opening, shift: 0, ...sizes });
     }
     const area = boxOf("list");
     const step = area ? scrollStep(finger.y, area) : 0;
@@ -123,23 +162,43 @@ export default function BoardScreen() {
       const offset = Math.max(0, scrolled.current + step);
       list.current?.scrollToOffset({ offset, animated: false });
     }
-    const middles = items
-      .filter((task) => task.id !== id)
-      .map((task) => {
-        const box = boxOf(`card:${task.id}`);
-        return box ? box.y + box.height / 2 : null;
-      });
-    return land({ id, status: active, index: placeAt(middles, finger.y), opening });
+    const others = items.filter((task) => task.id !== id).map((task) => boxOf(`card:${task.id}`));
+    const middles = others.map((box) => (box ? box.y + box.height / 2 : null));
+    const index = placeAt(middles, finger.y);
+    const from = items.findIndex((task) => task.id === id);
+    const own = boxOf(`card:${id}`);
+    let shift = 0;
+    if (own && index > from) shift = bottomOf(others[index - 1] ?? own) - bottomOf(own);
+    if (own && index < from) shift = (others[index] ?? own).y - own.y;
+    return land({ id, status: active, index, opening, shift, ...sizes });
   }
-  function drop(id: string, target: Landing | null) {
+  /** Where the card lands on the screen. */
+  function placeOf({ id, status, index, shift, height }: Landing, boxOf: BoxOf): Box | undefined {
+    if (status !== active) return undefined;
+    const own = boxOf(`card:${id}`);
+    if (own) return { ...own, y: own.y + shift };
+    const others = items.filter((task) => task.id !== id);
+    const after = boxOf(`card:${others[index]?.id}`);
+    if (after) return { ...after, height };
+    const before = boxOf(`card:${others[index - 1]?.id}`);
+    if (before) return { ...before, y: bottomOf(before) + GAP, height };
+    const area = boxOf("list");
+    return area && { ...area, y: area.y + 16, height };
+  }
+  function drop(id: string, target: Landing | null, boxOf: BoxOf): Box | undefined {
     setLanding(null);
     reach.current = newReach();
-    waiting.current = { status: null, since: 0 };
+    waiting.current = NOT_WAITING;
     const task = tasks.find((item) => item.id === id);
     if (!task || !target) return;
     const { status, index } = target;
     const from = columnOf(tasks, project?.id, status).indexOf(task);
-    if (index !== from) actions.place(task, status, index);
+    if (index !== from) {
+      setLanding({ ...target, opening: null });
+      setReleased(tasks);
+      actions.place(task, status, index);
+    }
+    return placeOf(target, boxOf);
   }
   function dragLabel(id: string) {
     const task = tasks.find((item) => item.id === id);
@@ -153,12 +212,21 @@ export default function BoardScreen() {
     const { titleKey } = COLUMNS.find((item) => item.status === status)!;
     return { title: task?.title ?? "", place: `${t(titleKey)} · ${place}` };
   }
-  /** The side of a card where the line that marks the landing goes. */
-  function lineAt(id: string): "top" | "bottom" | null {
-    if (landing?.status !== active || items[landing.index]?.id === landing.id) return null;
-    const others = items.filter((task) => task.id !== landing.id);
-    if (others[landing.index]?.id === id) return "top";
-    return landing.index === others.length && others.at(-1)?.id === id ? "bottom" : null;
+  const from = items.findIndex((task) => task.id === landing?.id);
+  /** How far a card moves away, so that the dragged one has its place open. */
+  function shiftOf(at: number): number {
+    if (landing?.status !== active) return 0;
+    if (at === from) return landing.shift;
+    const room = landing.height + GAP;
+    if (from < 0) return at >= landing.index ? room : 0;
+    if (at > from && at <= landing.index) return -room;
+    return at < from && at >= landing.index ? room : 0;
+  }
+  /** Marks the place in a column that is not the card's own. There, the card marks it itself. */
+  function slotAt(at: number): "before" | "after" | null {
+    if (landing?.status !== active || from >= 0) return null;
+    if (at === landing.index) return "before";
+    return at === items.length - 1 && landing.index > at ? "after" : null;
   }
 
   async function refresh() {
@@ -214,60 +282,85 @@ export default function BoardScreen() {
                 count={columnOf(found, project?.id, status).length}
                 color={columnColors[status]}
                 active={status === active}
-                onPress={() => (status === active ? setSheet("colors") : setActive(status))}
+                onPress={() => {
+                  if (status === active) return setSheet("colors");
+                  setTurn(0);
+                  setActive(status);
+                }}
               />
             </DragSpot>
           ))}
         </View>
         <DragSpot name="list" style={{ flex: 1 }}>
-          <FlatList
+          <SlideIn
             // A new list for each column starts from the top.
             key={active}
-            ref={list}
-            onScroll={(event) => {
-              scrolled.current = event.nativeEvent.contentOffset.y;
-            }}
-            scrollEventThrottle={16}
-            data={items}
-            keyExtractor={(task) => task.id}
-            refreshing={pulling}
-            keyboardShouldPersistTaps="handled"
-            onRefresh={() => void refresh()}
-            contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
-            ListEmptyComponent={
-              <View
-                style={{
-                  padding: 40,
-                  alignItems: "center",
-                  borderWidth: 1,
-                  borderStyle: "dashed",
-                  borderRadius: 8,
-                  borderColor: landing?.status === active ? colors.fg : colors.lineStrong,
-                }}
-              >
-                <Text size={14} color="muted">
-                  {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
-                </Text>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <DragCard id={item.id} style={{ opacity: landing?.id === item.id ? 0.3 : 1 }}>
-                <TaskCard
-                  task={item}
-                  now={now}
-                  color={columnColors[active]}
-                  nextLabel={next && t(next.titleKey)}
-                  drags={!filtering}
-                  onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
-                  onNext={() => next && actions.move(item, next.status)}
-                  onActions={() => setActionsFor(item.id)}
-                />
-                <LandingLine side={lineAt(item.id)} />
-              </DragCard>
-            )}
-          />
+            from={still ? 0 : turn}
+          >
+            <FlatList
+              ref={list}
+              onScroll={(event) => {
+                scrolled.current = event.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
+              data={items}
+              keyExtractor={(task) => task.id}
+              refreshing={pulling}
+              keyboardShouldPersistTaps="handled"
+              onRefresh={() => void refresh()}
+              contentContainerStyle={{
+                padding: 16,
+                paddingBottom: BOTTOM + (landing ? landing.height + GAP : 0),
+                gap: GAP,
+              }}
+              ListEmptyComponent={
+                <View
+                  style={{
+                    padding: 40,
+                    alignItems: "center",
+                    borderWidth: 1,
+                    borderStyle: "dashed",
+                    borderRadius: 8,
+                    borderColor: landing?.status === active ? colors.fg : colors.lineStrong,
+                  }}
+                >
+                  <Text size={14} color="muted">
+                    {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
+                  </Text>
+                </View>
+              }
+              renderItem={({ item, index }) => (
+                <DragCard id={item.id}>
+                  <Slot at={slotAt(index)} height={landing?.height ?? 0} />
+                  <Animated.View
+                    style={{
+                      opacity: landing?.id === item.id ? 0.3 : 1,
+                      transform: [{ translateY: shiftOf(index) }],
+                      // Without a drag, the cards are already in their places.
+                      transitionProperty: "transform",
+                      transitionDuration: landing && !still ? ROOM_MS : 0,
+                      transitionTimingFunction: "ease-out",
+                    }}
+                  >
+                    <TaskCard
+                      task={item}
+                      now={now}
+                      color={columnColors[active]}
+                      nextLabel={next && t(next.titleKey)}
+                      drags={!filtering}
+                      onOpen={() => router.push({ pathname: "/task", params: { id: item.id } })}
+                      onNext={() => next && actions.move(item, next.status)}
+                      onActions={() => setActionsFor(item.id)}
+                    />
+                  </Animated.View>
+                </DragCard>
+              )}
+            />
+          </SlideIn>
           {landing?.opening ? (
             <OpeningSide
+              key={`opening:${landing.opening}`}
+              wait={still ? 0 : landing.wait}
               color={columnColors[landing.opening]}
               side={order(landing.opening) > order(active) ? "right" : "left"}
             />
@@ -290,38 +383,76 @@ export default function BoardScreen() {
 
 const order = (status: TaskStatus) => COLUMNS.findIndex((column) => column.status === status);
 
-/** Says that waiting at this side opens the column of this colour. */
-function OpeningSide({ color, side }: { color: string; side: "left" | "right" }) {
+const bottomOf = (box: Box) => box.y + box.height;
+
+/** A column opened by a drag comes from its own side. */
+function SlideIn({ from, children }: { from: number; children: ReactNode }) {
   return (
-    <View
+    <Animated.View
+      style={[
+        { flex: 1 },
+        from !== 0 && {
+          animationName: {
+            from: { opacity: 0.4, transform: [{ translateX: Math.sign(from) * 96 }] },
+            to: { opacity: 1, transform: [{ translateX: 0 }] },
+          },
+          animationDuration: TURN_MS,
+          animationTimingFunction: "ease-out",
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Grows while the card waits. When it is full, the column of this colour opens. */
+function OpeningSide(props: { color: string; side: "left" | "right"; wait: number }) {
+  const { color, side, wait } = props;
+  return (
+    <Animated.View
       pointerEvents="none"
-      style={{
-        position: "absolute",
-        top: 16,
-        bottom: 16,
-        [side]: 3,
-        width: 6,
-        borderRadius: 3,
-        backgroundColor: color,
-      }}
+      style={[
+        {
+          position: "absolute",
+          top: 16,
+          bottom: 16,
+          [side]: 3,
+          width: 6,
+          borderRadius: 3,
+          backgroundColor: color,
+        },
+        wait > 0 && {
+          animationName: {
+            from: { transform: [{ scaleY: 0 }] },
+            to: { transform: [{ scaleY: 1 }] },
+          },
+          animationDuration: wait,
+          animationTimingFunction: "linear",
+        },
+      ]}
     />
   );
 }
 
-/** In the middle of the space between two cards. */
-function LandingLine({ side }: { side: "top" | "bottom" | null }) {
+/** The open place for the dragged card. */
+function Slot({ at, height }: { at: "before" | "after" | null; height: number }) {
   const colors = useColors();
-  if (!side) return null;
+  if (!at) return null;
   return (
     <View
       style={{
         position: "absolute",
         left: 0,
         right: 0,
-        [side]: -8,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: colors.fg,
+        top: at === "before" ? 0 : "100%",
+        marginTop: at === "before" ? 0 : GAP,
+        height,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderRadius: 8,
+        borderColor: colors.lineStrong,
+        backgroundColor: colors.hover,
       }}
     />
   );
