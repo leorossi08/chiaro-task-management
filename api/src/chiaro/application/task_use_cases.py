@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from chiaro.application.ports import TaskReader, TaskWriter
-from chiaro.domain.entities import Reminder, Task, TaskSort, TaskStatus, utc_now
+from chiaro.domain.entities import Task, TaskSort, TaskStatus, utc_now
 from chiaro.domain.errors import ConflictError, NotFoundError, ValidationError
 from chiaro.domain.filters import (
     DeletedStateRule,
@@ -52,7 +52,7 @@ class CreateTask:
         task_id: UUID | None = None,
         completed_at: datetime | None = None,
         repeat: str | None = None,
-        reminder: Reminder | None = None,
+        reminders: list[int] | None = None,
     ) -> Task:
         """With a `task_id`, sending the same task again returns the one already stored."""
         count = self._reader.lock_and_count(owner_id=owner_id)
@@ -76,7 +76,7 @@ class CreateTask:
             project_id=project_id,
             id=task_id,
             repeat=repeat,
-            reminder=reminder,
+            reminders=reminders,
         )
         return self._writer.add(task, completed_at=_done_at(completed_at))
 
@@ -166,8 +166,8 @@ class UpdateTask:
         completed_at: datetime | None = None,
         repeat: str | None = None,
         clear_repeat: bool = False,
-        reminder: Reminder | None = None,
-        clear_reminder: bool = False,
+        reminders: list[int] | None = None,
+        clear_reminders: bool = False,
         next_due_at: datetime | None = None,
     ) -> Task:
         task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
@@ -183,8 +183,8 @@ class UpdateTask:
             tags=tags,
             repeat=repeat,
             clear_repeat=clear_repeat,
-            reminder=reminder,
-            clear_reminder=clear_reminder,
+            reminders=reminders,
+            clear_reminders=clear_reminders,
         )
         if status is not None and status != previous_status:
             task.position = self._reader.next_position(

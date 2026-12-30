@@ -8,7 +8,6 @@ import {
 } from "react";
 import * as authApi from "./api";
 import type { User } from "./api";
-import type { ReminderChoice } from "../../shared/lib/reminder";
 import { forgetAccount } from "./localData";
 
 interface AuthContextValue {
@@ -18,7 +17,7 @@ interface AuthContextValue {
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateName: (name: string) => Promise<void>;
-  setReminder: (reminder: ReminderChoice) => Promise<void>;
+  setReminders: (reminders: number[]) => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
 }
 
@@ -66,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updated);
   }, []);
 
-  const setReminder = useCallback(async (reminder: ReminderChoice) => {
-    setUser(await authApi.updateProfile({ reminder }));
+  const setReminders = useCallback(async (reminders: number[]) => {
+    setUser(await authApi.updateProfile({ reminders }));
   }, []);
 
   const userId = user?.id;
@@ -82,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, updateName, setReminder, deleteAccount }}
+      value={{ user, loading, login, register, logout, updateName, setReminders, deleteAccount }}
     >
       {children}
     </AuthContext.Provider>

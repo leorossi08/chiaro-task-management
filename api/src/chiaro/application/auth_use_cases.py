@@ -11,7 +11,7 @@ from chiaro.application.ports import (
     TokenService,
     UserRepository,
 )
-from chiaro.domain.entities import DeviceAccess, Reminder, User, normalize_email, utc_now
+from chiaro.domain.entities import DeviceAccess, User, normalize_email, utc_now
 from chiaro.domain.errors import (
     ConflictError,
     ForbiddenError,
@@ -185,15 +185,15 @@ class UpdateProfile:
         self._users = users
 
     def execute(
-        self, *, user_id: UUID, name: str | None = None, reminder: Reminder | None = None
+        self, *, user_id: UUID, name: str | None = None, reminders: list[int] | None = None
     ) -> User:
         user = self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("User not found.", code="user_not_found")
         if name is not None:
             user.rename(name)
-        if reminder is not None:
-            user.choose_reminder(reminder)
+        if reminders is not None:
+            user.choose_reminders(reminders)
         return self._users.save(user)
 
 

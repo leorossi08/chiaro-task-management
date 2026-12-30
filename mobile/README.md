@@ -82,7 +82,7 @@ O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 di
 
 ## Lembretes e pomodoro
 
-Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A antecedência fica na conta: a padrão e a de cada tarefa valem no site e no app. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. Cada tarefa aceita até 5 lembretes, da hora do prazo até 30 dias antes. Eles ficam na conta: os padrão e os de cada tarefa valem no site e no app. O Android aceita 500 alarmes por app, então só os 400 mais próximos ficam agendados. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
 
 Com o app fechado, o Android sincroniza de tempos em tempos e refaz a agenda de avisos (`src/background.ts`). O intervalo pedido é de 15 minutos, o menor que ele aceita, mas ele pode esperar mais para poupar bateria, e só roda com internet. Uma tarefa criada no site em cima da hora pode, então, não avisar a tempo. "Forçar parada" nos ajustes do Android interrompe tudo até o app ser aberto de novo.
 

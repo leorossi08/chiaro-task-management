@@ -8,6 +8,17 @@ export interface Db {
 
 export type SqlValue = string | number | null;
 
+/** What version 0.4 called each choice, as the list that took its place. */
+const minutesOf = (choice: string) =>
+  `CASE ${choice} WHEN 'off' THEN '[]' WHEN 'onTime' THEN '[0]' WHEN 'tenMinutes' THEN '[10]'
+     WHEN 'oneHour' THEN '[60]' WHEN 'oneDay' THEN '[1440]' END`;
+
+const movePending = (parent: string) =>
+  `UPDATE outbox
+     SET op = json_set(json_remove(op, '${parent}.reminder'), '${parent}.reminders',
+                       json(${minutesOf(`json_extract(op, '${parent}.reminder')`)}))
+     WHERE json_type(op, '${parent}.reminder') IS NOT NULL;`;
+
 const MIGRATIONS = [
   `CREATE TABLE projects (
      id TEXT PRIMARY KEY, name TEXT NOT NULL,
@@ -36,6 +47,14 @@ const MIGRATIONS = [
                         'changes', json_object('reminder', reminder))
      FROM tasks WHERE reminder IS NOT NULL AND deleted_at IS NULL;
    DROP TABLE reminders;`,
+  // Several reminders on a task, in minutes. The changes still waiting to be sent follow.
+  `ALTER TABLE tasks ADD COLUMN reminders TEXT;
+   UPDATE tasks SET reminders = ${minutesOf("reminder")};
+   ALTER TABLE tasks DROP COLUMN reminder;
+   ${["$.changes", "$.fields", "$"].map(movePending).join("\n")}
+   INSERT OR REPLACE INTO meta
+     SELECT 'reminders', ${minutesOf("value")} FROM meta WHERE key = 'reminder';
+   DELETE FROM meta WHERE key = 'reminder';`,
 ];
 
 /** `target` is for tests that need an older database. */
