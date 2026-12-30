@@ -51,7 +51,7 @@ export function useAccount(): AccountData {
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { account } = useSession();
+  const { phase, account } = useSession();
   const { t } = useTranslation();
   const showToast = useToast();
   const [latest, setLatest] = useState<AccountData | null>(null);
@@ -59,6 +59,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     session.onLost = (count) => showToast({ text: t("mobile.sync.lost", { count }) });
   }, [showToast, t]);
+
+  useEffect(() => {
+    if (phase === "signedOut") prefs.remove(PROJECT_KEY);
+  }, [phase]);
 
   return (
     <Context.Provider value={latest}>

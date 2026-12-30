@@ -152,6 +152,14 @@ const pt = {
     leavePending_other: "{{count}} mudanças ainda não foram enviadas e serão perdidas.",
     version: "Versão {{version}}",
   },
+  data: {
+    preparing: "Preparando…",
+    saved: "Arquivo salvo.",
+    savedWithout_one: "Arquivo salvo, sem {{count}} mudança que o servidor não aceitou. Veja em Sincronização.",
+    savedWithout_other: "Arquivo salvo, sem {{count}} mudanças que o servidor não aceitou. Veja em Sincronização.",
+    copies: "A cópia deste celular é apagada na hora. Em outro celular com a sua conta, ela sai quando você tocar em Sair ou quando o app for aberto depois de 30 dias.",
+    deleted: "Conta excluída. A cópia deste celular foi apagada.",
+  },
   errors: {
     app_outdated: "Atualize o app para continuar.",
     session_invalid: "O acesso deste aparelho terminou. Entre de novo.",
@@ -312,6 +320,14 @@ const en: Strings = {
     leavePending_other: "{{count}} changes have not been sent yet and will be lost.",
     version: "Version {{version}}",
   },
+  data: {
+    preparing: "Preparing…",
+    saved: "File saved.",
+    savedWithout_one: "File saved, without {{count}} change the server did not accept. See it in Sync.",
+    savedWithout_other: "File saved, without {{count}} changes the server did not accept. See them in Sync.",
+    copies: "The copy on this phone is erased right away. On another phone with your account, it goes when you sign out there or when the app is opened after 30 days.",
+    deleted: "Account deleted. The copy on this phone was erased.",
+  },
   errors: {
     app_outdated: "Update the app to continue.",
     session_invalid: "This device's access has ended. Sign in again.",
@@ -469,6 +485,14 @@ const it: Strings = {
     leavePending_one: "{{count}} modifica non è ancora stata inviata e andrà persa.",
     leavePending_other: "{{count}} modifiche non sono ancora state inviate e andranno perse.",
     version: "Versione {{version}}",
+  },
+  data: {
+    preparing: "Preparazione…",
+    saved: "File salvato.",
+    savedWithout_one: "File salvato, senza {{count}} modifica che il server non ha accettato. La trovi in Sincronizzazione.",
+    savedWithout_other: "File salvato, senza {{count}} modifiche che il server non ha accettato. Le trovi in Sincronizzazione.",
+    copies: "La copia su questo telefono viene cancellata subito. Su un altro telefono con il tuo account, sparisce quando esci da lì o quando apri l'app dopo 30 giorni.",
+    deleted: "Account eliminato. La copia su questo telefono è stata cancellata.",
   },
   errors: {
     app_outdated: "Aggiorna l'app per continuare.",

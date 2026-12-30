@@ -80,6 +80,13 @@ Se o site e o app mudam a mesma tarefa, só os campos alterados são enviados, e
 
 O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 dia e é renovado com uma chave guardada no cofre do Android, trocada a cada uso e válida por 90 dias sem uso. Se a chave for recusada, as tarefas continuam no celular por até 30 dias, à espera de um novo login. Sair apaga tudo do aparelho.
 
+## Baixar os dados e excluir a conta
+
+As duas opções ficam no fim do Perfil e precisam de internet.
+
+- **Baixar meus dados:** envia antes o que estava na fila e entrega o mesmo arquivo do site. O Android pergunta onde salvar, e nenhuma cópia fica dentro do app.
+- **Excluir conta:** pede a senha. Só depois da confirmação do servidor o app apaga o banco do celular, a chave do cofre, os lembretes e o conteúdo do widget. Outro celular com a mesma conta perde o acesso; a cópia dele some ao tocar em Sair ou quando o app for aberto depois de 30 dias.
+
 ## Lembretes e pomodoro
 
 Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A antecedência fica na conta: a padrão e a de cada tarefa valem no site e no app. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.

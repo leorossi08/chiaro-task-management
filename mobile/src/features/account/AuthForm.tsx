@@ -1,14 +1,13 @@
 import { useRouter } from "expo-router";
-import Eye from "lucide-react-native/icons/eye";
-import EyeOff from "lucide-react-native/icons/eye-off";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { session } from "@/currentSession";
 import { useLanguage } from "@/i18n";
-import { Button, IconButton } from "@/ui/Button";
+import { Button } from "@/ui/Button";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
+import { PasswordField } from "@/ui/PasswordField";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 import { useRequest } from "./useRequest";
@@ -30,7 +29,6 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState(lockedEmail ?? "");
   const [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false);
   const [sent, setSent] = useState(false);
   const { busy, error, setError, run } = useRequest();
 
@@ -105,24 +103,12 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
         autoCorrect={false}
       />
       {mode === "forgot" ? null : (
-        <Field
-          label={t("auth.fields.password")}
+        <PasswordField
           placeholder={t(`auth.${mode}.passwordPlaceholder`)}
           value={password}
           onChangeText={setPassword}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          autoCorrect={false}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
-          maxLength={128}
           onSubmitEditing={() => void submit()}
-          trailing={
-            <IconButton
-              icon={visible ? EyeOff : Eye}
-              label={t(visible ? "mobile.auth.hidePassword" : "mobile.auth.showPassword")}
-              onPress={() => setVisible(!visible)}
-            />
-          }
         />
       )}
 

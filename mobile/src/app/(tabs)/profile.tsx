@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { session } from "@/currentSession";
+import { DeleteAccountRow, DownloadDataRow } from "@/features/account/AccountDataRows";
 import { useAccount } from "@/features/account/AccountProvider";
 import { LockField } from "@/features/lock/LockField";
 import { BlockedNotice } from "@/features/reminders/ReminderField";
@@ -88,7 +89,9 @@ export default function ProfileScreen() {
           label={t("privacy.title")}
           onPress={() => router.push("/privacy")}
         />
+        <DownloadDataRow />
         <Row icon={LogOut} danger label={t("auth.profile.logout")} onPress={() => setLeaving(true)} />
+        <DeleteAccountRow />
       </View>
       <Text size={12} font="mono" color="subtle">
         {t("mobile.profile.version", { version: Constants.expoConfig?.version ?? "" })}
