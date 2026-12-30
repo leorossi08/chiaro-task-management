@@ -200,6 +200,28 @@ describe("refused changes", () => {
   });
 });
 
+it("counts a focus finished offline once, at the hour it ended", async () => {
+  api.failures = ["offline", "lost answer"];
+  await store.write({ type: "focus.record", id: "f1", at, project_id: "p1", seconds: 1500 });
+  await syncer.sync();
+  await syncer.sync();
+  await syncer.sync();
+  expect([...api.focus]).toEqual([["f1", { project_id: "p1", seconds: 1500, ended_at: at }]]);
+  expect(await store.outbox()).toEqual([]);
+});
+
+it("forgets the reminder of a task that no longer exists", async () => {
+  api.tasks = [task({ id: "a" }), task({ id: "b" })];
+  await syncer.sync();
+  await store.setReminder("a", "off");
+  await store.setReminder("b", "oneDay");
+  api.tasks.pop();
+  await syncer.sync();
+  expect([...(await store.reminders())]).toEqual([["a", "off"]]);
+  await store.setReminder("a", null);
+  expect((await store.reminders()).size).toBe(0);
+});
+
 it("skips the download when nothing changed", async () => {
   const before = store.revision;
   await syncer.sync();

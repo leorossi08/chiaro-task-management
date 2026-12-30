@@ -36,7 +36,10 @@ export function startAutoSync(
     }
   }
 
+  let seen = store.outgoing;
   const stopStore = store.subscribe(() => {
+    if (store.outgoing === seen) return;
+    seen = store.outgoing;
     if (!syncer.state.running) schedule(AFTER_CHANGE_MS);
   });
   const stopWake = onWake(() => {

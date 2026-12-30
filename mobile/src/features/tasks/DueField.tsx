@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import X from "lucide-react-native/icons/x";
 import { useLanguage } from "@/i18n";
-import { END_OF_DAY, formatTime, hasTime } from "@/i18n/format";
+import { END_OF_DAY, formatDate, formatTime, hasTime } from "@/i18n/format";
 import { pickDate } from "@/platform/pickDate";
 import { Button, IconButton } from "@/ui/Button";
 import { Label } from "@/ui/Text";
@@ -44,9 +44,7 @@ export function DueField({ value, onChange }: DueFieldProps) {
     onChange(next);
   }
 
-  const date = value
-    ? new Intl.DateTimeFormat(language, { day: "2-digit", month: "short", year: "numeric" }).format(value)
-    : t("mobile.form.noDate");
+  const date = value ? formatDate(value, language) : t("mobile.form.noDate");
 
   return (
     <View style={{ gap: 6 }}>

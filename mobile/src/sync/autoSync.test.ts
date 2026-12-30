@@ -51,6 +51,14 @@ it("syncs on opening, on waking and shortly after a change, and then rests", asy
   expect(downloads()).toBe(3);
 });
 
+it("does not sync for what never leaves the phone", async () => {
+  await start();
+  await store.setMeta("pomodoro", "{}");
+  await store.setReminder("a", "oneHour");
+  await wait(60_000);
+  expect(downloads()).toBe(1);
+});
+
 it("waits longer after each failure and recovers alone", async () => {
   api.failures = ["offline", "offline", "offline"];
   await start();

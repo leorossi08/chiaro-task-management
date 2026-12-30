@@ -1,6 +1,6 @@
 import { migrate, type Db } from "./db";
 import { applyOp, type Op } from "./ops";
-import type { Project, Snapshot, Task } from "./types";
+import type { Project, ReminderChoice, Snapshot, Task } from "./types";
 
 export interface OutboxItem {
   seq: number;
@@ -24,6 +24,8 @@ export class Store {
   private readonly listeners = new Set<() => void>();
   /** Goes up at each change, so that screens know when to read again. */
   revision = 0;
+  /** Goes up only when there may be something to send or to download again. */
+  outgoing = 0;
 
   private constructor(db: Db) {
     this.db = db;
@@ -73,6 +75,26 @@ export class Store {
     });
   }
 
+  /** What was chosen for single tasks, by task id. */
+  reminders(): Promise<Map<string, ReminderChoice>> {
+    return this.exclusive(async () => {
+      const rows = await this.db.getAllAsync<{ task_id: string; choice: ReminderChoice }>(
+        "SELECT * FROM reminders",
+        [],
+      );
+      return new Map(rows.map((row) => [row.task_id, row.choice]));
+    });
+  }
+
+  /** Null goes back to the phone's usual choice. */
+  setReminder(taskId: string, choice: ReminderChoice | null): Promise<void> {
+    return this.local(() =>
+      choice === null
+        ? this.db.runAsync("DELETE FROM reminders WHERE task_id = ?", [taskId])
+        : this.db.runAsync("INSERT OR REPLACE INTO reminders VALUES (?, ?)", [taskId, choice]),
+    );
+  }
+
   meta(key: string): Promise<string | null> {
     return this.exclusive(async () => {
       const [row] = await this.db.getAllAsync<{ value: string }>(
@@ -84,7 +106,7 @@ export class Store {
   }
 
   setMeta(key: string, value: string): Promise<void> {
-    return this.transaction(() => this.writeMeta(key, value));
+    return this.local(() => this.writeMeta(key, value));
   }
 
   /** Changes the local copy and queues the same change for the API, both or neither. */
@@ -219,6 +241,7 @@ export class Store {
         ]);
       }
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);
+      await this.db.runAsync("DELETE FROM reminders WHERE task_id NOT IN (SELECT id FROM tasks)", []);
       await this.writeMeta("etag", etag ?? "");
       await this.writeMeta("synced_at", now);
     });
@@ -238,7 +261,12 @@ export class Store {
     return this.db.runAsync("DELETE FROM meta WHERE key = 'etag'", []);
   }
 
-  private async transaction(work: () => Promise<unknown>): Promise<void> {
+  private transaction(work: () => Promise<unknown>): Promise<void> {
+    return this.local(work, true);
+  }
+
+  /** For what never leaves the phone, unless told otherwise. */
+  private async local(work: () => Promise<unknown>, outgoing = false): Promise<void> {
     await this.exclusive(async () => {
       await this.db.execAsync("BEGIN IMMEDIATE");
       try {
@@ -250,6 +278,7 @@ export class Store {
       }
     });
     this.revision += 1;
+    if (outgoing) this.outgoing += 1;
     this.listeners.forEach((listener) => listener());
   }
 

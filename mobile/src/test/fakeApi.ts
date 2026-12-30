@@ -8,6 +8,7 @@ type Failure = "offline" | "lost answer" | ApiError;
 export class FakeApi {
   projects: Project[] = [project("p1")];
   tasks: Task[] = [];
+  focus = new Map<string, unknown>();
   maxTasks = 100;
   received: ApiRequest[] = [];
   /** One entry for each coming request; null lets it through. */
@@ -61,6 +62,10 @@ export class FakeApi {
       });
       const etag = JSON.stringify(data);
       return headers?.["If-None-Match"] === etag ? { status: 304, etag } : { etag, data };
+    }
+    if (resource === "focus-sessions" && id) {
+      this.focus.set(id, body);
+      return {};
     }
     if (resource === "projects") {
       if (method === "POST") {

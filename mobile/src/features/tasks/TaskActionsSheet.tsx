@@ -14,17 +14,30 @@ import { Row } from "@/ui/Button";
 import { Sheet } from "@/ui/Sheet";
 import { columnOf, useTaskActions } from "./useTaskActions";
 
-export function TaskActionsSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
+interface TaskActionsSheetProps {
+  taskId: string | null;
+  /** False while a filter or another order hides the real places. */
+  reorderable: boolean;
+  onClose: () => void;
+}
+
+export function TaskActionsSheet({ taskId, reorderable, onClose }: TaskActionsSheetProps) {
   const { tasks } = useAccount();
   const task = tasks.find(({ id }) => id === taskId);
   return (
     <Sheet open={Boolean(task)} title={task?.title ?? ""} onClose={onClose}>
-      {task ? <Actions task={task} onClose={onClose} /> : null}
+      {task ? <Actions task={task} reorderable={reorderable} onClose={onClose} /> : null}
     </Sheet>
   );
 }
 
-function Actions({ task, onClose }: { task: Task; onClose: () => void }) {
+interface ActionsProps {
+  task: Task;
+  reorderable: boolean;
+  onClose: () => void;
+}
+
+function Actions({ task, reorderable, onClose }: ActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { tasks } = useAccount();
@@ -54,13 +67,13 @@ function Actions({ task, onClose }: { task: Task; onClose: () => void }) {
       <Row
         icon={ArrowUp}
         label={t("mobile.board.moveUp")}
-        disabled={index <= 0}
+        disabled={!reorderable || index <= 0}
         onPress={() => actions.move(task, task.status, -1)}
       />
       <Row
         icon={ArrowDown}
         label={t("mobile.board.moveDown")}
-        disabled={index === column.length - 1}
+        disabled={!reorderable || index === column.length - 1}
         onPress={() => actions.move(task, task.status, 1)}
       />
       <Row

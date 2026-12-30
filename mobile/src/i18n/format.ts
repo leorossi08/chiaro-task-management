@@ -38,3 +38,8 @@ export function formatDue(iso: string, language: AppLanguage, names: DayNames, n
   const day = formatDay(date, language, names, now);
   return hasTime(date) ? `${day} ${formatTime(date, language)}` : day;
 }
+
+export const formatDate = (date: Date, language: AppLanguage) =>
+  new Intl.DateTimeFormat(language, { day: "2-digit", month: "short", year: "numeric" }).format(
+    date,
+  );

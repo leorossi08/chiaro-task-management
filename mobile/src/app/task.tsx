@@ -1,17 +1,21 @@
+import { googleCalendarUrl } from "@web/shared/lib/googleCalendar";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
+import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import type { Task, TaskFields, TaskStatus } from "@/data/types";
+import { Linking, Pressable, View } from "react-native";
+import type { ReminderChoice, Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
+import { ReminderField } from "@/features/reminders/ReminderField";
+import { useReminders } from "@/features/reminders/Reminders";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags } from "@/features/tasks/form";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { errorMessage } from "@/i18n";
-import { Button } from "@/ui/Button";
+import { Button, Row } from "@/ui/Button";
 import { Choice } from "@/ui/Choice";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
@@ -21,25 +25,42 @@ import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 
 export default function TaskScreen() {
-  const { id, status } = useLocalSearchParams<{ id?: string; status?: TaskStatus }>();
+  const { id, status, due } = useLocalSearchParams<{
+    id?: string;
+    status?: TaskStatus;
+    /** A day chosen on the calendar, as in 2026-12-28. */
+    due?: string;
+  }>();
   const { tasks } = useAccount();
   // Kept as it was on opening: a download meanwhile must not erase what is being typed.
   const [task] = useState(() => tasks.find((entry) => entry.id === id) ?? null);
-  return <TaskForm task={task} initialStatus={status ?? "todo"} />;
+  const dueAt = due ? new Date(`${due}T23:59:00`).toISOString() : null;
+  return <TaskForm task={task} status={status ?? "todo"} dueAt={dueAt} />;
 }
 
-function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: TaskStatus }) {
+interface TaskFormProps {
+  task: Task | null;
+  /** Where a new task starts. */
+  status: TaskStatus;
+  dueAt: string | null;
+}
+
+function TaskForm({ task, status, dueAt }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
-  const { projects, project } = useAccount();
+  const { projects, project, store, reminders } = useAccount();
+  const { usual, ask } = useReminders();
+  const [initialReminder] = useState(() => (task && reminders.get(task.id)) || null);
+  /** Null follows the choice made in the profile. */
+  const [reminder, setReminder] = useState<ReminderChoice | null>(initialReminder);
   const nameOf = useProjectName();
   const actions = useTaskActions();
   const [initial] = useState<TaskFields>(() => ({
     title: task?.title ?? "",
     description: task?.description ?? "",
-    status: task?.status ?? initialStatus,
-    due_at: task?.due_at ?? null,
+    status: task?.status ?? status,
+    due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
   }));
   const [fields, setFields] = useState(initial);
@@ -55,7 +76,9 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
     setError(null);
   };
   const dirty =
-    !finished && (tagInput.trim() !== "" || Object.keys(changesBetween(initial, fields)).length > 0);
+    !finished &&
+    (tagInput.trim() !== "" ||
+      reminder !== initialReminder || Object.keys(changesBetween(initial, fields)).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
 
   function addTags(text: string): string[] | null {
@@ -78,8 +101,12 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
     if (!tags) return;
     const complete = { ...fields, title: fields.title.trim(), tags };
     if (!complete.title) return setError(errorMessage("invalid_title"));
+    let id = task?.id;
     if (task) actions.update(task, changesBetween(initial, complete));
-    else if (projectId) actions.create(projectId, complete);
+    else if (projectId) id = actions.create(projectId, complete);
+    if (id && reminder !== initialReminder) void store.setReminder(id, reminder);
+    // The best moment to ask: the person has just made a task that wants to warn them.
+    if (complete.due_at && (reminder ?? usual) !== "off") void ask();
     setFinished(true);
   }
 
@@ -119,13 +146,34 @@ function TaskForm({ task, initialStatus }: { task: Task | null; initialStatus: T
       <Choice
         label={t("tasks.form.columnLabel")}
         value={fields.status}
-        options={COLUMNS.map(({ status, titleKey }) => ({ value: status, label: t(titleKey) }))}
-        onChange={(status) => edit({ status })}
+        options={COLUMNS.map((column) => ({ value: column.status, label: t(column.titleKey) }))}
+        onChange={(value) => edit({ status: value })}
       />
       <DueField
         value={fields.due_at ? new Date(fields.due_at) : null}
         onChange={(due) => edit({ due_at: due?.toISOString() ?? null })}
       />
+      {fields.due_at ? (
+        <>
+          <ReminderField
+            due={new Date(fields.due_at)}
+            value={reminder ?? usual}
+            onChange={setReminder}
+          />
+          <View style={{ marginHorizontal: -12 }}>
+            <Row
+              icon={CalendarPlus}
+              role="link"
+              label={t("tasks.form.addToGoogleCalendar")}
+              disabled={!fields.title.trim()}
+              onPress={() => {
+                const { title, due_at } = fields;
+                if (due_at) void Linking.openURL(googleCalendarUrl(title.trim(), due_at));
+              }}
+            />
+          </View>
+        </>
+      ) : null}
       <Field
         label={t("tasks.form.tagsLabel")}
         placeholder={t(

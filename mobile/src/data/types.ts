@@ -32,6 +32,9 @@ export interface User {
   email: string;
 }
 
+/** When to warn about a due date. Kept only on this phone. */
+export type ReminderChoice = "off" | "onTime" | "tenMinutes" | "oneHour" | "oneDay";
+
 /** The answer of GET /sync. */
 export interface Snapshot {
   user: User;

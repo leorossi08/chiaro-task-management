@@ -12,10 +12,12 @@ export type Op =
   | { type: "task.create"; id: string; at: string; project_id: string; fields: TaskFields }
   | { type: "task.update"; id: string; at: string; changes: Partial<TaskFields> }
   | { type: "task.move"; id: string; at: string; status: TaskStatus; position: number }
+  /** A pomodoro that reached the end, at `at`. Nothing on the phone shows it, only Performance. */
+  | { type: "focus.record"; id: string; at: string; project_id: string | null; seconds: number }
   | { type: "task.delete" | "task.restore" | "task.purge"; id: string; at: string };
 
 export interface ApiCall {
-  method: "POST" | "PATCH" | "DELETE";
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   body?: unknown;
 }
@@ -59,6 +61,11 @@ export function toApiCall(op: Op): ApiCall {
         path: `${task}/move`,
         body: { status: op.status, position: op.position, ...completion(op.status, op.at) },
       };
+    case "focus.record": {
+      const { project_id, seconds, at } = op;
+      const body = { project_id, seconds, ended_at: at };
+      return { method: "PUT", path: `/focus-sessions/${op.id}`, body };
+    }
     case "task.delete":
       return { method: "DELETE", path: task };
     case "task.restore":
@@ -71,6 +78,8 @@ export function toApiCall(op: Op): ApiCall {
 /** Repeats on the local copy what the API will do. A missing item is simply skipped. */
 export async function applyOp(db: Db, op: Op): Promise<void> {
   switch (op.type) {
+    case "focus.record":
+      return;
     case "project.create":
       await db.runAsync("INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)", [
         op.id,
