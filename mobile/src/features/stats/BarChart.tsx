@@ -56,7 +56,7 @@ export function BarChart(props: BarChartProps) {
       <View
         aria-hidden
         importantForAccessibility="no-hide-descendants"
-        style={{ height: HEIGHT, marginLeft: 48, marginTop: 6, marginBottom: 22 }}
+        style={{ height: HEIGHT, marginLeft: 64, marginTop: 6, marginBottom: 22 }}
       >
         {ticks.map((tick) => (
           <View
@@ -75,7 +75,7 @@ export function BarChart(props: BarChartProps) {
               font="mono"
               color="subtle"
               numberOfLines={1}
-              style={{ position: "absolute", right: "100%", top: -8, width: 48, paddingRight: 8, textAlign: "right" }}
+              style={{ position: "absolute", right: "100%", top: -8, width: 64, paddingRight: 8, textAlign: "right" }}
             >
               {formatTick(tick)}
             </Text>
