@@ -3,15 +3,11 @@ import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
 import type { ReminderChoice } from "@/data/types";
 import { useAccount, useSession } from "@/features/account/AccountProvider";
-import { useProjectName } from "@/features/projects/ProjectSheets";
+import { useLockEnabled } from "@/features/lock/LockGate";
 import { useLanguage } from "@/i18n";
-import { formatDate, formatTime, hasTime } from "@/i18n/format";
 import type { Permission } from "@/platform/notice";
 import { notices } from "@/platform/notifications";
-import { prefs } from "@/platform/prefs";
-import { applyReminders, planReminders, REMINDER_CHOICES } from "./plan";
-
-const KEY = "chiaro.reminders";
+import { clearReminders, refreshReminders, usualReminder } from "./refresh";
 
 interface ReminderSettings {
   /** For the tasks without a choice of their own. */
@@ -35,9 +31,7 @@ export function useReminders(): ReminderSettings {
 export function RemindersProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { phase } = useSession();
-  const [usual, setUsual] = useState<ReminderChoice>(
-    () => REMINDER_CHOICES.find((choice) => choice === prefs.get(KEY)) ?? "onTime",
-  );
+  const [usual, setUsual] = useState(usualReminder.get);
   const [permission, setPermission] = useState<Permission>("granted");
   const [exact, setExact] = useState(true);
 
@@ -45,6 +39,10 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     void notices.nameChannels({
       tasks: t("mobile.reminders.channel"),
       pomodoro: t("pomodoro.title"),
+    });
+    void notices.nameButtons({
+      finish: t("mobile.reminders.finish"),
+      snooze: t("mobile.reminders.snooze"),
     });
   }, [t]);
 
@@ -62,15 +60,14 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Nothing of an account may appear after it leaves the phone.
-    if (phase === "signedOut") void applying(() => notices.clear());
+    if (phase === "signedOut") void clearReminders();
   }, [phase]);
 
   const value = useMemo<ReminderSettings>(
     () => ({
       usual,
       setUsual(choice) {
-        prefs.set(KEY, choice);
+        usualReminder.set(choice);
         setUsual(choice);
       },
       permission,
@@ -89,44 +86,14 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-let queue: Promise<void> = Promise.resolve();
-
-/** One at a time, in order, so that an older plan never wins over a newer one. */
-function applying(work: () => Promise<void>): Promise<void> {
-  queue = queue.then(work).catch(() => undefined);
-  return queue;
-}
-
 /** Follows the local copy: changes made here and the ones downloaded from the site. */
 export function ReminderScheduler() {
-  const { t } = useTranslation();
   const language = useLanguage();
-  const { tasks, projects, reminders } = useAccount();
+  const { store, tasks, projects, reminders } = useAccount();
   const { usual } = useReminders();
-  const nameOf = useProjectName();
-
-  const wanted = useMemo(
-    () =>
-      planReminders({
-        tasks,
-        chosen: reminders,
-        usual,
-        now: new Date(),
-        describe(task, dueAt) {
-          const date = new Date(dueAt);
-          const day = formatDate(date, language);
-          const when = hasTime(date) ? `${day} ${formatTime(date, language)}` : day;
-          const project = projects.find(({ id }) => id === task.project_id) ?? null;
-          return `${t("mobile.reminders.due", { when })} · ${nameOf(project)}`;
-        },
-      }),
-    // nameOf only depends on t.
-    [tasks, projects, reminders, usual, language, t],
-  );
-
+  const locked = useLockEnabled();
   useEffect(() => {
-    void applying(() => applyReminders(notices, wanted));
-  }, [wanted]);
-
+    void refreshReminders(store);
+  }, [store, tasks, projects, reminders, usual, locked, language]);
   return null;
 }

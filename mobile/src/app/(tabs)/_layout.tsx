@@ -12,6 +12,7 @@ import { useAccount } from "@/features/account/AccountProvider";
 import { PomodoroProvider, usePomodoro } from "@/features/pomodoro/PomodoroProvider";
 import { TomatoIcon } from "@/features/pomodoro/TomatoIcon";
 import { ReminderScheduler } from "@/features/reminders/Reminders";
+import { WidgetRefresher } from "@/features/widget/WidgetRefresher";
 import { notices } from "@/platform/notifications";
 import { FONTS } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
@@ -20,6 +21,7 @@ export default function TabsLayout() {
   return (
     <PomodoroProvider>
       <ReminderScheduler />
+      <WidgetRefresher />
       <TabBar />
     </PomodoroProvider>
   );

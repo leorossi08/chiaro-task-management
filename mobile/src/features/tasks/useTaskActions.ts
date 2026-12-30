@@ -5,12 +5,8 @@ import type { Op } from "@/data/ops";
 import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { useToast } from "@/ui/Toast";
+import { columnOf } from "./column";
 import { copyTitle } from "./form";
-
-export const columnOf = (tasks: Task[], projectId: string | undefined, status: TaskStatus) =>
-  tasks.filter(
-    (task) => task.project_id === projectId && task.status === status && !task.deleted_at,
-  );
 
 export function useTaskActions() {
   const { store, tasks } = useAccount();
@@ -49,6 +45,14 @@ export function useTaskActions() {
         const index = column.findIndex(({ id }) => id === task.id);
         const position = index < 0 ? column.length : index + by;
         write({ type: "task.move", id: task.id, at: stamp(), status, position });
+      },
+      /** Out of the lists that show only open tasks, so it offers a way back. */
+      finish(task: Task) {
+        const { id, position } = task;
+        this.move(task, "done");
+        say(t("mobile.calendar.finished", { title: task.title }), () =>
+          write({ type: "task.move", id, at: stamp(), status: task.status, position }),
+        );
       },
       duplicate({ project_id, title, description, status, due_at, tags }: Task) {
         if (!project_id) return;

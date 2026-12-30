@@ -4,8 +4,11 @@ import { useEffect, useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
+import { lock } from "@/features/lock/lock";
+import { LockGate } from "@/features/lock/LockGate";
 import { RemindersProvider } from "@/features/reminders/Reminders";
 import "@/i18n";
+import { refreshWidget } from "@/platform/homeWidget";
 import { sharedText } from "@/platform/incomingShare";
 import { ToastProvider } from "@/ui/Toast";
 import { AppTheme } from "@/ui/theme";
@@ -55,7 +58,25 @@ function Screens() {
     if (sharedText()) router.push("/share");
   }, [phase, ready, router]);
 
+  useEffect(() => {
+    if (phase !== "signedOut") return;
+    // The lock belongs to who signed out, and the widget must forget their tasks.
+    lock.set(false);
+    void refreshWidget(null);
+  }, [phase]);
+
   if (waiting) return null;
+  return phase === "ready" ? (
+    <LockGate>
+      <Navigator />
+    </LockGate>
+  ) : (
+    <Navigator />
+  );
+}
+
+function Navigator() {
+  const { phase } = useSession();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={phase === "ready"}>

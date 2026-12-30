@@ -53,9 +53,13 @@ export function changeLanguage(language: AppLanguage) {
   void i18n.changeLanguage(language);
 }
 
+/** For code outside of React. */
+export const appLanguage = (): AppLanguage =>
+  isLanguage(i18n.language) ? i18n.language : "en-US";
+
 export function useLanguage(): AppLanguage {
-  const { i18n: instance } = useTranslation();
-  return isLanguage(instance.language) ? instance.language : "en-US";
+  useTranslation();
+  return appLanguage();
 }
 
 /** The message for an error code of the API. The app's own wording comes first. */

@@ -1,4 +1,4 @@
-import type { ReminderChoice, Task } from "@/data/types";
+import type { ReminderChoice, Snooze, Task } from "@/data/types";
 import { hasTime } from "@/i18n/format";
 import type { Notice, NoticeCenter } from "@/platform/notice";
 
@@ -31,22 +31,32 @@ interface PlanInput {
   /** What was chosen for single tasks. */
   chosen: Map<string, ReminderChoice>;
   usual: ReminderChoice;
+  snoozed: Map<string, Snooze>;
+  /** Said in place of the title and the details while the app is locked. */
+  hidden: string | null;
   now: Date;
   describe: (task: Task, dueAt: string) => string;
 }
 
-export function planReminders({ tasks, chosen, usual, now, describe }: PlanInput): Notice[] {
+export function planReminders(input: PlanInput): Notice[] {
+  const { tasks, chosen, usual, snoozed, hidden, now, describe } = input;
   return tasks.flatMap((task) => {
     if (!task.due_at || task.status === "done" || task.deleted_at) return [];
-    const at = reminderTime(task.due_at, chosen.get(task.id) ?? usual);
-    if (!at || at <= now) return [];
+    let at = reminderTime(task.due_at, chosen.get(task.id) ?? usual);
+    if (!at) return [];
+    const snooze = snoozed.get(task.id);
+    if (snooze && Date.parse(snooze.due_at) === Date.parse(task.due_at)) {
+      const until = new Date(snooze.until);
+      if (until > now) at = until;
+    }
+    if (at <= now) return [];
     return {
       id: `task:${task.id}`,
       at,
-      title: task.title,
-      body: describe(task, task.due_at),
+      title: hidden === null ? task.title : "Chiaro",
+      body: hidden ?? describe(task, task.due_at),
       link: `/task?id=${task.id}`,
-      taskId: task.id,
+      buttons: hidden === null,
       channel: "tasks" as const,
     };
   });
@@ -60,7 +70,7 @@ export async function applyReminders(center: NoticeCenter, wanted: Notice[]): Pr
     if (id.startsWith("task:") && !keep.has(id)) await center.cancel(id);
   }
   for (const notice of wanted) {
-    const signature = JSON.stringify([notice.at, notice.title, notice.body]);
+    const signature = JSON.stringify([notice.at, notice.title, notice.body, notice.buttons]);
     if (scheduled.get(notice.id) !== signature) await center.schedule(notice, signature);
   }
 }

@@ -37,6 +37,29 @@
         "expo-notifications",
         { "icon": "./assets/icon-notification.png", "enableRemoteNotifications": false }
       ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "../web/public/fonts/Inter-Regular.otf",
+            "../web/public/fonts/Inter-SemiBold.otf"
+          ],
+          "widgets": [
+            {
+              "name": "Today",
+              "label": "Chiaro",
+              "description": "Tarefas atrasadas e de hoje",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       ["expo-secure-store", { "configureAndroidBackup": false }],
       [
         "expo-splash-screen",

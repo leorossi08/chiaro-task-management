@@ -1,6 +1,6 @@
 import { migrate, type Db } from "./db";
 import { applyOp, type Op } from "./ops";
-import type { Project, ReminderChoice, Snapshot, Task } from "./types";
+import type { Project, ReminderChoice, Snapshot, Snooze, Task } from "./types";
 
 export interface OutboxItem {
   seq: number;
@@ -92,6 +92,23 @@ export class Store {
       choice === null
         ? this.db.runAsync("DELETE FROM reminders WHERE task_id = ?", [taskId])
         : this.db.runAsync("INSERT OR REPLACE INTO reminders VALUES (?, ?)", [taskId, choice]),
+    );
+  }
+
+  /** By task id. */
+  snoozes(): Promise<Map<string, Snooze>> {
+    return this.exclusive(async () => {
+      const rows = await this.db.getAllAsync<Snooze & { task_id: string }>(
+        "SELECT * FROM snoozes",
+        [],
+      );
+      return new Map(rows.map(({ task_id, due_at, until }) => [task_id, { due_at, until }]));
+    });
+  }
+
+  snooze(taskId: string, dueAt: string, until: string): Promise<void> {
+    return this.local(() =>
+      this.db.runAsync("INSERT OR REPLACE INTO snoozes VALUES (?, ?, ?)", [taskId, dueAt, until]),
     );
   }
 
@@ -241,7 +258,12 @@ export class Store {
         ]);
       }
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);
-      await this.db.runAsync("DELETE FROM reminders WHERE task_id NOT IN (SELECT id FROM tasks)", []);
+      for (const table of ["reminders", "snoozes"]) {
+        await this.db.runAsync(
+          `DELETE FROM ${table} WHERE task_id NOT IN (SELECT id FROM tasks)`,
+          [],
+        );
+      }
       await this.writeMeta("etag", etag ?? "");
       await this.writeMeta("synced_at", now);
     });

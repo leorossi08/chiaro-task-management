@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { ReminderChoice } from "@/data/types";
+import type { ReminderChoice, Snooze } from "@/data/types";
 import type { Notice, NoticeCenter } from "@/platform/notice";
 import { task } from "@/test/fakeApi";
 import { applyReminders, planReminders, reminderTime } from "./plan";
@@ -8,9 +8,20 @@ const now = new Date(2027, 0, 13, 10);
 const at = (...date: [number, number, number, number, number]) => new Date(...date);
 const due = (...date: [number, number, number, number, number]) => at(...date).toISOString();
 
-function plan(tasks: ReturnType<typeof task>[], chosen: [string, ReminderChoice][] = []) {
-  const describe = () => "";
-  return planReminders({ tasks, chosen: new Map(chosen), usual: "onTime", now, describe });
+function plan(
+  tasks: ReturnType<typeof task>[],
+  chosen: [string, ReminderChoice][] = [],
+  more: { snoozed?: Map<string, Snooze>; hidden?: string } = {},
+) {
+  return planReminders({
+    tasks,
+    chosen: new Map(chosen),
+    usual: "onTime",
+    snoozed: more.snoozed ?? new Map(),
+    hidden: more.hidden ?? null,
+    now,
+    describe: () => "details",
+  });
 }
 
 it("counts back from the hour", () => {
@@ -49,6 +60,27 @@ it("plans only what is still ahead and open", () => {
     ["task:usual", 15],
     ["task:own", 14],
   ]);
+});
+
+it("keeps a snoozed reminder until it is due, unless the due date changes", () => {
+  const due_at = due(2027, 0, 13, 9, 30);
+  const snoozed = (until: string) => ({ snoozed: new Map([["a", { due_at, until }]]) });
+  const later = snoozed(due(2027, 0, 13, 10, 30));
+  expect(plan([task({ id: "a", due_at })], [], later).map(({ at }) => at)).toEqual([
+    at(2027, 0, 13, 10, 30),
+  ]);
+  expect(plan([task({ id: "a", due_at })], [], snoozed(due(2027, 0, 13, 9, 59)))).toEqual([]);
+  expect(plan([task({ id: "a", due_at })], [["a", "off"]], later)).toEqual([]);
+  const moved = task({ id: "a", due_at: due(2027, 0, 20, 9, 0) });
+  expect(plan([moved], [], later)[0]?.at).toEqual(at(2027, 0, 20, 9, 0));
+});
+
+it("says nothing about the task while the app is locked", () => {
+  const secret = task({ id: "a", title: "Exame", due_at: due(2027, 0, 14, 9, 0) });
+  const [shown] = plan([secret]);
+  expect(shown).toMatchObject({ title: "Exame", body: "details", buttons: true });
+  const [hidden] = plan([secret], [], { hidden: "Uma tarefa tem prazo." });
+  expect(hidden).toMatchObject({ title: "Chiaro", body: "Uma tarefa tem prazo.", buttons: false });
 });
 
 it("touches only what changed, and never the pomodoro", async () => {

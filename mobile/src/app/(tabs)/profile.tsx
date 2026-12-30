@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { session } from "@/currentSession";
 import { useAccount } from "@/features/account/AccountProvider";
+import { LockField } from "@/features/lock/LockField";
 import { REMINDER_CHOICES } from "@/features/reminders/plan";
 import { BlockedNotice } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
@@ -76,6 +77,7 @@ export default function ProfileScreen() {
         </Text>
         <BlockedNotice />
       </View>
+      <LockField />
       <View style={{ marginHorizontal: -12 }}>
         <Row
           icon={RefreshCw}

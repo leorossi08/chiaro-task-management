@@ -29,6 +29,14 @@ npm run bundle
 - **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
 - **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
 
+## Hoje, widget e bloqueio
+
+- **Hoje:** a aba Calendário abre nas tarefas atrasadas e nas de hoje, de todos os projetos. O mês fica ao lado.
+- **Widget:** mostra a mesma lista na tela inicial do Android. O círculo conclui a tarefa sem abrir o app e o "+" abre uma tarefa nova. Atualiza a cada mudança e, com o app fechado, a cada 30 minutos (`src/background.ts`).
+- **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
+
+O widget e os botões dos avisos só funcionam no app instalado, não no Expo Go.
+
 ## Como a sincronização funciona
 
 ```text
@@ -50,6 +58,8 @@ O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 di
 ## Lembretes e pomodoro
 
 Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A escolha feita em uma tarefa fica só naquele aparelho. Um prazo mudado no site só ajusta o aviso quando o app sincronizar. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+
+O aviso tem dois botões que funcionam sem abrir o app. **Concluir** leva a tarefa para Feito. **Adiar 1 hora** muda só o aviso, neste celular; o prazo continua o mesmo.
 
 O pomodoro continua contando com o app fechado. Um foco terminado sem internet entra na fila e conta no dia em que terminou. O Desempenho vem da API; sem internet, mostra os últimos números recebidos.
 

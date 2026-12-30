@@ -35,6 +35,12 @@ export interface User {
 /** When to warn about a due date. Kept only on this phone. */
 export type ReminderChoice = "off" | "onTime" | "tenMinutes" | "oneHour" | "oneDay";
 
+/** A reminder put off until later, for the due date it was about. Kept only on this phone. */
+export interface Snooze {
+  due_at: string;
+  until: string;
+}
+
 /** The answer of GET /sync. */
 export interface Snapshot {
   user: User;
