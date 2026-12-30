@@ -8,6 +8,7 @@ import { session } from "@/currentSession";
 import { AccountProvider, useAccountReady, useSession } from "@/features/account/AccountProvider";
 import { lock } from "@/features/lock/lock";
 import { LockGate } from "@/features/lock/LockGate";
+import { notes } from "@/features/notes/notes";
 import { RemindersProvider } from "@/features/reminders/Reminders";
 import "@/i18n";
 import { refreshWidget } from "@/platform/homeWidget";
@@ -77,8 +78,9 @@ function Screens({ launched }: { launched: boolean }) {
 
   useEffect(() => {
     if (phase !== "signedOut") return;
-    // The lock belongs to who signed out, and the widget must forget their tasks.
+    // The lock and the notes belong to who signed out, and the widget must forget their tasks.
     lock.set(false);
+    notes.forget();
     void refreshWidget(null);
   }, [phase]);
 
@@ -99,6 +101,7 @@ function Navigator() {
       <Stack.Protected guard={phase === "ready"}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="note" />
         <Stack.Screen name="share" />
         <Stack.Screen name="trash" />
         <Stack.Screen name="sync" />

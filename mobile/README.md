@@ -62,6 +62,12 @@ O widget e os botões dos avisos só funcionam no app instalado, não no Expo Go
 
 A regra (todo dia, dias da semana ou dia do mês) vale para tarefas com prazo e funciona também no site. Concluir a tarefa cria a próxima, com a mesma hora; datas perdidas não se acumulam. No quadro fica só a última concluída, e o Desempenho conta todas. Quem conclui calcula a próxima data, porque conhece o fuso da pessoa (`web/src/shared/lib/repeat.ts`). O id da próxima sai do id da atual, então concluir a mesma tarefa no app sem internet e no site cria uma só.
 
+## Notas à mão (protótipo)
+
+Na tela de uma tarefa já criada, **Adicionar nota** abre uma folha para escrever com a caneta: pressão, 4 cores, 3 espessuras, borracha, desfazer e refazer. O dedo só escreve depois de liberado, para a palma não riscar a folha. **As notas ficam só na memória e somem ao fechar o app.** Funciona no Expo Go.
+
+A folha é uma pequena página web (`src/features/notes/paperPage.ts`), porque o navegador entrega todos os pontos e a pressão da caneta. A prévia do navegador mostra a mesma página. O histórico fica no app; a folha só avisa o que foi escrito ou apagado.
+
 ## Como a sincronização funciona
 
 ```text
