@@ -135,6 +135,22 @@ class LoginSession:
     expires_at: datetime
 
 
+@dataclass(frozen=True)
+class Device:
+    created_at: datetime
+    renewed_at: datetime
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class DeviceAccess:
+    """What a phone receives when it connects or renews."""
+
+    user_id: UUID
+    session_id: UUID
+    key: str
+
+
 @dataclass
 class Project:
     id: UUID
@@ -147,8 +163,8 @@ class Project:
     created_at: datetime = field(default_factory=utc_now)
 
     @classmethod
-    def create(cls, *, owner_id: UUID, name: str) -> Project:
-        return cls(id=uuid4(), owner_id=owner_id, name=normalize_project_name(name))
+    def create(cls, *, owner_id: UUID, name: str, id: UUID | None = None) -> Project:
+        return cls(id=id or uuid4(), owner_id=owner_id, name=normalize_project_name(name))
 
     @classmethod
     def first(cls, *, owner_id: UUID) -> Project:
@@ -182,11 +198,12 @@ class Task:
         due_at: datetime | None = None,
         tags: list[str] | tuple[str, ...] = (),
         project_id: UUID | None = None,
+        id: UUID | None = None,
     ) -> Task:
         now = utc_now()
         normalized_due = due_at.astimezone(UTC) if due_at is not None else None
         return cls(
-            id=uuid4(),
+            id=id or uuid4(),
             owner_id=owner_id,
             title=normalize_title(title),
             description=normalize_description(description),

@@ -1,0 +1,37 @@
+import { Text as NativeText, type TextProps as NativeProps } from "react-native";
+import { useColors, type Colors } from "./theme";
+
+export const FONTS = {
+  regular: "Inter-Regular",
+  medium: "Inter-Medium",
+  semibold: "Inter-SemiBold",
+  mono: "JetBrainsMono-Regular",
+};
+
+export interface TextProps extends NativeProps {
+  size?: number;
+  font?: keyof typeof FONTS;
+  color?: keyof Colors;
+}
+
+export function Text({ size = 16, font = "regular", color = "fg", style, ...props }: TextProps) {
+  const colors = useColors();
+  return (
+    <NativeText
+      style={[
+        { fontFamily: FONTS[font], fontSize: size, lineHeight: size * 1.4, color: colors[color] },
+        style,
+      ]}
+      {...props}
+    />
+  );
+}
+
+/** The small uppercase label above a field or a group. */
+export function Label({ children }: { children: string }) {
+  return (
+    <Text size={12} font="mono" color="muted" style={{ letterSpacing: 0.6 }}>
+      {children.toUpperCase()}
+    </Text>
+  );
+}

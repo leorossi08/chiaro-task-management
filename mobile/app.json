@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Chiaro",
+    "slug": "chiaro",
+    "scheme": "chiaro",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "web"],
+    "android": {
+      "package": "app.chiaro.mobile",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#000000"
+      }
+    },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-localization",
+      ["expo-secure-store", { "configureAndroidBackup": false }],
+      [
+        "expo-splash-screen",
+        { "image": "./assets/icon-foreground.png", "imageWidth": 200, "backgroundColor": "#000000" }
+      ]
+    ]
+  }
+}

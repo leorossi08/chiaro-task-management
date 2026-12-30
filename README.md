@@ -168,3 +168,7 @@ npm run test
 npm run build
 npm run test:e2e
 ```
+
+#### App Android
+
+O app em React Native fica em `mobile/`. Veja [mobile/README.md](mobile/README.md).

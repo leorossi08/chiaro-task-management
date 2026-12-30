@@ -5,7 +5,15 @@ from typing import Protocol
 from uuid import UUID
 
 from chiaro.domain.activity import FocusSession, TaskCompletion
-from chiaro.domain.entities import LoginSession, Project, Task, TaskStatus, User
+from chiaro.domain.entities import (
+    Device,
+    DeviceAccess,
+    LoginSession,
+    Project,
+    Task,
+    TaskStatus,
+    User,
+)
 from chiaro.domain.filters import TaskPage, TaskQuery
 
 
@@ -38,9 +46,11 @@ class TaskReader(Protocol):
 class TaskWriter(Protocol):
     """Write-only port for task mutations (Interface Segregation)."""
 
-    def add(self, task: Task) -> Task: ...
+    def add(self, task: Task, *, completed_at: datetime | None = None) -> Task:
+        """`completed_at` is when a task entered DONE, for changes made offline."""
+        ...
 
-    def save(self, task: Task) -> Task: ...
+    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task: ...
 
     def delete_permanently(self, *, owner_id: UUID, task_id: UUID) -> bool: ...
 
@@ -51,6 +61,7 @@ class TaskWriter(Protocol):
         task_id: UUID,
         target_status: TaskStatus,
         target_position: int,
+        completed_at: datetime | None = None,
     ) -> Task | None: ...
 
 
@@ -153,3 +164,24 @@ class SessionRepository(Protocol):
     def end(self, session_id: UUID) -> None: ...
 
     def list_active(self, user_id: UUID) -> list[LoginSession]: ...
+
+
+class DeviceSessionRepository(Protocol):
+    def connect(self, user_id: UUID) -> DeviceAccess: ...
+
+    def renew(self, key: str) -> DeviceAccess | None:
+        """Swaps the key. None when it is unknown, expired or was already swapped.
+
+        A key that was already swapped can only be a copy, so it also ends the device.
+        """
+        ...
+
+    def confirm(self, session_id: UUID) -> None:
+        """The new access arrived: from now on the previous key is worth nothing."""
+        ...
+
+    def disconnect(self, session_id: UUID) -> None:
+        """Ends the access and the device that owns it."""
+        ...
+
+    def list_active(self, user_id: UUID) -> list[Device]: ...

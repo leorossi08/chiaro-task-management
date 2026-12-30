@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Generator
 from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import datetime
 from uuid import UUID
 
 import pytest
@@ -44,9 +45,9 @@ class _InterruptedRepository(SqlAlchemyTaskRepository):
         super().__init__(session)
         self._on_save = on_save
 
-    def save(self, task: Task) -> Task:
+    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
         self._on_save()
-        return super().save(task)
+        return super().save(task, completed_at=completed_at)
 
 
 class _Race:

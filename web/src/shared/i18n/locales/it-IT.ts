@@ -116,7 +116,7 @@ export const itIT = {
       },
       data: {
         title: "Cosa conserviamo",
-        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento. Se chiedi una nuova password, conserviamo un codice temporaneo del link inviato.",
+        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento. Se usi l'app, conserviamo quando ogni dispositivo è stato collegato e quando ha rinnovato l'accesso, e il telefono tiene una copia dei tuoi progetti e delle tue attività. Se chiedi una nuova password, conserviamo un codice temporaneo del link inviato.",
       },
       why: {
         title: "Perché",
@@ -128,7 +128,7 @@ export const itIT = {
       },
       retention: {
         title: "Per quanto tempo",
-        body: "Finché non elimini l'account o non lo usi per 90 giorni. Quando elimini definitivamente un'attività, conserviamo solo la data in cui è stata completata, per la schermata Andamento; anche questa viene eliminata con l'account. I dati sui tentativi di accesso e i login scaduti vengono eliminati in circa un giorno. Dopo l'eliminazione, i backup crittografati del fornitore del database possono durare fino a 30 giorni. Il codice di recupero vale 30 minuti e viene cancellato quando è usato o entro circa un giorno.",
+        body: "Finché non elimini l'account o non lo usi per 90 giorni. Quando elimini definitivamente un'attività, conserviamo solo la data in cui è stata completata, per la schermata Andamento; anche questa viene eliminata con l'account. I dati sui tentativi di accesso e i login scaduti vengono eliminati in circa un giorno. Dopo l'eliminazione, i backup crittografati del fornitore del database possono durare fino a 30 giorni. Un dispositivo non usato per 90 giorni viene scollegato. Uscire dall'app elimina la copia sul telefono; se l'accesso del dispositivo termina in altro modo, la copia viene eliminata quando apri l'app dopo 30 giorni. Il codice di recupero vale 30 minuti e viene cancellato quando è usato o entro circa un giorno.",
       },
       rights: {
         title: "I tuoi diritti",

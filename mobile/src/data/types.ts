@@ -1,0 +1,50 @@
+import type { TaskStatus } from "@web/features/tasks/types";
+
+export type { TaskStatus };
+
+export interface Project {
+  id: string;
+  /** Empty for the automatic first project. */
+  name: string;
+  color_todo: string | null;
+  color_doing: string | null;
+  color_done: string | null;
+  created_at: string;
+}
+
+export interface Task {
+  id: string;
+  project_id: string | null;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  position: number;
+  due_at: string | null;
+  tags: string[];
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** The answer of GET /sync. */
+export interface Snapshot {
+  user: User;
+  projects: Project[];
+  tasks: Task[];
+}
+
+export type ProjectChanges = Partial<Omit<Project, "id" | "created_at">>;
+
+export interface TaskFields {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  due_at: string | null;
+  tags: string[];
+}

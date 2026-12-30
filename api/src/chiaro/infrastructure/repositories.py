@@ -1,17 +1,21 @@
 from __future__ import annotations
 
+import hashlib
+import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text, update
+from sqlalchemy import ColumnElement, CursorResult, and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from chiaro.domain.activity import FocusSession, TaskCompletion
 from chiaro.domain.entities import (
+    Device,
+    DeviceAccess,
     LoginSession,
     Project,
     Task,
@@ -33,6 +37,7 @@ from chiaro.domain.filters import (
     TaskQuery,
 )
 from chiaro.infrastructure.models import (
+    DeviceSessionModel,
     FocusSessionModel,
     PasswordResetModel,
     ProjectModel,
@@ -236,6 +241,108 @@ class SqlAlchemySessionRepository:
         ]
 
 
+def _hash_key(key: str) -> str:
+    # The key is 32 random bytes, so a fast hash is enough.
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+class SqlAlchemyDeviceSessionRepository:
+    """The key reads "<device id>.<secret>", so a key already swapped still names its device."""
+
+    def __init__(self, session: Session, *, access_minutes: int, key_days: int) -> None:
+        self._session = session
+        self._access = timedelta(minutes=access_minutes)
+        self._key_life = timedelta(days=key_days)
+
+    def connect(self, user_id: UUID) -> DeviceAccess:
+        now = utc_now()
+        device = DeviceSessionModel(
+            id=uuid4(), user_id=user_id, key_hash="", previous_key_hash=None, created_at=now
+        )
+        return self._issue(device, now)
+
+    def renew(self, key: str) -> DeviceAccess | None:
+        try:
+            device_id = UUID(key.partition(".")[0])
+        except ValueError:
+            return None
+        # Two renewals at once wait for each other here.
+        device = self._session.scalar(
+            select(DeviceSessionModel).where(DeviceSessionModel.id == device_id).with_for_update()
+        )
+        if device is None:
+            return None
+        now = utc_now()
+        given = _hash_key(key)
+        known = given in (device.key_hash, device.previous_key_hash)
+        if not known or device.expires_at <= now:
+            self._end(device)
+            return None
+        # Also right when the answer to the last renewal was lost and the old key came back.
+        device.previous_key_hash = given
+        return self._issue(device, now)
+
+    def confirm(self, session_id: UUID) -> None:
+        confirmed = self._session.execute(
+            update(DeviceSessionModel)
+            .where(
+                DeviceSessionModel.session_id == session_id,
+                DeviceSessionModel.previous_key_hash.is_not(None),
+            )
+            .values(previous_key_hash=None)
+        )
+        if cast(CursorResult[Any], confirmed).rowcount:
+            self._session.commit()
+
+    def disconnect(self, session_id: UUID) -> None:
+        self._session.execute(
+            delete(DeviceSessionModel).where(DeviceSessionModel.session_id == session_id)
+        )
+        self._session.execute(delete(SessionModel).where(SessionModel.id == session_id))
+        self._session.commit()
+
+    def list_active(self, user_id: UUID) -> list[Device]:
+        rows = self._session.scalars(
+            select(DeviceSessionModel)
+            .where(DeviceSessionModel.user_id == user_id, DeviceSessionModel.expires_at > utc_now())
+            .order_by(DeviceSessionModel.created_at)
+        )
+        return [
+            Device(
+                created_at=row.created_at.astimezone(UTC),
+                renewed_at=row.renewed_at.astimezone(UTC),
+                expires_at=row.expires_at.astimezone(UTC),
+            )
+            for row in rows
+        ]
+
+    def _issue(self, device: DeviceSessionModel, now: datetime) -> DeviceAccess:
+        old_session = device.session_id
+        access = SessionModel(
+            id=uuid4(), user_id=device.user_id, created_at=now, expires_at=now + self._access
+        )
+        self._session.add(access)
+        self._session.flush()  # The device points to this row.
+        key = f"{device.id}.{secrets.token_urlsafe(32)}"
+        device.key_hash = _hash_key(key)
+        device.session_id = access.id
+        device.renewed_at = now
+        device.expires_at = now + self._key_life
+        issued = DeviceAccess(user_id=device.user_id, session_id=access.id, key=key)
+        self._session.add(device)
+        self._session.flush()
+        if old_session is not None:
+            self._session.execute(delete(SessionModel).where(SessionModel.id == old_session))
+        self._session.commit()
+        return issued
+
+    def _end(self, device: DeviceSessionModel) -> None:
+        if device.session_id is not None:
+            self._session.execute(delete(SessionModel).where(SessionModel.id == device.session_id))
+        self._session.execute(delete(DeviceSessionModel).where(DeviceSessionModel.id == device.id))
+        self._session.commit()
+
+
 class SqlAlchemyPasswordResetRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -266,6 +373,9 @@ class SqlAlchemyPasswordResetRepository:
             .returning(UserModel.email)
         )
         self._session.execute(delete(SessionModel).where(SessionModel.user_id == user_id))
+        self._session.execute(
+            delete(DeviceSessionModel).where(DeviceSessionModel.user_id == user_id)
+        )
         self._session.execute(
             delete(PasswordResetModel).where(PasswordResetModel.user_id == user_id)
         )
@@ -358,7 +468,7 @@ class SqlAlchemyTaskRepository:
         stmt = select(func.count()).select_from(TaskModel).where(TaskModel.owner_id == owner_id)
         return self._session.scalar(stmt) or 0
 
-    def add(self, task: Task) -> Task:
+    def add(self, task: Task, *, completed_at: datetime | None = None) -> Task:
         model = TaskModel(
             id=task.id,
             owner_id=task.owner_id,
@@ -374,11 +484,16 @@ class SqlAlchemyTaskRepository:
             updated_at=task.updated_at,
         )
         self._session.add(model)
-        self._track_completion(model, previous=None)
-        self._session.commit()
+        try:
+            self._track_completion(model, previous=None, completed_at=completed_at)
+            self._session.commit()
+        except IntegrityError as exc:
+            self._session.rollback()
+            # The id came from the phone and belongs to a task of someone else.
+            raise ConflictError("This id is already in use.") from exc
         return _to_task(model)
 
-    def save(self, task: Task) -> Task:
+    def save(self, task: Task, *, completed_at: datetime | None = None) -> Task:
         model = self._session.scalar(
             select(TaskModel).where(
                 TaskModel.id == task.id,
@@ -386,7 +501,7 @@ class SqlAlchemyTaskRepository:
             )
         )
         if model is None:
-            return self.add(task)
+            return self.add(task, completed_at=completed_at)
         previous_status = model.status
         model.title = task.title
         model.description = task.description
@@ -396,7 +511,7 @@ class SqlAlchemyTaskRepository:
         model.tags = list(task.tags)
         model.deleted_at = task.deleted_at
         model.updated_at = task.updated_at
-        self._track_completion(model, previous=previous_status)
+        self._track_completion(model, previous=previous_status, completed_at=completed_at)
         self._session.commit()
         return _to_task(model)
 
@@ -420,6 +535,7 @@ class SqlAlchemyTaskRepository:
         task_id: UUID,
         target_status: TaskStatus,
         target_position: int,
+        completed_at: datetime | None = None,
     ) -> Task | None:
         moving = self._session.scalar(
             select(TaskModel).where(
@@ -469,11 +585,13 @@ class SqlAlchemyTaskRepository:
             for idx, item in enumerate(source_siblings):
                 item.position = idx
 
-        self._track_completion(moving, previous=source_status)
+        self._track_completion(moving, previous=source_status, completed_at=completed_at)
         self._session.commit()
         return _to_task(moving)
 
-    def _track_completion(self, model: TaskModel, *, previous: str | None) -> None:
+    def _track_completion(
+        self, model: TaskModel, *, previous: str | None, completed_at: datetime | None = None
+    ) -> None:
         """Entering DONE records the moment; leaving it takes the record back."""
         if model.status == previous:
             return
@@ -484,7 +602,7 @@ class SqlAlchemyTaskRepository:
                     task_id=model.id,
                     owner_id=model.owner_id,
                     project_id=model.project_id,
-                    completed_at=utc_now(),
+                    completed_at=completed_at or utc_now(),
                 )
                 .on_conflict_do_nothing()
             )
@@ -560,7 +678,11 @@ class SqlAlchemyProjectRepository:
                 created_at=project.created_at,
             )
         )
-        self._session.commit()
+        try:
+            self._session.commit()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError("This id is already in use.") from exc
         return project
 
     def save(self, project: Project) -> Project:
