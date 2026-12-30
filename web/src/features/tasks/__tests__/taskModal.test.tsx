@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActiveLanguage } from "../../../shared/i18n";
 import { TaskModal } from "../TaskModal";
+import type { Task } from "../types";
 
 const projects = [
   { id: "p1", name: "Casa" },
@@ -15,13 +16,13 @@ const projects = [
   created_at: "2026-01-01T00:00:00Z",
 }));
 
-function renderModal() {
+function renderModal(task: Task | null = null) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   render(
     <TaskModal
       open
       initialStatus="todo"
-      task={null}
+      task={task}
       projects={projects}
       currentProjectId="p1"
       onClose={() => {}}
@@ -94,6 +95,29 @@ describe("TaskModal", () => {
     await user.click(screen.getByRole("button", { name: /manter|keep|mantieni/i }));
     await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ title, due_at: null }));
+  });
+
+  it("keeps the monthly rule of a task moved on the calendar, until its date changes", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal({
+      id: "t1",
+      title: "Aluguel",
+      description: "",
+      status: "todo",
+      due_at: new Date("2027-01-08T10:00").toISOString(),
+      tags: [],
+      repeat: "monthly:5",
+    } as unknown as Task);
+    const save = () => user.click(screen.getByRole("button", { name: /salvar|save|salva/i }));
+
+    await user.type(document.querySelector("#task-title")!, " de casa");
+    await save();
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ repeat: "monthly:5" }));
+
+    await user.clear(document.querySelector("#task-due-date")!);
+    await user.type(document.querySelector("#task-due-date")!, "2027-01-10");
+    await save();
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ repeat: "monthly:10" }));
   });
 
   it("offers Google Calendar only once there is a title and a date", async () => {

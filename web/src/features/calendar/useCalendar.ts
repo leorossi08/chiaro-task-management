@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
-import { nextDueOf, readRepeat, writeRepeat } from "../../shared/lib/repeat";
+import { nextDueOf } from "../../shared/lib/repeat";
 import type { ToastMessage } from "../../shared/ui/Toast";
 import * as tasksApi from "../tasks/api";
 import type { UpdateTaskPayload } from "../tasks/api";
@@ -101,15 +101,14 @@ export function useCalendar({ active, showToast, onChange }: CalendarOptions) {
     [change, showToast, t],
   );
 
-  /** Another day at the same hour. A monthly repetition follows it, as in the form. */
+  /** Another day at the same hour. In a repetition only this time moves: the rule stays. */
   const reschedule = useCallback(
     async (task: Task, day: string) => {
       if (!task.due_at) return;
       const due_at = moveToDay(task.due_at, day);
       if (due_at === task.due_at) return;
-      const repeat = writeRepeat(readRepeat(task.repeat), due_at, task.repeat);
-      if (!(await change(task, { due_at, repeat }, { due_at, repeat }))) return;
-      const before = { due_at: task.due_at, repeat: task.repeat };
+      if (!(await change(task, { due_at }, { due_at }))) return;
+      const before = { due_at: task.due_at };
       showToast({
         text: t("calendar.moved", {
           title: task.title,

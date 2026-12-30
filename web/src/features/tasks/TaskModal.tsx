@@ -133,6 +133,13 @@ export function TaskModal({
     const finalTags =
       pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
 
+    const rule = writeRepeat(repeat, dueIso, task?.repeat);
+    // A task moved on the calendar is out of its rule. Saving anything else must not change it.
+    const sameRule =
+      task?.repeat &&
+      dueDate + dueTime === toDateTimeLocalValue(task.due_at).replace("T", "") &&
+      repeat.kind === "monthly" &&
+      readRepeat(task.repeat).kind === "monthly";
     const clearDue = Boolean(task?.due_at && !dueIso);
 
     try {
@@ -143,7 +150,7 @@ export function TaskModal({
         due_at: dueIso,
         clear_due_at: clearDue,
         tags: finalTags,
-        repeat: writeRepeat(repeat, dueIso, task?.repeat),
+        repeat: sameRule ? task.repeat : rule,
         project_id: task ? undefined : projectId || undefined,
       });
       onClose();
