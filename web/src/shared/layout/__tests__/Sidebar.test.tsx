@@ -25,6 +25,8 @@ function SidebarHarness() {
         onCloseMobile={() => undefined}
         onSelectBoard={() => undefined}
         onSelectOverdue={() => undefined}
+        onSelectToday={() => undefined}
+        onSelectCalendar={() => undefined}
         onSelectStats={() => undefined}
         onSelectTrash={() => undefined}
         onSelectTag={() => undefined}

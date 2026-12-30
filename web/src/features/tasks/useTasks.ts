@@ -239,6 +239,8 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     async (taskId: string, payload: UpdateTaskPayload) => {
       const updated = await tasksApi.updateTask(taskId, payload);
       setColumns((prev) => {
+        // The calendar also edits tasks of other projects.
+        if (updated.project_id !== projectId) return prev;
         const next: ColumnsMap = {
           todo: { ...prev.todo, items: prev.todo.items.filter((item) => item.id !== taskId) },
           doing: { ...prev.doing, items: prev.doing.items.filter((item) => item.id !== taskId) },
@@ -261,7 +263,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       else showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
-    [refreshTags, showNext, showToast, t],
+    [projectId, refreshTags, showNext, showToast, t],
   );
 
   const moveTaskOptimistic = useCallback(
@@ -437,6 +439,8 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     [showToast, t, trash],
   );
 
+  const refreshQuietly = useCallback(() => void fetchAll(true), [fetchAll]);
+
   return {
     columns,
     trash,
@@ -447,6 +451,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     dismissToast: () => setToast(null),
     showToast,
     refresh: () => fetchAll(),
+    refreshQuietly,
     loadMoreColumn,
     createTask,
     updateTask,

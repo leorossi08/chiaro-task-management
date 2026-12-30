@@ -4,7 +4,7 @@ export type TaskStatus = "todo" | "doing" | "done";
 
 export type TaskSort = "position" | "due_asc" | "due_desc" | "created_desc" | "title_asc";
 
-export type ViewMode = "board" | "trash" | "stats";
+export type ViewMode = "board" | "today" | "calendar" | "trash" | "stats";
 
 export interface Task {
   id: string;
