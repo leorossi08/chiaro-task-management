@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
+import { ApiError } from "../../shared/lib/api";
+import { downloadFile } from "../../shared/lib/download";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { exportData } from "./api";
 import { useAuth } from "./AuthContext";
+import { CodeField } from "./CodeField";
 import { PrivacyModal } from "./PrivacyModal";
 
 export function AccountData() {
@@ -13,6 +16,8 @@ export function AccountData() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,6 +27,7 @@ export function AccountData() {
     try {
       await action();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "mfa_code_required") setNeedsCode(true);
       setError(translateApiError(err, t));
     } finally {
       setBusy(false);
@@ -29,20 +35,13 @@ export function AccountData() {
   }
 
   async function download() {
-    const blob = new Blob([JSON.stringify(await exportData(), null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "chiaro-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
+    const data = JSON.stringify(await exportData(), null, 2);
+    downloadFile("chiaro-data.json", data, "application/json");
   }
 
   function handleDelete(event: FormEvent) {
     event.preventDefault();
-    void run(() => deleteAccount(password));
+    void run(() => deleteAccount(password, needsCode ? code : undefined));
   }
 
   return (
@@ -74,6 +73,7 @@ export function AccountData() {
             required
             autoComplete="current-password"
           />
+          {needsCode ? <CodeField id="delete-code" value={code} onChange={setCode} /> : null}
           <Button type="submit" size="sm" variant="danger" disabled={busy}>
             {t("privacy.deleteConfirm")}
           </Button>

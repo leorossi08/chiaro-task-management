@@ -2,18 +2,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId: string | null;
+  /** With `mfa_required`: what the code must be sent with. */
+  readonly challenge: string | null;
 
   constructor(
     message: string,
     status: number,
     code = "unknown_error",
     requestId: string | null = null,
+    challenge: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
+    this.challenge = challenge;
   }
 }
 
@@ -48,10 +52,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     let detail = "unknown_error";
     let code = "unknown_error";
+    let challenge: string | null = null;
     try {
       const payload = (await response.json()) as {
         detail?: string | Array<{ msg?: string }>;
         error?: string;
+        challenge?: string;
       };
       if (typeof payload.detail === "string") {
         detail = payload.detail;
@@ -61,10 +67,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       if (typeof payload.error === "string") {
         code = payload.error;
       }
+      challenge = payload.challenge ?? null;
     } catch {
       // Ignore non-JSON error responses
     }
-    throw new ApiError(detail, response.status, code, requestId);
+    throw new ApiError(detail, response.status, code, requestId, challenge);
   }
 
   if (response.status === 204) {

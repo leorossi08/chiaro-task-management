@@ -26,6 +26,54 @@ export function login(payload: { email: string; password: string }): Promise<Use
   return apiRequest<User>("/auth/login", { method: "POST", body: payload });
 }
 
+export function verifyLogin(payload: {
+  challenge: string;
+  code: string;
+  trust_browser: boolean;
+}): Promise<User> {
+  return apiRequest<User>("/auth/login/verify", { method: "POST", body: payload });
+}
+
+export interface TwoFactor {
+  /** False when the server has no key to encrypt the secrets with. */
+  available: boolean;
+  enabled_at: string | null;
+  recovery_codes_left: number;
+  trusted_browsers: { id: string; name: string; expires_at: string }[];
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  uri: string;
+}
+
+export function getTwoFactor(): Promise<TwoFactor> {
+  return apiRequest<TwoFactor>("/auth/mfa");
+}
+
+export function startTwoFactor(payload: { password: string }): Promise<TwoFactorSetup> {
+  return apiRequest<TwoFactorSetup>("/auth/mfa/setup", { method: "POST", body: payload });
+}
+
+export function enableTwoFactor(payload: { code: string }): Promise<{ recovery_codes: string[] }> {
+  return apiRequest("/auth/mfa/enable", { method: "POST", body: payload });
+}
+
+export function disableTwoFactor(payload: { password: string; code: string }): Promise<void> {
+  return apiRequest<void>("/auth/mfa/disable", { method: "POST", body: payload });
+}
+
+export function renewRecoveryCodes(payload: {
+  password: string;
+  code: string;
+}): Promise<{ recovery_codes: string[] }> {
+  return apiRequest("/auth/mfa/recovery-codes", { method: "POST", body: payload });
+}
+
+export function removeTrustedBrowser(id: string): Promise<void> {
+  return apiRequest<void>(`/auth/mfa/trusted-browsers/${id}`, { method: "DELETE" });
+}
+
 export function forgotPassword(payload: { email: string; language: string }): Promise<unknown> {
   return apiRequest<unknown>("/auth/password/forgot", { method: "POST", body: payload });
 }
@@ -38,7 +86,7 @@ export function exportData(): Promise<unknown> {
   return apiRequest<unknown>("/auth/me/export");
 }
 
-export function deleteAccount(payload: { password: string }): Promise<void> {
+export function deleteAccount(payload: { password: string; code?: string }): Promise<void> {
   return apiRequest<void>("/auth/me", { method: "DELETE", body: payload });
 }
 

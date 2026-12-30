@@ -39,11 +39,13 @@ from chiaro.domain.filters import (
 from chiaro.infrastructure.models import (
     DeviceSessionModel,
     FocusSessionModel,
+    LoginChallengeModel,
     PasswordResetModel,
     ProjectModel,
     SessionModel,
     TaskCompletionModel,
     TaskModel,
+    TrustedBrowserModel,
     UserModel,
 )
 
@@ -404,6 +406,13 @@ class SqlAlchemyPasswordResetRepository:
         )
         self._session.execute(
             delete(PasswordResetModel).where(PasswordResetModel.user_id == user_id)
+        )
+        # Two-step verification stays on: reading someone's e-mail must not turn it off.
+        self._session.execute(
+            delete(LoginChallengeModel).where(LoginChallengeModel.user_id == user_id)
+        )
+        self._session.execute(
+            delete(TrustedBrowserModel).where(TrustedBrowserModel.user_id == user_id)
         )
         self._session.commit()
         return email

@@ -71,6 +71,7 @@ Quem não consegue arrastar continua com a edição da data e com **Subir** e **
 
 - **Hoje:** a aba Calendário abre nas tarefas atrasadas e nas de hoje, de todos os projetos. O mês fica ao lado.
 - **Widget:** mostra a mesma lista na tela inicial do Android. O círculo conclui a tarefa sem abrir o app e o "+" abre uma tarefa nova. Atualiza a cada mudança e, com o app fechado, a cada 30 minutos (`src/background.ts`).
+- **Verificação em duas etapas:** fica no Perfil. Passa a chave direto ao app autenticador do mesmo celular, ou deixa copiar. Ativar em outro lugar encerra o acesso do app: as tarefas ficam, e ele pede senha e código para voltar a sincronizar.
 - **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
 
 O widget, os botões dos avisos e a sincronização com o app fechado só funcionam no app instalado, não no Expo Go.

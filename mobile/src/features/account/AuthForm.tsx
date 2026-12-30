@@ -4,12 +4,15 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { session } from "@/currentSession";
 import { useLanguage } from "@/i18n";
+import { ApiError } from "@/sync/api";
 import { Button } from "@/ui/Button";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
 import { PasswordField } from "@/ui/PasswordField";
 import { Text } from "@/ui/Text";
+import { TextLink } from "@/ui/TextLink";
 import { useColors } from "@/ui/theme";
+import { CodeStep } from "./CodeStep";
 import { useRequest } from "./useRequest";
 
 type Mode = "login" | "register" | "forgot";
@@ -30,6 +33,7 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
   const [email, setEmail] = useState(lockedEmail ?? "");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
   const { busy, error, setError, run } = useRequest();
 
   function change(next: Mode) {
@@ -40,14 +44,32 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
 
   async function submit() {
     if (busy) return;
+    let missingCode = false;
     const done = await run(async () => {
-      if (mode === "login") await session.login(email, password);
+      if (mode === "login") {
+        try {
+          await session.login(email, password);
+        } catch (err) {
+          if (!(err instanceof ApiError && err.challenge)) throw err;
+          missingCode = true;
+          setChallenge(err.challenge);
+        }
+      }
       else if (mode === "register") await session.register(name, email, password);
       else await session.forgotPassword(email, language);
     });
-    if (!done) return;
+    if (!done || missingCode) return;
     if (mode === "forgot") setSent(true);
     else onDone?.();
+  }
+
+  if (challenge) {
+    const leave = (reason: string | null) => {
+      setChallenge(null);
+      setPassword("");
+      setError(reason);
+    };
+    return <CodeStep challenge={challenge} onLeave={leave} onDone={onDone} />;
   }
 
   return (
@@ -141,19 +163,5 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
         <TextLink label={t("mobile.auth.read")} onPress={() => router.push("/privacy")} />
       )}
     </View>
-  );
-}
-
-function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      role="link"
-      onPress={onPress}
-      style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}
-    >
-      <Text size={14} color="muted" style={{ textDecorationLine: "underline" }}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }

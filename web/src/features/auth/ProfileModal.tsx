@@ -7,6 +7,7 @@ import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
 import { AccountData } from "./AccountData";
 import { useAuth } from "./AuthContext";
+import { TwoFactorSection } from "./TwoFactorSection";
 
 interface ProfileModalProps {
   open: boolean;
@@ -83,6 +84,7 @@ export function ProfileModal({ open, onClose, onUpdated }: ProfileModalProps) {
           </Button>
         </div>
       </form>
+      <TwoFactorSection />
       <AccountData />
       <div className="mt-4 border-t border-line pt-4">
         <Button

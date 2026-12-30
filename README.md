@@ -57,6 +57,7 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 ## Funcionalidades
 
 - **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
+- **Verificação em duas etapas**: opcional, com qualquer app autenticador (TOTP), 10 códigos de recuperação e navegador de confiança por 30 dias. A chave de cada conta fica criptografada no banco.
 - **Recuperar senha**: link por e-mail (Brevo), válido por 30 minutos e uma vez só; trocar a senha encerra as sessões abertas.
 - **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
 - **Detalhes em Markdown** em cada tarefa, com visualização formatada, botões para formatar sem conhecer Markdown e Raw/Preview enquanto você escreve.
