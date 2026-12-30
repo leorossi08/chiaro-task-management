@@ -41,6 +41,15 @@ O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; es
 - **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
 - **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
 
+## Segurar e arrastar
+
+Segurar um card e arrastar funciona em dois lugares. Segurar e soltar sem arrastar abre as ações da tarefa.
+
+- **Calendário, em Mês:** soltar em um dia muda a data e mantém a hora. Parar no lado do mês ou em uma das setas passa para o mês vizinho. Em uma tarefa que se repete, só aquela vez muda de dia; a regra continua a mesma.
+- **Quadro:** muda o lugar do card na coluna. Uma linha mostra onde ele vai ficar. Com a busca ou um filtro ligado, o quadro não deixa arrastar, porque os lugares de verdade estão escondidos.
+
+Quem não consegue arrastar continua com a edição da data e com **Subir** e **Descer** nas ações. O gesto fica em `src/ui/DragArea.tsx`.
+
 ## Hoje, widget e bloqueio
 
 - **Hoje:** a aba Calendário abre nas tarefas atrasadas e nas de hoje, de todos os projetos. O mês fica ao lado.

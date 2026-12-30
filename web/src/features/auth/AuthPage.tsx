@@ -77,7 +77,7 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
         <div className="w-full max-w-sm">
           <div className="mb-6 text-center sm:mb-8">
             <h1>
-              <Logo variant="stacked" className="text-4xl" />
+              <Logo variant="stacked" className="text-4xl" animated />
             </h1>
             <p className="mt-1.5 text-sm text-muted">{t("app.tagline")}</p>
           </div>

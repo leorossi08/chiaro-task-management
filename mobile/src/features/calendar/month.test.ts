@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { task } from "@/test/fakeApi";
-import { dayKey, monthWeeks, tasksByDay } from "./month";
+import { dateOf, dayKey, monthWeeks, onDay, tasksByDay } from "./month";
 
 it("covers the month with whole weeks", () => {
   const weeks = monthWeeks(2027, 1, "pt-BR"); // February 2027 starts on a Monday.
@@ -25,4 +25,14 @@ it("groups by the day on this phone, open tasks first", () => {
   expect([...days].map(([day, list]) => [day, list.map(({ id }) => id)])).toEqual([
     ["2027-02-03", ["early", "late", "done"]],
   ]);
+});
+
+it("changes the day and keeps the hour, also when the clocks change", () => {
+  const due = new Date(2027, 0, 31, 9, 30).toISOString();
+  // Clocks change in March in the United States and Italy.
+  for (const key of ["2027-02-28", "2027-03-29", "2028-02-29", "2026-12-31"]) {
+    const moved = new Date(onDay(due, dateOf(key)));
+    expect(dayKey(moved)).toBe(key);
+    expect([moved.getHours(), moved.getMinutes()]).toEqual([9, 30]);
+  }
 });
