@@ -23,6 +23,18 @@ npm test
 npm run bundle
 ```
 
+## Gerar o APK
+
+O Expo compila na nuvem e devolve um link para baixar. Rode sempre dentro de `mobile/`:
+
+```bash
+npx eas-cli login
+npx eas-cli init                                  # só na primeira vez
+npx eas-cli build -p android --profile preview
+```
+
+O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; esse arquivo precisa ir para um commit. No primeiro build, aceite a criação da chave de assinatura e guarde o acesso à conta: só um APK com a mesma chave atualiza o app já instalado. Antes de gerar uma nova versão, aumente `version` e `android.versionCode` em `app.json`.
+
 ## Como a sincronização funciona
 
 ```text
