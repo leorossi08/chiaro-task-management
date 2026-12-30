@@ -26,6 +26,7 @@ from chiaro.http.routes import (
     devices,
     health,
     maintenance,
+    notes,
     projects,
     sync,
     tasks,
@@ -165,6 +166,7 @@ def create_app(
     app.include_router(sync.router)
     app.include_router(projects.router)
     app.include_router(tasks.router)
+    app.include_router(notes.router)
     app.include_router(activity.router)
     app.include_router(maintenance.router)
     return app

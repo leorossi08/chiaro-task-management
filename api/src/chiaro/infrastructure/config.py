@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     max_users: int = 50
     max_projects_per_user: int = 10
     max_tasks_per_user: int = 100
+    max_notes_per_user: int = 50
     inactive_account_days: int = 90
     # Protects the scheduled clean-up endpoint. Vercel sends it in the Authorization header.
     cron_secret: str | None = None

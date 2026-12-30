@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";
 import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
+import { NotesField } from "@/features/notes/NotesField";
 import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
 import { ReminderField } from "@/features/reminders/ReminderField";
@@ -178,6 +179,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
         onChange={(description) => edit({ description })}
         formatted={Boolean(task?.description)}
       />
+      {task ? <NotesField taskId={task.id} /> : null}
       <Choice
         label={t("tasks.form.columnLabel")}
         value={fields.status}

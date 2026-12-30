@@ -3,6 +3,7 @@ import { toApiCall } from "../data/ops";
 import type { Store } from "../data/store";
 import type { Snapshot, User } from "../data/types";
 import { ApiError, type Send } from "./api";
+import { syncNotes } from "./notes";
 
 export type SyncProblem = "offline" | "server" | "login" | "outdated";
 
@@ -77,6 +78,7 @@ export class Syncer {
         this.again = false;
         await this.push();
         await this.pull();
+        await syncNotes(this.store.notes, this.send, () => this.stopped);
       } while (this.again && !this.stopped);
     } catch (err) {
       problem = problemOf(err);
@@ -124,6 +126,9 @@ export class Syncer {
       return;
     }
     await this.store.replaceWith(data, fresh, now);
+    const { notes } = this.store;
+    if (notes.lost > 0) this.events.onLost?.(notes.lost);
+    notes.lost = 0;
     this.events.onUser?.(data.user);
   }
 

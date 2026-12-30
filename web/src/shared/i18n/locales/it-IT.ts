@@ -156,7 +156,7 @@ export const itIT = {
       },
       data: {
         title: "Cosa conserviamo",
-        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento. Se usi l'app, conserviamo quando ogni dispositivo è stato collegato e quando ha rinnovato l'accesso, e il telefono tiene una copia dei tuoi progetti e delle tue attività. Se chiedi una nuova password, conserviamo un codice temporaneo del link inviato. Se attivi la verifica in due passaggi, conserviamo la chiave dell'app di autenticazione crittografata, solo l'hash dei codici di recupero e, se consideri attendibile un browser, il suo nome e un cookie di 30 giorni.",
+        body: "Nome, e-mail, hash della password (mai la password), i tuoi progetti e le tue attività, con le note scritte a mano, quando completi attività e sessioni di focus del pomodoro, la data dell'ultimo accesso e quando ogni login inizia e scade. Per bloccare gli attacchi, un codice derivato dall'IP e dall'e-mail. Anche il fornitore di hosting registra dati tecnici di accesso, come l'IP e ciò che cerchi. Usiamo un cookie di accesso (1 giorno) e conserviamo nel browser la lingua, lo stato del menu, il tema, il pomodoro e l'ultimo progetto aperto. Nessuna pubblicità e nessun tracciamento. Se usi l'app, conserviamo quando ogni dispositivo è stato collegato e quando ha rinnovato l'accesso, e il telefono tiene una copia dei tuoi progetti e delle tue attività. Se chiedi una nuova password, conserviamo un codice temporaneo del link inviato. Se attivi la verifica in due passaggi, conserviamo la chiave dell'app di autenticazione crittografata, solo l'hash dei codici di recupero e, se consideri attendibile un browser, il suo nome e un cookie di 30 giorni.",
       },
       why: {
         title: "Perché",
@@ -197,7 +197,7 @@ export const itIT = {
       },
       removed: {
         title: "Cosa viene eliminato",
-        body: "Nome, e-mail, password (conservata solo come hash), progetti, attività, cronologia di completamento, sessioni del pomodoro, dispositivi collegati e verifica in due passaggi. Non si può annullare. Per tenere una copia, usa prima “Scarica i miei dati” nel Profilo.",
+        body: "Nome, e-mail, password (conservata solo come hash), progetti, attività, note scritte a mano, cronologia di completamento, sessioni del pomodoro, dispositivi collegati e verifica in due passaggi. Non si può annullare. Per tenere una copia, usa prima “Scarica i miei dati” nel Profilo.",
       },
       kept: {
         title: "Cosa resta per un po'",

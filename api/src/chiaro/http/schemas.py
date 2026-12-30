@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, EmailStr, Field
@@ -21,6 +21,7 @@ from chiaro.domain.entities import (
     TaskStatus,
     User,
 )
+from chiaro.domain.notes import MAX_NOTE_POINTS, MAX_NOTE_STROKES, Note, NoteHead
 from chiaro.domain.two_factor import TrustedBrowser, TwoFactor
 
 
@@ -315,12 +316,68 @@ class ProjectResponse(BaseModel):
         )
 
 
+Coordinate = Annotated[float, Field(ge=-1_000, le=100_000, allow_inf_nan=False)]
+Pressure = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+
+
+class StrokeBody(BaseModel):
+    id: str = Field(pattern=r"^[\w-]{1,40}$")
+    # Place in the list of inks: the color follows the theme.
+    ink: int = Field(ge=0, le=31)
+    width: float = Field(gt=0, le=60, allow_inf_nan=False)
+    points: list[tuple[Coordinate, Coordinate, Pressure]] = Field(
+        min_length=1, max_length=MAX_NOTE_POINTS
+    )
+
+
+class SaveNoteRequest(BaseModel):
+    task_id: UUID
+    version: UUID
+    # An empty sheet is deleted instead.
+    strokes: list[StrokeBody] = Field(min_length=1, max_length=MAX_NOTE_STROKES)
+
+
+class NoteHeadResponse(BaseModel):
+    id: UUID
+    task_id: UUID
+    version: UUID
+    created_at: datetime
+
+    @classmethod
+    def from_domain(cls, note: NoteHead) -> NoteHeadResponse:
+        return cls(
+            id=note.id, task_id=note.task_id, version=note.version, created_at=note.created_at
+        )
+
+
+class NoteResponse(BaseModel):
+    id: UUID
+    task_id: UUID
+    version: UUID
+    created_at: datetime
+    strokes: list[dict[str, Any]]
+
+    @classmethod
+    def from_domain(cls, note: Note) -> NoteResponse:
+        return cls(
+            id=note.id,
+            task_id=note.task_id,
+            version=note.version,
+            created_at=note.created_at,
+            strokes=note.strokes,
+        )
+
+
 class SyncResponse(BaseModel):
-    """Everything the phone app keeps a copy of. `tasks` includes the trash."""
+    """Everything the phone app keeps a copy of. `tasks` includes the trash.
+
+    The strokes of the notes may be large, so the app asks only for the ones it lacks.
+    """
 
     user: UserResponse
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
+    notes: list[NoteHeadResponse]
 
 
 class RecordFocusRequest(BaseModel):
@@ -383,5 +440,6 @@ class ExportResponse(BaseModel):
     trusted_browsers: list[ExportedTrustedBrowser]
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
+    notes: list[NoteResponse]
     focus_sessions: list[FocusSessionResponse]
     task_completions: list[TaskCompletionResponse]

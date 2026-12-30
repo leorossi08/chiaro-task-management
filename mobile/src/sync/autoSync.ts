@@ -32,7 +32,8 @@ export function startAutoSync(
       retry = Math.min(retry * 2, LAST_RETRY_MS);
     } else {
       retry = FIRST_RETRY_MS;
-      if (!problem && !stopped && (await store.nextToSend())) schedule(AFTER_CHANGE_MS);
+      if (problem || stopped) return;
+      if ((await store.nextToSend()) || (await store.notes.hasNew())) schedule(AFTER_CHANGE_MS);
     }
   }
 

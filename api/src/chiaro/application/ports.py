@@ -15,6 +15,7 @@ from chiaro.domain.entities import (
     User,
 )
 from chiaro.domain.filters import TaskPage, TaskQuery
+from chiaro.domain.notes import Note, NoteHead
 
 
 class TaskReader(Protocol):
@@ -132,6 +133,26 @@ class ActivityRepository(Protocol):
     def list_completions(
         self, *, owner_id: UUID, since: datetime | None = None, project_id: UUID | None = None
     ) -> list[TaskCompletion]: ...
+
+
+class NoteRepository(Protocol):
+    def list_heads(self, *, owner_id: UUID) -> list[NoteHead]:
+        """Every note of the owner without its strokes, oldest first."""
+        ...
+
+    def list_all(self, *, owner_id: UUID) -> list[Note]: ...
+
+    def get(self, *, owner_id: UUID, note_id: UUID) -> Note | None: ...
+
+    def lock_and_count_others(self, *, owner_id: UUID, note_id: UUID) -> int:
+        """Count the other notes, blocking concurrent counts until the next write."""
+        ...
+
+    def save(self, note: Note) -> None:
+        """Adds the note, or replaces the strokes of the one already stored."""
+        ...
+
+    def delete(self, *, owner_id: UUID, note_id: UUID) -> None: ...
 
 
 class PasswordHasher(Protocol):

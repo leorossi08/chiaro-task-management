@@ -13,12 +13,20 @@ from chiaro.domain.entities import utc_now
 from chiaro.http.dependencies import (
     get_current_user_id,
     get_db_session,
+    get_note_repository,
     get_project_repository,
     get_task_repository,
     get_user_repository,
 )
-from chiaro.http.schemas import ProjectResponse, SyncResponse, TaskResponse, UserResponse
+from chiaro.http.schemas import (
+    NoteHeadResponse,
+    ProjectResponse,
+    SyncResponse,
+    TaskResponse,
+    UserResponse,
+)
 from chiaro.infrastructure.repositories import (
+    SqlAlchemyNoteRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemyTaskRepository,
     SqlAlchemyUserRepository,
@@ -39,6 +47,7 @@ def get_everything(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
+    notes: Annotated[SqlAlchemyNoteRepository, Depends(get_note_repository)],
 ) -> Response:
     # Someone who only uses the phone app must count as active, even when nothing changed.
     users.mark_seen(user_id, utc_now())
@@ -51,6 +60,7 @@ def get_everything(
         user=UserResponse.from_domain(GetProfile(users=users).execute(user_id=user_id)),
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(t) for t in tasks.list_all(owner_id=user_id)],
+        notes=[NoteHeadResponse.from_domain(n) for n in notes.list_heads(owner_id=user_id)],
     ).model_dump_json()
 
     digest = hashlib.sha256(body.encode()).hexdigest()

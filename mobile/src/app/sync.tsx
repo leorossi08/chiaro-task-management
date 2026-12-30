@@ -5,6 +5,7 @@ import { View } from "react-native";
 import type { Op } from "@/data/ops";
 import type { OutboxItem } from "@/data/store";
 import { useAccount } from "@/features/account/AccountProvider";
+import { useUnsentNotes } from "@/features/notes/useNotes";
 import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
@@ -20,6 +21,7 @@ export default function SyncScreen() {
   const router = useRouter();
   const { sync, syncer, syncedAt, outbox, needsLogin } = useAccount();
   const status = useSyncStatus();
+  const notes = useUnsentNotes();
   const moment = useMoment();
   const refused = outbox.filter((item) => item.error !== null);
   const waiting = outbox.filter((item) => item.error === null);
@@ -60,7 +62,18 @@ export default function SyncScreen() {
       {waiting.map((item) => (
         <Change key={item.seq} item={item} />
       ))}
-      {outbox.length === 0 ? (
+      {notes.count > 0 ? (
+        <View style={{ gap: 4 }}>
+          <Label>{t("mobile.notes.title")}</Label>
+          <Text size={15}>{t("mobile.notes.unsent", { count: notes.count })}</Text>
+          {notes.error ? (
+            <Text size={14} color="danger">
+              {errorMessage(notes.error)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {outbox.length + notes.count === 0 ? (
         <Text size={14} color="muted">
           {t("mobile.sync.empty")}
         </Text>

@@ -125,6 +125,7 @@ EXPORTED_AS = {
     "device_sessions": "devices",
     "projects": "projects",
     "tasks": "tasks",
+    "notes": "notes",
     "focus_sessions": "focus_sessions",
     "task_completions": "task_completions",
     "two_factor": "two_factor",
@@ -153,7 +154,10 @@ def test_download_has_every_stored_field(
     monkeypatch.setattr(two_factor, "utc_now", clock)
     app = turn_on(api_client, PASSWORD, clock)
     api_client.get("/projects")
-    api_client.post("/tasks", json={"title": "Feita", "status": "done"})
+    task = api_client.post("/tasks", json={"title": "Feita", "status": "done"}).json()
+    stroke = {"id": "a", "ink": 0, "width": 2, "points": [[1, 2, 0.5]]}
+    note = {"task_id": task["id"], "version": str(UUID(int=3)), "strokes": [stroke]}
+    assert api_client.put(f"/notes/{UUID(int=2)}", json=note).status_code == 204
     login = {"email": ANA["email"], "password": PASSWORD}
     for path, code in (("/auth/login", 0), ("/auth/device-sessions", 1)):
         challenge = api_client.post(path, json=login).json()["challenge"]

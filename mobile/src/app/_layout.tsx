@@ -99,6 +99,7 @@ function Navigator() {
       <Stack.Protected guard={phase === "ready"}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="note" />
         <Stack.Screen name="share" />
         <Stack.Screen name="trash" />
         <Stack.Screen name="sync" />
