@@ -16,6 +16,7 @@ import { formatDue } from "@/i18n/format";
 import { IconButton } from "@/ui/Button";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
+import { ChecklistProgress } from "./ChecklistProgress";
 
 interface TaskCardProps {
   task: Task;
@@ -70,6 +71,7 @@ export function TaskCard(props: TaskCardProps) {
               {description}
             </Text>
           ) : null}
+          <ChecklistProgress description={task.description} />
           {task.tags.length > 0 || task.due_at || projectName ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 }}>
               {projectName ? (

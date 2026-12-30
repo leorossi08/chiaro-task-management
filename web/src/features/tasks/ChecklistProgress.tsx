@@ -1,6 +1,6 @@
 import { ListChecks } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { checklistProgress } from "./checklist";
+import { checklistProgress } from "../../shared/lib/checklist";
 
 /** How far the checklist of a task is. Nothing when it has none. */
 export function ChecklistProgress({ description }: { description: string }) {

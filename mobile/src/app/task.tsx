@@ -1,5 +1,7 @@
 import { googleCalendarUrl } from "@web/shared/lib/googleCalendar";
 import { readRepeat } from "@web/shared/lib/repeat";
+import { clearChecklist } from "@web/shared/lib/checklist";
+import { markdownChecks } from "@web/shared/lib/tidyMarkdown";
 import { parseTask } from "@web/shared/lib/parseTask";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
@@ -15,6 +17,7 @@ import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
 import { DetailsField } from "@/features/tasks/DetailsField";
 import { DueField } from "@/features/tasks/DueField";
+import { parseMarkdown } from "@/features/tasks/parseMarkdown";
 import { changesBetween, cleanTags, repeatRule } from "@/features/tasks/form";
 import { RepeatField } from "@/features/tasks/RepeatField";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
@@ -30,6 +33,8 @@ import { Field } from "@/ui/Field";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
 import { Label } from "@/ui/Text";
+
+const { sameMarkdown } = markdownChecks(parseMarkdown);
 
 export default function TaskScreen() {
   const { id, status, due, shared } = useLocalSearchParams<{
@@ -64,7 +69,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const actions = useTaskActions();
   const language = useLanguage();
   const now = useNow();
-  const [initial] = useState<TaskFields>(() => ({
+  const [initial, setInitial] = useState<TaskFields>(() => ({
     title: task?.title ?? "",
     description: task?.description ?? "",
     status: task?.status ?? status,
@@ -99,6 +104,16 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
     (tagInput.trim() !== "" ||
       Object.keys(changesBetween(initial, { ...fields, repeat: rule })).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
+
+  /** A box ticked in an open task is saved at once, unless there is text still to save. */
+  function describe(description: string) {
+    edit({ description });
+    const saved = initial.description;
+    if (!task || description === saved) return;
+    if (!sameMarkdown(clearChecklist(description), clearChecklist(saved))) return;
+    actions.update(task, { description }, true);
+    setInitial((current) => ({ ...current, description }));
+  }
 
   function addTags(text: string): string[] | null {
     const tags = cleanTags([...fields.tags, ...text.split(",")]);
@@ -176,7 +191,7 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
       ) : null}
       <DetailsField
         value={fields.description}
-        onChange={(description) => edit({ description })}
+        onChange={describe}
         formatted={Boolean(task?.description)}
       />
       {task ? <NotesField taskId={task.id} /> : null}

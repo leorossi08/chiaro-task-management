@@ -59,13 +59,15 @@ export function useTaskActions() {
         say(t("tasks.toast.created"));
         return id;
       },
-      update(task: Task, changes: Partial<TaskFields>) {
+      /** `quiet` saves without the "task updated" notice. */
+      update(task: Task, changes: Partial<TaskFields>, quiet = false) {
         if (Object.keys(changes).length === 0) return;
         const at = stamp();
         const status = changes.status ?? task.status;
         const next = nextDueOf({ ...task, ...changes, status: task.status }, status, new Date(at));
         write({ type: "task.update", id: task.id, at, changes, ...next });
-        say(next.next_due_at ? saysNext(next.next_due_at) : t("tasks.toast.updated"));
+        if (next.next_due_at) say(saysNext(next.next_due_at));
+        else if (!quiet) say(t("tasks.toast.updated"));
       },
       /** The same hour on another day. A repetition keeps its rule: only this time moves. */
       reschedule(task: Task, day: Date) {

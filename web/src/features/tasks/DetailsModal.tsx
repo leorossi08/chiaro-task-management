@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { Button } from "../../shared/ui/Button";
 import { Modal } from "../../shared/ui/Modal";
-import { toggleChecklistItem } from "./checklist";
+import { toggleChecklistItem } from "../../shared/lib/checklist";
 import { MarkdownEditor } from "./MarkdownEditor";
 import type { Task } from "./types";
 
