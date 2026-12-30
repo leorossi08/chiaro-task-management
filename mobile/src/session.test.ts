@@ -11,10 +11,22 @@ let api: FakeApi;
 let saved: Credentials | null;
 let databases: Map<string, Db>;
 let accessValid: boolean;
+let secondStep: boolean;
 let revoked: number;
+let online: boolean;
 let session: Session;
 
 const send: Send = async (request) => {
+  if (request.path === "/auth/device-sessions" && secondStep) {
+    throw new ApiError(401, "mfa_required", "desafio");
+  }
+  if (request.path === "/auth/device-sessions/verify") {
+    const { challenge, code } = request.body as Record<string, string>;
+    if (challenge !== "desafio" || code !== "123456") throw new ApiError(422, "mfa_code_invalid");
+    accessValid = true;
+    const user = { id: "u1", name: "Ana", email: "ana@chiaro.app" };
+    return { status: 201, etag: null, data: { user, access_token: "a", key: "k" } as never };
+  }
   if (request.path === "/auth/device-sessions" && request.method === "POST") {
     accessValid = true;
     const { email } = request.body as { email: string };
@@ -24,6 +36,13 @@ const send: Send = async (request) => {
   if (!accessValid) throw new ApiError(401, "device_key_invalid");
   if (request.method === "DELETE" && request.path === "/auth/device-sessions") {
     revoked += 1;
+    return { status: 204, etag: null, data: undefined as never };
+  }
+  if (request.method === "DELETE" && request.path === "/auth/me") {
+    const { password } = request.body as { password: string };
+    if (!online) throw new ApiError(0, "network_error");
+    if (password !== "segredo") throw new ApiError(422, "wrong_password");
+    accessValid = false;
     return { status: 204, etag: null, data: undefined as never };
   }
   return api.send(request);
@@ -53,7 +72,9 @@ beforeEach(() => {
   saved = null;
   databases = new Map();
   accessValid = true;
+  secondStep = false;
   revoked = 0;
+  online = true;
 });
 
 afterEach(() => session.logout());
@@ -127,4 +148,43 @@ it("erases everything on leaving, even without internet", async () => {
   expect(session.state.phase).toBe("signedOut");
   expect(databases.size).toBe(0);
   expect(saved).toBeNull();
+});
+
+it("deletes the account and erases the phone only after the server confirms", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().store.write(change);
+
+  await expect(session.deleteAccount("errada")).rejects.toMatchObject({ code: "wrong_password" });
+  online = false;
+  await expect(session.deleteAccount("segredo")).rejects.toMatchObject({ code: "network_error" });
+  expect(session.state).toMatchObject({ phase: "ready", account: { needsLogin: false } });
+  expect((await account().store.projects()).map(({ name }) => name)).toContain("Casa");
+
+  online = true;
+  await session.deleteAccount("segredo");
+  expect(session.state.phase).toBe("signedOut");
+  expect(databases.size).toBe(0);
+  expect(saved).toBeNull();
+});
+
+it("opens nothing before the code, and keeps unsent changes when signing in again", async () => {
+  await open();
+  await session.login("ana@chiaro.app", "segredo");
+  await account().store.write(change);
+  await loseAccess(); // As when two-step verification is turned on elsewhere.
+
+  secondStep = true;
+  const missing = { code: "mfa_required", challenge: "desafio" };
+  await expect(session.login("ana@chiaro.app", "segredo")).rejects.toMatchObject(missing);
+  await expect(session.verifyLogin("desafio", "000000")).rejects.toMatchObject({
+    code: "mfa_code_invalid",
+  });
+  expect(account().needsLogin).toBe(true);
+
+  await session.verifyLogin("desafio", "123456");
+  secondStep = false;
+  await account().syncer.sync();
+  expect(account().needsLogin).toBe(false);
+  expect(api.projects.map((project) => project.name)).toContain("Casa");
 });

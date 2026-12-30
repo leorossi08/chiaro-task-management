@@ -22,10 +22,12 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "../i18n/format";
 import { getActiveLanguage } from "../i18n/index";
 
+import type { ViewMode } from "../../features/tasks/types";
+
 interface SidebarProps {
   collapsed: boolean;
   mobileOpen: boolean;
-  activeView: "board" | "today" | "calendar" | "trash" | "stats";
+  activeView: ViewMode;
   overdueActive: boolean;
   selectedTag: string;
   tags: string[];

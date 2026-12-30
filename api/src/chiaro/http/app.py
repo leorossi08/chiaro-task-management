@@ -12,6 +12,7 @@ from chiaro.domain.errors import (
     ConflictError,
     DomainError,
     ForbiddenError,
+    MfaRequiredError,
     NotFoundError,
     TooManyAttemptsError,
     UnauthorizedError,
@@ -29,6 +30,7 @@ from chiaro.http.routes import (
     projects,
     sync,
     tasks,
+    two_factor,
 )
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
@@ -36,6 +38,7 @@ from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.logging import configure_logging, request_id_ctx
 from chiaro.infrastructure.rate_limit import RateLimiter
 from chiaro.infrastructure.security import Argon2PasswordHasher, JwtTokenService
+from chiaro.infrastructure.totp import TotpService
 
 _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     ValidationError: status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -43,6 +46,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
     ForbiddenError: status.HTTP_403_FORBIDDEN,
+    MfaRequiredError: status.HTTP_401_UNAUTHORIZED,
     TooManyAttemptsError: status.HTTP_429_TOO_MANY_REQUESTS,
     AppOutdatedError: status.HTTP_426_UPGRADE_REQUIRED,
 }
@@ -69,6 +73,8 @@ def create_app(
         expires_minutes=resolved_settings.jwt_expires_minutes,
     )
 
+    app.state.totp_service = TotpService(resolved_settings.mfa_encryption_key)
+
     app.state.email_sender = BrevoEmailSender(
         api_key=resolved_settings.brevo_key, sender=resolved_settings.email_from
     )
@@ -79,6 +85,10 @@ def create_app(
     )
     app.state.login_ip_limiter = RateLimiter(
         session_factory, name="login-ip", limit=20, window_seconds=15 * 60
+    )
+    # By account and not by IP: whoever gets this far already has the password.
+    app.state.mfa_limiter = RateLimiter(
+        session_factory, name="mfa", limit=5, window_seconds=15 * 60
     )
     app.state.register_limiter = RateLimiter(
         session_factory, name="register", limit=10, window_seconds=60 * 60
@@ -116,6 +126,7 @@ def create_app(
                 "error": exc.code,
                 "detail": exc.message,
                 "request_id": request_id_ctx.get(),
+                **({"challenge": exc.challenge} if isinstance(exc, MfaRequiredError) else {}),
             },
         )
 
@@ -150,6 +161,7 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(two_factor.router)
     app.include_router(devices.router)
     app.include_router(sync.router)
     app.include_router(projects.router)

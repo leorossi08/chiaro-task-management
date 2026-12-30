@@ -13,6 +13,7 @@ import { COLUMNS } from "@/features/projects/colors";
 import { useProjectName } from "@/features/projects/ProjectSheets";
 import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
+import { DetailsField } from "@/features/tasks/DetailsField";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags, repeatRule } from "@/features/tasks/form";
 import { RepeatField } from "@/features/tasks/RepeatField";
@@ -173,13 +174,10 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
           onPress={() => setReadsTitle(false)}
         />
       ) : null}
-      <Field
-        label={t("tasks.form.descriptionLabel")}
-        placeholder={t("tasks.form.descriptionPlaceholder")}
+      <DetailsField
         value={fields.description}
-        onChangeText={(description) => edit({ description })}
-        maxLength={10000}
-        multiline
+        onChange={(description) => edit({ description })}
+        formatted={Boolean(task?.description)}
       />
       {task ? <NotesField taskId={task.id} /> : null}
       <Choice
@@ -199,6 +197,8 @@ function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
             value={fields.reminders}
             usual={usualReminders}
             onChange={(reminders) => edit({ reminders })}
+            // The date may still be only in the title. From here on the field keeps it.
+            onHour={(date) => edit({ title, due_at: date.toISOString() })}
           />
           {/* A task that is already done has passed its repetition on. */}
           {task?.status === "done" ? null : (

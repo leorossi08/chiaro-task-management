@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Protocol
 from uuid import UUID
 
 from chiaro.application.ports import (
@@ -19,6 +20,22 @@ from chiaro.domain.errors import (
     UnauthorizedError,
     ValidationError,
 )
+
+
+class SignInGate(Protocol):
+    """Two-step verification, as the sign-in sees it."""
+
+    def require(self, user_id: UUID, *, trusted_token: str | None = None) -> None:
+        """Raises MfaRequiredError when a code is still missing."""
+        ...
+
+    def finish(self, challenge: str, code: str) -> UUID: ...
+
+
+class DeletionGate(Protocol):
+    def is_on(self, user_id: UUID) -> bool: ...
+
+    def check(self, user_id: UUID, typed: str) -> None: ...
 
 
 def _validate_password(password: str) -> None:
@@ -49,6 +66,13 @@ def check_password(
         hasher.hash(password)
     if user is None or not hasher.verify(password, user.password_hash):
         raise UnauthorizedError("Invalid email or password.", code="invalid_credentials")
+    return user
+
+
+def _signed_in(users: UserRepository, user_id: UUID) -> User:
+    user = users.get_by_id(user_id)
+    if user is None:
+        raise UnauthorizedError("Sign in again.", code="mfa_expired")
     users.mark_seen(user.id, utc_now())
     return user
 
@@ -95,15 +119,24 @@ class LoginUser:
         hasher: PasswordHasher,
         tokens: TokenService,
         sessions: SessionRepository,
+        gate: SignInGate,
     ) -> None:
         self._users = users
         self._hasher = hasher
         self._tokens = tokens
         self._sessions = sessions
+        self._gate = gate
 
-    def execute(self, *, email: str, password: str) -> AuthResult:
+    def execute(self, *, email: str, password: str, trusted_token: str | None = None) -> AuthResult:
         user = check_password(self._users, self._hasher, email=email, password=password)
-        return _open_session(user, self._tokens, self._sessions)
+        self._gate.require(user.id, trusted_token=trusted_token)
+        return self._open(user.id)
+
+    def verify(self, *, challenge: str, code: str) -> AuthResult:
+        return self._open(self._gate.finish(challenge, code))
+
+    def _open(self, user_id: UUID) -> AuthResult:
+        return _open_session(_signed_in(self._users, user_id), self._tokens, self._sessions)
 
 
 @dataclass(frozen=True)
@@ -122,14 +155,24 @@ class ConnectDevice:
         hasher: PasswordHasher,
         tokens: TokenService,
         devices: DeviceSessionRepository,
+        gate: SignInGate,
     ) -> None:
         self._users = users
         self._hasher = hasher
         self._tokens = tokens
         self._devices = devices
+        self._gate = gate
 
     def execute(self, *, email: str, password: str) -> DeviceAuthResult:
         user = check_password(self._users, self._hasher, email=email, password=password)
+        self._gate.require(user.id)
+        return self._connect(user.id)
+
+    def verify(self, *, challenge: str, code: str) -> DeviceAuthResult:
+        return self._connect(self._gate.finish(challenge, code))
+
+    def _connect(self, user_id: UUID) -> DeviceAuthResult:
+        user = _signed_in(self._users, user_id)
         return _device_result(user, self._devices.connect(user.id), self._tokens)
 
 
@@ -198,16 +241,21 @@ class UpdateProfile:
 
 
 class DeleteAccount:
-    def __init__(self, users: UserRepository, hasher: PasswordHasher) -> None:
+    def __init__(self, users: UserRepository, hasher: PasswordHasher, gate: DeletionGate) -> None:
         self._users = users
         self._hasher = hasher
+        self._gate = gate
 
-    def execute(self, *, user_id: UUID, password: str) -> None:
+    def execute(self, *, user_id: UUID, password: str, code: str | None = None) -> None:
         user = self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("User not found.", code="user_not_found")
         if not self._hasher.verify(password, user.password_hash):
             raise ValidationError("Wrong password.", code="wrong_password")
+        if self._gate.is_on(user_id):
+            if not code:
+                raise ValidationError("A code is also needed.", code="mfa_code_required")
+            self._gate.check(user_id, code)
         self._users.delete(user_id)
 
 

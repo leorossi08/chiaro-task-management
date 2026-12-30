@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     device_key_days: int = Field(default=90, gt=0)
     # App versions below this one are told to update.
     min_app_version: str = "0.0.0"
+    # Encrypts the secrets of authenticator apps (`openssl rand -hex 32`). Without it nobody can
+    # turn two-step verification on. Losing it leaves only recovery codes for who already has.
+    mfa_encryption_key: str | None = None
     cookie_name: str = "chiaro_session"
     cookie_secure: bool = True
     cookie_samesite: str = "lax"
@@ -55,6 +58,15 @@ class Settings(BaseSettings):
     def _reject_weak_secret(cls, value: str) -> str:
         if len(value) < 32 or value.startswith("dev-only"):
             raise ValueError("JWT_SECRET must be a private random value with 32+ characters.")
+        return value
+
+    @field_validator("mfa_encryption_key")
+    @classmethod
+    def _require_a_whole_key(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        if len(value) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in value):
+            raise ValueError("MFA_ENCRYPTION_KEY must have 64 hexadecimal characters.")
         return value
 
     @property

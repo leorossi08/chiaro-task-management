@@ -38,6 +38,14 @@
   color-scheme: dark;
 }
 
+:root[data-font-size="small"] {
+  font-size: 14px;
+}
+
+:root[data-font-size="large"] {
+  font-size: 18px;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
   --color-logo-1: #d4d4d8;
@@ -172,12 +180,6 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .coarse-pointer-only {
-    display: none !important;
-  }
-}
-
 /* Subtle dark scrollbars for independent column and carousel scrolling */
 .thin-scrollbar {
   scrollbar-width: thin;
@@ -200,6 +202,20 @@
       transform: translateY(-6px);
     }
   }
+}
+
+/* A card dragged between columns on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  .column-opening { animation: column-opening linear; }
+  .drop-slot { animation: drop-slot 0.2s ease-out; }
+}
+
+@keyframes column-opening {
+  from { transform: scaleY(0); }
+}
+
+@keyframes drop-slot {
+  from { opacity: 0; }
 }
 
 /* Animated logo: a card crosses the three columns, leaving the bars behind it, and the name shows up.

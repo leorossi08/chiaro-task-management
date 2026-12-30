@@ -1,8 +1,7 @@
-import { useSortable } from "@dnd-kit/sortable";
+import { defaultAnimateLayoutChanges, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   AlertCircle,
-  ArrowRight,
   Calendar,
   Check,
   Copy,
@@ -20,32 +19,24 @@ import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { describeRepeat } from "../../shared/lib/repeat";
 import { plainText } from "./plainText";
+import { oneColumn } from "./oneColumn";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 interface TaskCardProps {
   task: Task;
   /** Shown where tasks of several projects come together. */
   projectName?: string;
-  /** Puts a button to finish the task in the place of the one that moves it. */
+  /** How far it moves away for a card dragged from another column. Only during a drag. */
+  shift?: number;
+  /** Puts a button to finish the task beside its title. */
   onFinish?: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
 }
 
-const NEXT_STATUS: Record<
-  TaskStatus,
-  {
-    status: TaskStatus;
-    titleKey: "tasks.columns.todoTitle" | "tasks.columns.doingTitle" | "tasks.columns.doneTitle";
-  }
-> = {
-  todo: { status: "doing", titleKey: "tasks.columns.doingTitle" },
-  doing: { status: "done", titleKey: "tasks.columns.doneTitle" },
-  done: { status: "todo", titleKey: "tasks.columns.todoTitle" },
-};
+const SHIFT = "transform 200ms cubic-bezier(0.2, 0, 0, 1)";
 
 const COLUMN_BORDER: Record<TaskStatus, string> = {
   todo: "border-todo/70 hover:border-todo",
@@ -73,15 +64,13 @@ function RepeatSign({ rule, locale }: { rule: string; locale: string }) {
 export function TaskCardOverlay({ task }: { task: Task }) {
   const { i18n } = useTranslation();
   const locale =
-    i18n.language === "pt-BR" || i18n.language === "en-US"
-      ? i18n.language
-      : getActiveLanguage();
+    i18n.language === "pt-BR" || i18n.language === "en-US" ? i18n.language : getActiveLanguage();
   const formattedDue = formatDueDate(task.due_at, locale);
 
   return (
     <article
       data-testid="task-card-overlay"
-      className={`rounded-[8px] border bg-surface p-4 cursor-grabbing select-none rotate-[1deg] ${
+      className={`rounded-[8px] border bg-surface p-4 cursor-grabbing select-none max-sm:h-full max-sm:shadow-lg sm:rotate-[1deg] ${
         task.is_overdue ? "border-danger-strong" : COLUMN_BORDER[task.status]
       }`}
     >
@@ -133,32 +122,31 @@ export function TaskCardOverlay({ task }: { task: Task }) {
 export function TaskCard({
   task,
   projectName,
+  shift,
   onFinish,
   onEdit,
   onDetails,
   onDuplicate,
   onDelete,
-  onQuickMove,
 }: TaskCardProps) {
   const { t, i18n } = useTranslation();
   const locale =
-    i18n.language === "pt-BR" || i18n.language === "en-US"
-      ? i18n.language
-      : getActiveLanguage();
+    i18n.language === "pt-BR" || i18n.language === "en-US" ? i18n.language : getActiveLanguage();
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { status: task.status, task },
+    // On a phone the place was already open, and the cards below must not move again.
+    animateLayoutChanges: (change) => !oneColumn() && defaultAnimateLayoutChanges(change),
   });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+    transform: CSS.Transform.toString(transform) ?? (shift ? `translateY(${shift}px)` : undefined),
+    // Without a drag, the cards are already in their places.
+    transition: transition ?? (shift === undefined ? undefined : SHIFT),
   };
 
   const formattedDue = formatDueDate(task.due_at, locale);
-  const nextCol = NEXT_STATUS[task.status];
-  const nextColLabel = t(nextCol.titleKey);
   const currentColumnDef = COLUMNS.find((col) => col.status === task.status);
   const currentColLabel = currentColumnDef ? t(currentColumnDef.labelKey) : task.status;
 
@@ -258,22 +246,6 @@ export function TaskCard({
           onPointerDown={stopDragPropagation}
           onMouseDown={stopDragPropagation}
         >
-          {onFinish ? null : (
-            <button
-              type="button"
-              onClick={() => onQuickMove(task.id, nextCol.status)}
-              aria-label={t("tasks.card.quickMoveLabel", {
-                title: task.title,
-                column: nextColLabel,
-              })}
-              title={t("tasks.card.quickMoveTitle", { column: nextColLabel })}
-              className="coarse-pointer-only inline-flex h-8 items-center gap-1 rounded-[6px] border border-line px-2 font-mono text-[11px] text-muted hover:border-faint hover:text-fg cursor-pointer touch-manipulation"
-            >
-              <ArrowRight className="h-3 w-3" />
-              <span>{nextColLabel}</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => onDetails(task)}

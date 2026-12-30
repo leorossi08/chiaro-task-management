@@ -1,10 +1,7 @@
-import { REMINDER_UNITS, shownReminders } from "@web/shared/lib/reminder";
+import { reminderTime, shownReminders } from "@web/shared/lib/reminder";
 import type { Snooze, Task } from "@/data/types";
 import { hasTime } from "@/i18n/format";
 import type { Notice, NoticeCenter } from "@/platform/notice";
-
-/** A due date without an hour ends at 23:59, too late to be warned about. */
-const MORNING = 9;
 
 /** Android refuses more than 500 alarms from one app. The later ones enter as these go by. */
 const MAX_PLANNED = 400;
@@ -12,13 +9,7 @@ const MAX_PLANNED = 400;
 export function reminderTimes(dueAt: string, reminders: number[]): Date[] {
   const due = new Date(dueAt);
   const timed = hasTime(due);
-  return shownReminders(reminders, timed).map((minutes) => {
-    if (timed) return new Date(due.getTime() - minutes * 60_000);
-    const at = new Date(due);
-    at.setHours(MORNING, 0, 0, 0);
-    at.setDate(at.getDate() - minutes / REMINDER_UNITS.days);
-    return at;
-  });
+  return shownReminders(reminders, timed).map((minutes) => reminderTime(due, minutes, timed));
 }
 
 const noticeId = (taskId: string, at: Date) => `task:${taskId}:${at.getTime()}`;

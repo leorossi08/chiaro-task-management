@@ -58,7 +58,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
 
   // Search filter synced to URL
-  await page.getByLabel("Buscar tarefas").fill("README");
+  await page.getByRole("searchbox", { name: "Buscar tarefas" }).fill("README");
   await expect(page).toHaveURL(/q=README/);
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar" }).first().click();
@@ -142,28 +142,25 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   // Mobile-specific interactions on iPhone (393x852)
   await page.setViewportSize({ width: 393, height: 852 });
 
-  // Open and close mobile slide-over sidebar drawer
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await expect(page.getByTestId("mobile-sidebar")).toBeVisible();
-  await page.getByTestId("mobile-sidebar").getByRole("button", { name: "Fechar menu" }).click();
-  await expect(page.getByTestId("mobile-sidebar")).not.toBeVisible();
+  const tabBar = page.getByTestId("mobile-tab-bar");
+  await expect(tabBar).toBeVisible();
 
-  // Settings open from the drawer, with the language picker inside
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByTestId("mobile-sidebar").getByRole("button", { name: "Configurações" }).click();
-  const settings = page.getByRole("dialog", { name: "Configurações" });
-  await expect(settings.getByRole("button", { name: /Inglês/ })).toBeVisible();
-  await settings.getByRole("button", { name: "Fechar" }).click();
+  // Profile & settings live in the bottom tab bar on phones
+  await tabBar.getByRole("button", { name: "Perfil" }).click();
+  await expect(page.getByRole("button", { name: /Inglês/ })).toBeVisible();
+  await tabBar.getByRole("button", { name: "Quadro" }).click();
 
-  // Mobile tabs
+  // Mobile column tabs
   const tablist = page.getByRole("tablist", { name: "Colunas do quadro" });
   await expect(tablist).toBeVisible();
   await page.getByRole("tab", { name: /FAZENDO/ }).click();
   await expect(page.getByRole("tab", { name: /FAZENDO/ })).toHaveAttribute("aria-selected", "true");
 
-  // Toggle mobile filter drawer
+  // Open mobile search and filters sheet
+  await page.getByRole("button", { name: "Buscar tarefas" }).click();
   await page.getByRole("button", { name: "Filtros" }).click();
-  await expect(page.getByRole("button", { name: "Somente atrasadas" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Somente atrasadas" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Filtros" }).getByRole("button", { name: "Fechar" }).click();
 
   // Open mobile bottom sheet modal via FAB
   await page.getByRole("button", { name: "Criar tarefa rápida" }).click();
@@ -186,7 +183,7 @@ test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page })
   await page.getByLabel("Senha").fill("senha-forte-123");
   await page.getByRole("button", { name: "Criar conta" }).last().click();
 
-  await page.getByRole("button", { name: "Abrir perfil" }).first().click();
+  await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Perfil" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar meus dados" }).click();
   expect((await download).suggestedFilename()).toBe("chiaro-data.json");
@@ -213,14 +210,15 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
   await page.getByLabel("Senha").fill("senha-forte-123");
   await page.getByRole("button", { name: "Criar conta" }).last().click();
 
-  await page.getByRole("button", { name: "Abrir pomodoro" }).click();
+  const tabBar = page.getByTestId("mobile-tab-bar");
+  await tabBar.getByRole("button", { name: "Pomodoro" }).click();
   await expect(page.getByRole("timer")).toHaveText("25:00");
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.getByRole("timer")).toHaveText(/24:5\d/);
-  await page.getByRole("button", { name: "Fechar pomodoro" }).click();
+  await tabBar.getByRole("button", { name: "Quadro" }).click();
 
   await page.reload();
-  await page.getByRole("button", { name: "Abrir pomodoro" }).click();
+  await tabBar.getByRole("button", { name: "Pomodoro" }).click();
   await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
   await page.getByRole("button", { name: "Pular etapa" }).click();
   await expect(page.getByRole("timer")).toHaveText("05:00");
@@ -432,4 +430,17 @@ test("calendário: modelo de projeto, prazo no título, arrastar para outro dia 
     );
     expect(overflow).toBeLessThanOrEqual(0);
   }
+});
+
+test("privacidade e exclusão de conta abrem sem login, em um endereço próprio", async ({ page }) => {
+  await page.goto("/privacidade/");
+  await expect(page).toHaveTitle("Política de privacidade do Chiaro");
+  await expect(page.getByText("chiaro-tasks@protonmail.com").first()).toBeVisible();
+  await page.getByRole("link", { name: "Como excluir sua conta" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Excluir sua conta do Chiaro");
+
+  await page.goto("/excluir-conta/?lang=en-US");
+  await expect(page).toHaveTitle("Delete your Chiaro account");
+  await page.getByRole("link", { name: "Open Chiaro", exact: true }).last().click();
+  await expect(page.getByRole("button", { name: "Configurações" })).toBeVisible();
 });

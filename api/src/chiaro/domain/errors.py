@@ -39,3 +39,13 @@ class AppOutdatedError(DomainError):
 
 class ForbiddenError(DomainError):
     """Raised when an action is not allowed right now."""
+
+
+class MfaRequiredError(UnauthorizedError):
+    """The password was right and a code is still missing. The challenge only sends that code."""
+
+    code = "mfa_required"
+
+    def __init__(self, challenge: str) -> None:
+        super().__init__("Enter the code from your authenticator app.")
+        self.challenge = challenge

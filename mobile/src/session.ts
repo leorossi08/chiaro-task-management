@@ -76,12 +76,17 @@ export class Session {
     await this.start(saved);
   }
 
-  async login(email: string, password: string): Promise<void> {
-    const { data } = await this.platform.send<DeviceSession>({
-      method: "POST",
-      path: "/auth/device-sessions",
-      body: { email: email.trim(), password },
-    });
+  /** Rejects with `mfa_required` and a challenge when a code is also needed. */
+  login(email: string, password: string): Promise<void> {
+    return this.connect("/auth/device-sessions", { email: email.trim(), password });
+  }
+
+  verifyLogin(challenge: string, code: string): Promise<void> {
+    return this.connect("/auth/device-sessions/verify", { challenge, code });
+  }
+
+  private async connect(path: string, body: Record<string, string>): Promise<void> {
+    const { data } = await this.platform.send<DeviceSession>({ method: "POST", path, body });
     const credentials = toCredentials(data);
     // Signing in again keeps the tasks and what was waiting to be sent.
     const previous = this.state.account;
@@ -114,6 +119,17 @@ export class Session {
         .send({ method: "DELETE", path: "/auth/device-sessions" })
         .catch(() => undefined);
     }
+    await this.erase(account);
+    this.setState({ phase: "signedOut", account: null });
+  }
+
+  /** Needs internet. Nothing leaves the phone before the server confirms. */
+  async deleteAccount(password: string, code?: string): Promise<void> {
+    const { account } = this.state;
+    if (!account) return;
+    await account.send({ method: "DELETE", path: "/auth/me", body: { password, code } });
+    this.setState({ phase: "loading", account: null });
+    await this.stop(account);
     await this.erase(account);
     this.setState({ phase: "signedOut", account: null });
   }

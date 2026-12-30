@@ -25,6 +25,9 @@ Site e API ficam no mesmo projeto e endereço: o site em `/` e a API em `/api`.
 | `DATABASE_URL` | a string do Neon, trocando usuário e senha pelos de `chiaro_app` |
 | `JWT_SECRET` | valor aleatório com 32+ caracteres (um gerador de senhas serve) |
 | `CRON_SECRET` | outro valor aleatório; protege a limpeza diária |
+| `MFA_ENCRYPTION_KEY` | resultado de `openssl rand -hex 32` (64 letras e números); sem ela, ninguém ativa a verificação em duas etapas |
+
+Marque a `MFA_ENCRYPTION_KEY` como **Sensitive** e guarde uma cópia em um gerenciador de senhas. Se ela for perdida ou trocada, quem já ativou a verificação só entra com código de recuperação.
 
 Não coloque na Vercel a string do usuário dono.
 
@@ -39,6 +42,18 @@ Não coloque na Vercel a string do usuário dono.
 ## Depois
 
 Quando uma atualização trouxer migração nova, rode o workflow do passo 2 outra vez.
+
+## Alguém perdeu o celular e os códigos de recuperação
+
+1. Confirme quem é a pessoa por um meio que não seja só o e-mail da conta. Quem controla o e-mail já consegue trocar a senha, e a verificação em duas etapas existe para barrar esse caso.
+2. No **SQL Editor** do Neon, troque o e-mail e rode:
+
+```sql
+DELETE FROM two_factor
+WHERE user_id = (SELECT id FROM users WHERE email = 'pessoa@exemplo.com');
+```
+
+A conta volta a pedir só a senha, e a pessoa pode ativar a verificação de novo.
 
 ## Custo zero
 

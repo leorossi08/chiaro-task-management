@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
+import KeyRound from "lucide-react-native/icons/key-round";
 import LogOut from "lucide-react-native/icons/log-out";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
@@ -7,6 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { session } from "@/currentSession";
+import { DeleteAccountRow, DownloadDataRow } from "@/features/account/AccountDataRows";
 import { useAccount } from "@/features/account/AccountProvider";
 import { useUnsentNotes } from "@/features/notes/useNotes";
 import { LockField } from "@/features/lock/LockField";
@@ -20,16 +22,17 @@ import { Choice } from "@/ui/Choice";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
 import { Label, Text } from "@/ui/Text";
-import { THEME_CHOICES, useThemeChoice } from "@/ui/theme";
+import { FONT_SIZES, THEME_CHOICES, useFontSize, useThemeChoice } from "@/ui/theme";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, outbox, store, usualReminders } = useAccount();
+  const { user, outbox, store, usualReminders, needsLogin } = useAccount();
   const unsent = outbox.length + useUnsentNotes().count;
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
+  const { fontSize, chooseFontSize } = useFontSize();
   const { ask } = useReminders();
   const [leaving, setLeaving] = useState(false);
   const themeLabels = {
@@ -55,6 +58,12 @@ export default function ProfileScreen() {
         onChange={choose}
       />
       <Choice
+        label={t("theme.fontSize")}
+        value={fontSize}
+        options={FONT_SIZES.map((value) => ({ value, label: t(`theme.fontSizes.${value}`) }))}
+        onChange={chooseFontSize}
+      />
+      <Choice
         label={t("language.title")}
         value={language}
         options={LANGUAGES}
@@ -63,7 +72,7 @@ export default function ProfileScreen() {
       <View style={{ gap: 8 }}>
         <Label>{t("tasks.reminder.title")}</Label>
         <ReminderOptions
-          timed
+          due={null}
           label={t("tasks.reminder.title")}
           value={usualReminders}
           onChange={(reminders) => {
@@ -86,11 +95,18 @@ export default function ProfileScreen() {
           onPress={() => router.push("/sync")}
         />
         <Row
+          icon={KeyRound}
+          label={t("twoFactor.title")}
+          onPress={() => router.push(needsLogin ? "/reconnect" : "/two-factor")}
+        />
+        <Row
           icon={ShieldCheck}
           label={t("privacy.title")}
           onPress={() => router.push("/privacy")}
         />
+        <DownloadDataRow />
         <Row icon={LogOut} danger label={t("auth.profile.logout")} onPress={() => setLeaving(true)} />
+        <DeleteAccountRow />
       </View>
       <Text size={12} font="mono" color="subtle">
         {t("mobile.profile.version", { version: Constants.expoConfig?.version ?? "" })}

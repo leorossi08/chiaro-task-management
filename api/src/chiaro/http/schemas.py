@@ -22,6 +22,7 @@ from chiaro.domain.entities import (
     User,
 )
 from chiaro.domain.notes import MAX_NOTE_POINTS, MAX_NOTE_STROKES, Note, NoteHead
+from chiaro.domain.two_factor import TrustedBrowser, TwoFactor
 
 
 class RegisterRequest(BaseModel):
@@ -33,6 +34,19 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+# Six digits, or a recovery code with its dashes and some spaces.
+MfaCode = Annotated[str, Field(min_length=6, max_length=40)]
+
+
+class VerifyDeviceRequest(BaseModel):
+    challenge: str = Field(min_length=1, max_length=128)
+    code: MfaCode
+
+
+class VerifyLoginRequest(VerifyDeviceRequest):
+    trust_browser: bool = False
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -52,6 +66,8 @@ class UpdateProfileRequest(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
+    # Only with two-step verification on.
+    code: MfaCode | None = None
 
 
 class UserResponse(BaseModel):
@@ -106,6 +122,69 @@ class DeviceResponse(BaseModel):
             renewed_at=device.renewed_at,
             expires_at=device.expires_at,
         )
+
+
+class PasswordRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class CodeRequest(BaseModel):
+    code: MfaCode
+
+
+class PasswordAndCodeRequest(PasswordRequest, CodeRequest):
+    pass
+
+
+class TwoFactorSetupResponse(BaseModel):
+    secret: str
+    uri: str
+
+
+class RecoveryCodesResponse(BaseModel):
+    recovery_codes: list[str]
+
+
+class TrustedBrowserResponse(BaseModel):
+    id: UUID
+    name: str
+    created_at: datetime
+    expires_at: datetime
+
+    @classmethod
+    def from_domain(cls, browser: TrustedBrowser) -> TrustedBrowserResponse:
+        return cls(
+            id=browser.id,
+            name=browser.name,
+            created_at=browser.created_at,
+            expires_at=browser.expires_at,
+        )
+
+
+class TwoFactorResponse(BaseModel):
+    available: bool
+    enabled_at: datetime | None
+    recovery_codes_left: int
+    trusted_browsers: list[TrustedBrowserResponse]
+
+
+class ExportedTwoFactor(BaseModel):
+    created_at: datetime
+    enabled_at: datetime | None
+
+    @classmethod
+    def from_domain(cls, factor: TwoFactor) -> ExportedTwoFactor:
+        return cls(created_at=factor.created_at, enabled_at=factor.enabled_at)
+
+
+class ExportedTrustedBrowser(BaseModel):
+    name: str
+    created_at: datetime
+    expires_at: datetime
+
+    @classmethod
+    def from_domain(cls, browser: TrustedBrowser) -> ExportedTrustedBrowser:
+        return cls(name=browser.name, created_at=browser.created_at, expires_at=browser.expires_at)
 
 
 class RenewDeviceRequest(BaseModel):
@@ -357,6 +436,8 @@ class ExportResponse(BaseModel):
     profile: ExportedProfile
     sessions: list[SessionResponse]
     devices: list[DeviceResponse]
+    two_factor: ExportedTwoFactor | None
+    trusted_browsers: list[ExportedTrustedBrowser]
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
     notes: list[NoteResponse]

@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
@@ -16,14 +17,30 @@ interface TaskColumnProps {
   column: ColumnState;
   color: string | null;
   isDropTarget?: boolean;
+  /** While a card is dragged on a phone: its height, and its place if it lands here. */
+  room?: { height: number; index: number | null };
   onColorChange: (status: TaskStatus, color: string | null) => void;
   onAddClick: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onQuickMove: (taskId: string, nextStatus: TaskStatus) => void;
   onLoadMore: (status: TaskStatus) => void;
+}
+
+/** The space between cards, `gap-3`. */
+const GAP = 12;
+
+/** The open place for the dragged card. It takes no space: the cards below move away. */
+function DropSlot({ height }: { height: number }) {
+  return (
+    <div aria-hidden="true" data-testid="drop-slot" className="relative -mb-3 h-0">
+      <div
+        className="drop-slot absolute inset-x-0 top-0 rounded-[8px] border border-dashed border-line-strong bg-hover"
+        style={{ height }}
+      />
+    </div>
+  );
 }
 
 export function TaskColumn({
@@ -32,20 +49,18 @@ export function TaskColumn({
   column,
   color,
   isDropTarget = false,
+  room,
   onColorChange,
   onAddClick,
   onEdit,
   onDetails,
   onDuplicate,
   onDelete,
-  onQuickMove,
   onLoadMore,
 }: TaskColumnProps) {
   const { t, i18n } = useTranslation();
   const locale =
-    i18n.language === "pt-BR" || i18n.language === "en-US"
-      ? i18n.language
-      : getActiveLanguage();
+    i18n.language === "pt-BR" || i18n.language === "en-US" ? i18n.language : getActiveLanguage();
 
   const { setNodeRef, isOver } = useDroppable({
     id: `column:${status}`,
@@ -53,6 +68,8 @@ export function TaskColumn({
   });
 
   const formattedTotal = formatNumber(column.total, locale);
+  const slot = <DropSlot height={room?.height ?? 0} />;
+  const slotAt = room?.index ?? null;
   const highlighted = isOver || isDropTarget;
 
   return (
@@ -65,7 +82,7 @@ export function TaskColumn({
         highlighted ? "bg-sunken ring-1 ring-inset ring-faint" : ""
       }`}
     >
-      <div className="mb-3 flex shrink-0 items-center justify-between px-0.5">
+      <div className="mb-3 hidden shrink-0 items-center justify-between px-0.5 sm:flex">
         <div className="flex items-center gap-2">
           <ColumnColorPicker
             status={status}
@@ -101,30 +118,35 @@ export function TaskColumn({
           items={column.items.map((item) => item.id)}
           strategy={verticalListSortingStrategy}
         >
-          <div className="flex flex-1 flex-col gap-3">
+          <div
+            className="flex flex-1 flex-col gap-3"
+            // So that the cards that move away still fit.
+            style={room && { paddingBottom: room.height + GAP }}
+          >
             {column.items.length === 0 ? (
               <div
                 className={`flex h-28 items-center justify-center rounded-[8px] border border-dashed text-xs transition-colors ${
-                  highlighted
-                    ? "border-faint bg-surface text-muted"
-                    : "border-line text-faint"
+                  highlighted ? "border-faint bg-surface text-muted" : "border-line text-faint"
                 }`}
               >
                 {t("tasks.columns.empty")}
               </div>
             ) : (
-              column.items.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  onEdit={onEdit}
-                  onDetails={onDetails}
-                  onDuplicate={onDuplicate}
-                  onDelete={onDelete}
-                  onQuickMove={onQuickMove}
-                />
+              column.items.map((task, index) => (
+                <Fragment key={task.id}>
+                  {index === slotAt ? slot : null}
+                  <TaskCard
+                    task={task}
+                    shift={room && (slotAt !== null && index >= slotAt ? room.height + GAP : 0)}
+                    onEdit={onEdit}
+                    onDetails={onDetails}
+                    onDuplicate={onDuplicate}
+                    onDelete={onDelete}
+                  />
+                </Fragment>
               ))
             )}
+            {slotAt !== null && slotAt > 0 && slotAt >= column.items.length ? slot : null}
           </div>
         </SortableContext>
 

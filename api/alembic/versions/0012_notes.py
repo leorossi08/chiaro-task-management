@@ -3,7 +3,7 @@
 A new table only, so the API that is already running works before and after this.
 
 Revision ID: 0012_notes
-Revises: 0011_many_reminders
+Revises: 0013_two_factor
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
 revision = "0012_notes"
-down_revision = "0011_many_reminders"
+down_revision = "0013_two_factor"
 branch_labels = None
 depends_on = None
 

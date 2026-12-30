@@ -35,25 +35,43 @@ npx eas-cli build -p android --profile preview
 
 O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; esse arquivo precisa ir para um commit. No primeiro build, aceite a criação da chave de assinatura e guarde o acesso à conta: só um APK com a mesma chave atualiza o app já instalado. Antes de gerar uma nova versão, aumente `version` e `android.versionCode` em `app.json`.
 
+## Gerar o arquivo da Play Store
+
+A loja não aceita APK: ela pede um AAB, que o perfil `production` gera.
+
+```bash
+npx eas-cli build -p android --profile production
+```
+
+- O `versionCode` precisa ser maior do que o de qualquer arquivo já enviado, mesmo que ele não tenha sido publicado.
+- O nome do pacote, `app.chiaro.mobile`, não pode mudar depois do primeiro envio.
+- A versão da loja é assinada pelo Google com outra chave. Quem instalou o APK de teste precisa desinstalar antes, depois de ver em Perfil, Sincronização, que tudo foi enviado.
+- A loja usa duas páginas do site: `/privacidade/` e `/excluir-conta/` (`web/src/public.tsx`).
+
 ## Criar tarefas mais rápido
 
 - **Prazo no título:** "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com prazo. A leitura acontece no celular (`web/src/shared/lib/parseTask.ts`), em português, inglês e italiano.
 - **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
 - **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
 
+## Detalhes em Markdown
+
+Os detalhes de uma tarefa abrem formatados. **Raw** mostra o texto para editar, com botões de formatação para quem não conhece Markdown, e **Preview** volta à visualização, como no site. O app lê o texto com o mesmo interpretador do site (`remark`) e desenha com componentes nativos (`src/features/tasks/Markdown.tsx`). HTML aparece como texto, imagens viram links e só abrem endereços `http`, `https` e `mailto`. O que cada botão muda no texto fica em `web/src/shared/lib/formatMarkdown.ts`, usado também pelo site.
+
 ## Segurar e arrastar
 
 Segurar um card e arrastar funciona em dois lugares. Segurar e soltar sem arrastar abre as ações da tarefa.
 
 - **Calendário, em Mês:** soltar em um dia muda a data e mantém a hora. Parar no lado do mês ou em uma das setas passa para o mês vizinho. Em uma tarefa que se repete, só aquela vez muda de dia; a regra continua a mesma.
-- **Quadro:** muda o lugar do card na coluna. Uma linha mostra onde ele vai ficar. Com a busca ou um filtro ligado, o quadro não deixa arrastar, porque os lugares de verdade estão escondidos.
+- **Quadro:** muda o lugar do card na coluna. Os outros cards abrem espaço onde ele vai ficar. Parar no lado direito da tela, ou na aba de outra coluna, abre aquela coluna; no lado esquerdo, abre a anterior. O tempo de espera é o mesmo do site em tela de celular (`web/src/shared/lib/columnTurn.ts`). Com a busca ou um filtro ligado, o quadro não deixa arrastar, porque os lugares de verdade estão escondidos.
 
-Quem não consegue arrastar continua com a edição da data e com **Subir** e **Descer** nas ações. O gesto fica em `src/ui/DragArea.tsx`.
+Quem não consegue arrastar continua com a edição da data e com **Mover para**, **Subir** e **Descer** nas ações (os três pontinhos do card). O gesto fica em `src/ui/DragArea.tsx`.
 
 ## Hoje, widget e bloqueio
 
 - **Hoje:** a aba Calendário abre nas tarefas atrasadas e nas de hoje, de todos os projetos. O mês fica ao lado.
 - **Widget:** mostra a mesma lista na tela inicial do Android. O círculo conclui a tarefa sem abrir o app e o "+" abre uma tarefa nova. Atualiza a cada mudança e, com o app fechado, a cada 30 minutos (`src/background.ts`).
+- **Verificação em duas etapas:** fica no Perfil. Passa a chave direto ao app autenticador do mesmo celular, ou deixa copiar. Ativar em outro lugar encerra o acesso do app: as tarefas ficam, e ele pede senha e código para voltar a sincronizar.
 - **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
 
 O widget, os botões dos avisos e a sincronização com o app fechado só funcionam no app instalado, não no Expo Go.
@@ -100,6 +118,13 @@ Se o site e o app mudam a mesma tarefa, só os campos alterados são enviados, e
 ## Acesso
 
 O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 dia e é renovado com uma chave guardada no cofre do Android, trocada a cada uso e válida por 90 dias sem uso. Se a chave for recusada, as tarefas continuam no celular por até 30 dias, à espera de um novo login. Sair apaga tudo do aparelho.
+
+## Baixar os dados e excluir a conta
+
+As duas opções ficam no fim do Perfil e precisam de internet.
+
+- **Baixar meus dados:** envia antes o que estava na fila e entrega o mesmo arquivo do site. O Android pergunta onde salvar, e nenhuma cópia fica dentro do app.
+- **Excluir conta:** pede a senha. Só depois da confirmação do servidor o app apaga o banco do celular, a chave do cofre, os lembretes e o conteúdo do widget. Outro celular com a mesma conta perde o acesso; a cópia dele some ao tocar em Sair ou quando o app for aberto depois de 30 dias.
 
 ## Lembretes e pomodoro
 

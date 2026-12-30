@@ -11,7 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from tests.integration.two_step import Clock, turn_on
 
+from chiaro.application import two_factor
 from chiaro.application.auth_use_cases import RegisterUser
 from chiaro.domain.entities import utc_now
 from chiaro.infrastructure.db import Base
@@ -126,6 +128,8 @@ EXPORTED_AS = {
     "notes": "notes",
     "focus_sessions": "focus_sessions",
     "task_completions": "task_completions",
+    "two_factor": "two_factor",
+    "trusted_browsers": "trusted_browsers",
 }
 LEFT_OUT = {
     ("users", "password_hash"),  # Would help whoever steals the file guess the password.
@@ -134,18 +138,31 @@ LEFT_OUT = {
     ("device_sessions", "session_id"),
     ("device_sessions", "key_hash"),
     ("device_sessions", "previous_key_hash"),
+    ("two_factor", "secret"),  # Would produce valid codes.
+    ("two_factor", "last_step"),
+    ("two_factor", "failures"),
+    ("trusted_browsers", "id"),
+    ("trusted_browsers", "token_hash"),
 }
 
 
-def test_download_has_every_stored_field(api_client: TestClient, pg_session: Session) -> None:
+def test_download_has_every_stored_field(
+    api_client: TestClient, pg_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api_client.post("/auth/register", json=ANA)
+    clock = Clock()
+    monkeypatch.setattr(two_factor, "utc_now", clock)
+    app = turn_on(api_client, PASSWORD, clock)
     api_client.get("/projects")
     task = api_client.post("/tasks", json={"title": "Feita", "status": "done"}).json()
     stroke = {"id": "a", "ink": 0, "width": 2, "points": [[1, 2, 0.5]]}
     note = {"task_id": task["id"], "version": str(UUID(int=3)), "strokes": [stroke]}
     assert api_client.put(f"/notes/{UUID(int=2)}", json=note).status_code == 204
     login = {"email": ANA["email"], "password": PASSWORD}
-    assert api_client.post("/auth/device-sessions", json=login).status_code == 201
+    for path, code in (("/auth/login", 0), ("/auth/device-sessions", 1)):
+        challenge = api_client.post(path, json=login).json()["challenge"]
+        body = {"challenge": challenge, "code": app.recovery[code], "trust_browser": True}
+        assert api_client.post(f"{path}/verify", json=body).is_success
     session_id = UUID(int=1)
     focus = {"seconds": 1500, "ended_at": utc_now().isoformat()}
     assert api_client.put(f"/focus-sessions/{session_id}", json=focus).status_code == 204
@@ -153,7 +170,8 @@ def test_download_has_every_stored_field(api_client: TestClient, pg_session: Ses
 
     # Attempts hold only hashed keys that expire, with no link to the account. A reset
     # link is a 30-minute secret: putting it in a file would help whoever gets the file.
-    skipped = {"auth_attempts", "password_resets"}
+    # The same goes for recovery codes and for a sign-in still waiting for its code.
+    skipped = {"auth_attempts", "password_resets", "recovery_codes", "login_challenges"}
     personal = {name: t for name, t in Base.metadata.tables.items() if name not in skipped}
     assert set(personal) == set(EXPORTED_AS), "decide how the new table enters the download"
     for name, table in personal.items():
@@ -161,7 +179,9 @@ def test_download_has_every_stored_field(api_client: TestClient, pg_session: Ses
         part = exported[EXPORTED_AS[name]]
         fields = set(part if isinstance(part, dict) else part[0])
         for column in table.columns:
-            points_to_owner = any(fk.column.table.name == "users" for fk in column.foreign_keys)
+            points_to_owner = any(
+                fk.column.table.name in {"users", "two_factor"} for fk in column.foreign_keys
+            )
             if points_to_owner or (name, column.name) in LEFT_OUT:
                 continue
             assert column.name in fields, f"{name}.{column.name} is missing from the download"

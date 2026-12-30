@@ -50,6 +50,25 @@ describe("markdown editor", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("formats the selected text with a button, without sending the form", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Texto");
+    await user.type(field, "pagar luz");
+    field.setSelectionRange(6, 9);
+
+    await user.click(screen.getByRole("button", { name: "Negrito" }));
+    expect(field).toHaveValue("pagar **luz**");
+    expect(field).toHaveFocus();
+    expect(field.value.slice(field.selectionStart, field.selectionEnd)).toBe("luz");
+
+    await user.keyboard("{Control>}b{/Control}");
+    expect(field).toHaveValue("pagar luz");
+    await user.click(screen.getByRole("button", { name: "Caixa de seleção" }));
+    expect(field).toHaveValue("- [ ] pagar luz");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("says so when there is nothing to preview", async () => {
     const user = userEvent.setup();
     render(<Harness />);

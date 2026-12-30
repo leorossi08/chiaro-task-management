@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { CONTACT_EMAIL } from "@/contact";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 
-const CONTACT_EMAIL = "chiaro-tasks@protonmail.com";
 const SECTIONS = ["who", "data", "why", "where", "retention", "rights"] as const;
 
 export default function PrivacyScreen() {

@@ -104,6 +104,7 @@ function Navigator() {
         <Stack.Screen name="trash" />
         <Stack.Screen name="sync" />
         <Stack.Screen name="reconnect" />
+        <Stack.Screen name="two-factor" />
       </Stack.Protected>
       <Stack.Protected guard={phase === "signedOut"}>
         <Stack.Screen name="login" />
