@@ -1,4 +1,5 @@
 import { migrate, type Db } from "./db";
+import { applyHeads, dropOrphans, NoteStore } from "./notes";
 import { applyOp, type Op } from "./ops";
 import type { Project, ReminderChoice, Snapshot, Snooze, Task } from "./types";
 
@@ -20,6 +21,7 @@ interface OutboxRow {
 /** The local copy. Screens read and write here and never wait for the network. */
 export class Store {
   private readonly db: Db;
+  readonly notes: NoteStore;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
   /** Goes up at each change, so that screens know when to read again. */
@@ -29,6 +31,11 @@ export class Store {
 
   private constructor(db: Db) {
     this.db = db;
+    this.notes = new NoteStore(
+      db,
+      (work) => this.exclusive(work),
+      (work, outgoing) => this.local(work, outgoing),
+    );
   }
 
   static async open(db: Db): Promise<Store> {
@@ -192,6 +199,7 @@ export class Store {
         await this.db.runAsync("DELETE FROM tasks WHERE id = ?", [createdId]);
         await this.db.runAsync("DELETE FROM projects WHERE id = ?", [createdId]);
       }
+      await dropOrphans(this.db);
       await this.forgetTag();
     });
   }
@@ -222,6 +230,7 @@ export class Store {
         if (gone.has(op.id)) await this.db.runAsync("DELETE FROM outbox WHERE seq = ?", [seq]);
       }
       await this.db.runAsync("DELETE FROM tasks WHERE project_id = ?", [projectId]);
+      await dropOrphans(this.db);
       await this.db.runAsync("DELETE FROM projects WHERE id = ?", [projectId]);
       await this.forgetTag();
     });
@@ -259,7 +268,9 @@ export class Store {
           t.series ?? null,
         ]);
       }
+      if (snapshot.notes) await applyHeads(this.db, snapshot.notes);
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);
+      this.notes.lost += await dropOrphans(this.db);
       for (const table of ["reminders", "snoozes"]) {
         await this.db.runAsync(
           `DELETE FROM ${table} WHERE task_id NOT IN (SELECT id FROM tasks)`,

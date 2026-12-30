@@ -3,11 +3,12 @@ import Plus from "lucide-react-native/icons/plus";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { errorMessage } from "@/i18n";
 import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 import { INKS } from "./inks";
-import { useNotes, written, type Note } from "./notes";
-import { SHEET_WIDTH, strokePath } from "./strokes";
+import { SHEET_WIDTH, strokePath, type Stroke } from "./strokes";
+import { useNotes, useUnsentNotes } from "./useNotes";
 
 const HEIGHT = 136;
 
@@ -16,7 +17,8 @@ export function NotesField({ taskId }: { taskId: string }) {
   const { t } = useTranslation();
   const colors = useColors();
   const router = useRouter();
-  const list = written(useNotes(taskId));
+  const list = useNotes(taskId);
+  const { error } = useUnsentNotes();
   const open = (note?: string) =>
     router.push({ pathname: "/note", params: { task: taskId, ...(note ? { note } : {}) } });
   const card = {
@@ -37,10 +39,17 @@ export function NotesField({ taskId }: { taskId: string }) {
             key={note.id}
             role="button"
             aria-label={t("mobile.notes.open", { number: index + 1 })}
+            disabled={!note.strokes}
             onPress={() => open(note.id)}
             style={{ ...card, borderColor: colors.line, backgroundColor: colors.surface }}
           >
-            <Thumbnail note={note} />
+            {note.strokes ? (
+              <Thumbnail strokes={note.strokes} />
+            ) : (
+              <Text size={12.5} color="muted" style={{ padding: 10 }}>
+                {t("mobile.notes.downloading")}
+              </Text>
+            )}
           </Pressable>
         ))}
         <Pressable
@@ -62,14 +71,16 @@ export function NotesField({ taskId }: { taskId: string }) {
           </Text>
         </Pressable>
       </View>
-      <Text size={12.5} color="muted">
-        {t("mobile.notes.prototype")}
-      </Text>
+      {error && list.length > 0 ? (
+        <Text size={12.5} color="muted">
+          {t("mobile.notes.onlyHere")} {errorMessage(error)}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-function Thumbnail({ note }: { note: Note }) {
+function Thumbnail({ strokes }: { strokes: Stroke[] }) {
   const colors = useColors();
   return (
     <Svg
@@ -79,7 +90,7 @@ function Thumbnail({ note }: { note: Note }) {
       preserveAspectRatio="xMidYMin meet"
       pointerEvents="none"
     >
-      {note.strokes.map((stroke) => (
+      {strokes.map((stroke) => (
         <Path
           key={stroke.id}
           d={strokePath(stroke)}

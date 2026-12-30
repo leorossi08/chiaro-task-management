@@ -45,11 +45,21 @@ export interface Snooze {
   until: string;
 }
 
+/** A handwritten note without its strokes, to tell whether the copy on the phone is current. */
+export interface NoteHead {
+  id: string;
+  task_id: string;
+  version: string;
+  created_at: string;
+}
+
 /** The answer of GET /sync. */
 export interface Snapshot {
   user: User;
   projects: Project[];
   tasks: Task[];
+  /** Missing when the API is older than the notes. */
+  notes?: NoteHead[];
 }
 
 export type ProjectChanges = Partial<Omit<Project, "id" | "created_at">>;

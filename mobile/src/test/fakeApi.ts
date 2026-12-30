@@ -1,4 +1,5 @@
-import type { Project, Snapshot, Task, TaskStatus } from "@/data/types";
+import type { NoteHead, Project, Snapshot, Task, TaskStatus } from "@/data/types";
+import type { Stroke } from "@/features/notes/strokes";
 import { ApiError, type ApiRequest, type Send } from "@/sync/api";
 
 type Input = Task & Project & { project_id: string };
@@ -9,6 +10,8 @@ export class FakeApi {
   projects: Project[] = [project("p1")];
   tasks: Task[] = [];
   focus = new Map<string, unknown>();
+  /** Null for an API that is older than the notes. */
+  notes: (NoteHead & { strokes: Stroke[] })[] | null = [];
   maxTasks = 100;
   received: ApiRequest[] = [];
   /** One entry for each coming request; null lets it through. */
@@ -59,9 +62,27 @@ export class FakeApi {
         user: { id: "u1", name: "Ana", email: "ana@chiaro.app" },
         projects: this.projects,
         tasks: this.tasks,
+        notes: this.notes?.map(({ strokes: _, ...head }) => head),
       });
       const etag = JSON.stringify(data);
       return headers?.["If-None-Match"] === etag ? { status: 304, etag } : { etag, data };
+    }
+    if (resource === "notes") {
+      if (!this.notes) throw new ApiError(404, "unknown_error");
+      const stored = this.notes.find((note) => note.id === id);
+      if (method === "GET") {
+        if (!stored) throw new ApiError(404, "note_not_found");
+        return { data: structuredClone(stored) };
+      }
+      const others = this.notes.filter((note) => note !== stored);
+      if (method === "PUT") {
+        const { task_id } = body as NoteHead;
+        if (!this.tasks.some((t) => t.id === task_id)) throw new ApiError(404, "task_not_found");
+        const created_at = stored?.created_at ?? "2027-01-01T00:00:00Z";
+        others.push({ ...structuredClone(body as NoteHead & { strokes: Stroke[] }), id: id ?? "", created_at });
+      }
+      this.notes = others;
+      return {};
     }
     if (resource === "focus-sessions" && id) {
       this.focus.set(id, body);
@@ -93,7 +114,10 @@ export class FakeApi {
       throw new ApiError(404, action === "restore" ? "task_not_in_trash" : "task_not_found");
     }
     if (action === "restore") found.deleted_at = null;
-    else if (action === "purge") this.tasks = this.tasks.filter((t) => t !== found);
+    else if (action === "purge") {
+      this.tasks = this.tasks.filter((t) => t !== found);
+      this.notes = this.notes?.filter((note) => note.task_id !== found.id) ?? null;
+    }
     else if (method === "DELETE") found.deleted_at = "2027-01-01T00:00:00Z";
     else if (action === "move") {
       const others = this.column(input.status, found.project_id).filter((t) => t !== found);

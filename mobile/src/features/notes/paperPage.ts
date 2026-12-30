@@ -40,7 +40,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="done"></canvas><canvas id="live"></canvas>
 <script>
 "use strict";
-const WIDTH = ${SHEET_WIDTH}, LINE = 32, FIRST_LINE = 74, REACH = 10;
+const WIDTH = ${SHEET_WIDTH}, LINE = 32, FIRST_LINE = 74, REACH = 10, STEP = 0.7;
 const done = document.getElementById("done"), live = document.getElementById("live");
 let look = { background: "${background}", rule: "transparent", inks: [] };
 let tool = { kind: "eraser" }, finger = false, strokes = [];
@@ -117,6 +117,8 @@ function follow(event) {
       }
       continue;
     }
+    // Closer than the eye can tell: only makes the note larger.
+    if (last && Math.hypot(x - last[0], y - last[1]) < STEP) continue;
     let pressure = step.pressure;
     if (event.pointerType !== "pen") {
       // Fingers and mice do not measure pressure, so speed takes its place.

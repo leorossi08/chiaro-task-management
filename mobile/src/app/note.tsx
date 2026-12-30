@@ -7,12 +7,13 @@ import Pointer from "lucide-react-native/icons/pointer";
 import Redo2 from "lucide-react-native/icons/redo-2";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import type { LucideIcon } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View, type PressableProps } from "react-native";
+import { AppState, Pressable, View, type PressableProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { StoredNote } from "@/data/notes";
+import { useAccount } from "@/features/account/AccountProvider";
 import { INKS, WIDTHS } from "@/features/notes/inks";
-import { notes, written } from "@/features/notes/notes";
 import { Paper } from "@/features/notes/Paper";
 import type { Tool } from "@/features/notes/paperPage";
 import {
@@ -23,15 +24,37 @@ import {
   startHistory,
   undo,
   type History,
+  type Stroke,
 } from "@/features/notes/strokes";
 import { Button } from "@/ui/Button";
 import { Label, Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 
 const HINT_MS = 4000;
+/** A pause this long saves. Leaving the sheet or the app saves at once. */
+const SAVE_AFTER_MS = 800;
 
 export default function NoteScreen() {
   const { task = "", note } = useLocalSearchParams<{ task?: string; note?: string }>();
+  const { store } = useAccount();
+  const colors = useColors();
+  const [saved, setSaved] = useState<StoredNote[] | null>(null);
+  // Only once: from here on the sheet is what counts, not what is stored.
+  useEffect(() => {
+    let current = true;
+    store.notes
+      .of(task)
+      .then((found) => current && setSaved(found))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [store, task]);
+  if (!saved) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  return <Sheet task={task} note={note} saved={saved} />;
+}
+
+function Sheet({ task, note, saved }: { task: string; note?: string; saved: StoredNote[] }) {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -39,12 +62,11 @@ export default function NoteScreen() {
 
   const [id] = useState(() => note ?? randomUUID());
   const [history, setHistory] = useState(() =>
-    startHistory(notes.of(task).find((saved) => saved.id === id)?.strokes ?? []),
+    startHistory(saved.find((other) => other.id === id)?.strokes ?? []),
   );
   const [number] = useState(() => {
-    const shown = written(notes.of(task));
-    const place = shown.findIndex((saved) => saved.id === id);
-    return (place < 0 ? shown.length : place) + 1;
+    const place = saved.findIndex((other) => other.id === id);
+    return (place < 0 ? saved.length : place) + 1;
   });
   /** Tells the sheet to draw again what did not come from it. */
   const [revision, setRevision] = useState(0);
@@ -68,7 +90,7 @@ export default function NoteScreen() {
     [colors],
   );
 
-  useEffect(() => notes.save(task, { id, strokes: history.strokes }), [task, id, history.strokes]);
+  useAutoSave(task, id, history.strokes);
   useEffect(() => {
     if (!hint) return;
     const timer = setTimeout(() => setHint(false), HINT_MS);
@@ -300,6 +322,38 @@ export default function NoteScreen() {
       </View>
     </View>
   );
+}
+
+function useAutoSave(task: string, id: string, strokes: Stroke[]) {
+  const { store } = useAccount();
+  const { notes } = store;
+  const latest = useRef(strokes);
+  const stored = useRef(strokes);
+  const changed = useRef(false);
+
+  const [save] = useState(() => () => {
+    if (latest.current === stored.current) return;
+    stored.current = latest.current;
+    changed.current = true;
+    const note = { id, task_id: task, version: randomUUID(), strokes: latest.current };
+    // Signing out closes the database, and the note goes with it.
+    notes.save(note, new Date().toISOString()).catch(() => undefined);
+  });
+
+  useEffect(() => {
+    latest.current = strokes;
+    const timer = setTimeout(save, SAVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [save, strokes]);
+
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", save);
+    return () => {
+      listener.remove();
+      save();
+      if (changed.current) notes.send().catch(() => undefined);
+    };
+  }, [save, notes]);
 }
 
 function Divider() {

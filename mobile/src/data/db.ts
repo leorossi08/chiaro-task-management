@@ -1,3 +1,5 @@
+import { NOTES_TABLE } from "./notes";
+
 /** The part of expo-sqlite the app uses. Tests plug Node's SQLite in its place. */
 export interface Db {
   execAsync(sql: string): Promise<void>;
@@ -38,4 +40,5 @@ export async function migrate(db: Db): Promise<void> {
       `BEGIN; ${MIGRATIONS[version]} PRAGMA user_version = ${version + 1}; COMMIT;`,
     );
   }
+  await db.execAsync(NOTES_TABLE);
 }

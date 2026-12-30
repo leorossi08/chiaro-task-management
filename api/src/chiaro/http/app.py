@@ -19,7 +19,17 @@ from chiaro.domain.errors import (
 )
 from chiaro.http.dependencies import check_app_version
 from chiaro.http.middleware import RequestContextMiddleware
-from chiaro.http.routes import activity, auth, devices, health, maintenance, projects, sync, tasks
+from chiaro.http.routes import (
+    activity,
+    auth,
+    devices,
+    health,
+    maintenance,
+    notes,
+    projects,
+    sync,
+    tasks,
+)
 from chiaro.infrastructure.config import Settings, get_settings
 from chiaro.infrastructure.db import create_db_engine, create_session_factory
 from chiaro.infrastructure.email import BrevoEmailSender
@@ -144,6 +154,7 @@ def create_app(
     app.include_router(sync.router)
     app.include_router(projects.router)
     app.include_router(tasks.router)
+    app.include_router(notes.router)
     app.include_router(activity.router)
     app.include_router(maintenance.router)
     return app

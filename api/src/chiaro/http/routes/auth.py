@@ -25,6 +25,7 @@ from chiaro.http.dependencies import (
     get_current_user_id,
     get_device_repository,
     get_email_sender,
+    get_note_repository,
     get_password_hasher,
     get_password_reset_repository,
     get_project_repository,
@@ -41,6 +42,7 @@ from chiaro.http.schemas import (
     FocusSessionResponse,
     ForgotPasswordRequest,
     LoginRequest,
+    NoteResponse,
     ProjectResponse,
     RegisterRequest,
     ResetPasswordRequest,
@@ -55,6 +57,7 @@ from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
     SqlAlchemyDeviceSessionRepository,
+    SqlAlchemyNoteRepository,
     SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
@@ -218,6 +221,7 @@ def export_me(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
     projects: Annotated[SqlAlchemyProjectRepository, Depends(get_project_repository)],
+    notes: Annotated[SqlAlchemyNoteRepository, Depends(get_note_repository)],
     activity: Annotated[SqlAlchemyActivityRepository, Depends(get_activity_repository)],
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
     devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
@@ -229,6 +233,7 @@ def export_me(
         devices=[DeviceResponse.from_domain(d) for d in devices.list_active(user_id)],
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
+        notes=[NoteResponse.from_domain(note) for note in notes.list_all(owner_id=user_id)],
         focus_sessions=[
             FocusSessionResponse.from_domain(s) for s in activity.list_focus(owner_id=user_id)
         ],

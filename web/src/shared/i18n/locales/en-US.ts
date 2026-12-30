@@ -118,7 +118,7 @@ export const enUS = {
       },
       data: {
         title: "What we store",
-        body: "Name, e-mail, password hash (never the password), your projects and tasks, when you complete tasks and pomodoro sessions, the date of your last visit and when each login starts and expires. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP and what you search for. We use a login cookie (1 day) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers. If you use the app, we keep when each device was connected and when it renewed its access, and the phone keeps a copy of your projects and tasks. If you ask for a new password, we keep a temporary code for the link we send.",
+        body: "Name, e-mail, password hash (never the password), your projects and tasks, with their handwritten notes, when you complete tasks and pomodoro sessions, the date of your last visit and when each login starts and expires. To block attacks, a code derived from your IP and e-mail. The hosting provider also logs technical access data, such as the IP and what you search for. We use a login cookie (1 day) and keep your language, menu state, theme, pomodoro and last open project in the browser. No ads or trackers. If you use the app, we keep when each device was connected and when it renewed its access, and the phone keeps a copy of your projects and tasks. If you ask for a new password, we keep a temporary code for the link we send.",
       },
       why: {
         title: "Why",

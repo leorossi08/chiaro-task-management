@@ -13,6 +13,7 @@ from chiaro.infrastructure.email import BrevoEmailSender
 from chiaro.infrastructure.repositories import (
     SqlAlchemyActivityRepository,
     SqlAlchemyDeviceSessionRepository,
+    SqlAlchemyNoteRepository,
     SqlAlchemyPasswordResetRepository,
     SqlAlchemyProjectRepository,
     SqlAlchemySessionRepository,
@@ -55,6 +56,12 @@ def get_activity_repository(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> SqlAlchemyActivityRepository:
     return SqlAlchemyActivityRepository(session)
+
+
+def get_note_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SqlAlchemyNoteRepository:
+    return SqlAlchemyNoteRepository(session)
 
 
 def get_password_reset_repository(

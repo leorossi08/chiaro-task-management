@@ -116,7 +116,7 @@ export const ptBR = {
       },
       data: {
         title: "O que guardamos",
-        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, quando você conclui tarefas e focos do pomodoro, a data do último acesso e quando cada login começa e expira. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP e o que você busca. Usamos um cookie de login (1 dia) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores. Se você usa o app, guardamos quando cada aparelho foi conectado e quando renovou o acesso, e o celular mantém uma cópia dos seus projetos e tarefas. Se você pede uma senha nova, guardamos um código temporário do link enviado.",
+        body: "Nome, e-mail, hash da senha (nunca a senha), seus projetos e tarefas, com as notas escritas à mão, quando você conclui tarefas e focos do pomodoro, a data do último acesso e quando cada login começa e expira. Para barrar ataques, um código derivado do IP e do e-mail. A hospedagem também registra dados técnicos de acesso, como o IP e o que você busca. Usamos um cookie de login (1 dia) e guardamos no navegador o idioma, o estado do menu, o tema, o pomodoro e o último projeto aberto. Não há anúncios nem rastreadores. Se você usa o app, guardamos quando cada aparelho foi conectado e quando renovou o acesso, e o celular mantém uma cópia dos seus projetos e tarefas. Se você pede uma senha nova, guardamos um código temporário do link enviado.",
       },
       why: {
         title: "Para quê",

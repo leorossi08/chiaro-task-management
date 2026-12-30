@@ -123,6 +123,7 @@ EXPORTED_AS = {
     "device_sessions": "devices",
     "projects": "projects",
     "tasks": "tasks",
+    "notes": "notes",
     "focus_sessions": "focus_sessions",
     "task_completions": "task_completions",
 }
@@ -139,7 +140,10 @@ LEFT_OUT = {
 def test_download_has_every_stored_field(api_client: TestClient, pg_session: Session) -> None:
     api_client.post("/auth/register", json=ANA)
     api_client.get("/projects")
-    api_client.post("/tasks", json={"title": "Feita", "status": "done"})
+    task = api_client.post("/tasks", json={"title": "Feita", "status": "done"}).json()
+    stroke = {"id": "a", "ink": 0, "width": 2, "points": [[1, 2, 0.5]]}
+    note = {"task_id": task["id"], "version": str(UUID(int=3)), "strokes": [stroke]}
+    assert api_client.put(f"/notes/{UUID(int=2)}", json=note).status_code == 204
     login = {"email": ANA["email"], "password": PASSWORD}
     assert api_client.post("/auth/device-sessions", json=login).status_code == 201
     session_id = UUID(int=1)

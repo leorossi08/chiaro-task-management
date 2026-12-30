@@ -50,6 +50,7 @@ Limites da demonstração, ajustáveis por variável de ambiente:
 | --- | --- |
 | `MAX_USERS` | 50 contas |
 | `MAX_TASKS_PER_USER` | 100 tarefas, contando a lixeira |
+| `MAX_NOTES_PER_USER` | 50 notas escritas à mão |
 | `INACTIVE_ACCOUNT_DAYS` | 90 dias sem uso apagam a conta |
 
 Se mudar um limite, ajuste também o texto do aviso de privacidade e das mensagens em `web/src/shared/i18n/locales/`.

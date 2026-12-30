@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { session } from "@/currentSession";
 import { useAccount } from "@/features/account/AccountProvider";
+import { useUnsentNotes } from "@/features/notes/useNotes";
 import { LockField } from "@/features/lock/LockField";
 import { REMINDER_CHOICES } from "@/features/reminders/plan";
 import { BlockedNotice } from "@/features/reminders/ReminderField";
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user, outbox } = useAccount();
+  const unsent = outbox.length + useUnsentNotes().count;
   const status = useSyncStatus();
   const language = useLanguage();
   const { choice, choose } = useThemeChoice();
@@ -101,8 +103,8 @@ export default function ProfileScreen() {
         onClose={() => setLeaving(false)}
       >
         <Text color="muted">{t("mobile.profile.leaveWarning")}</Text>
-        {outbox.length > 0 ? (
-          <Text color="danger">{t("mobile.profile.leavePending", { count: outbox.length })}</Text>
+        {unsent > 0 ? (
+          <Text color="danger">{t("mobile.profile.leavePending", { count: unsent })}</Text>
         ) : null}
         <Button variant="danger" label={t("auth.profile.logout")} onPress={() => void session.logout()} />
         <Button label={t("common.cancel")} onPress={() => setLeaving(false)} />

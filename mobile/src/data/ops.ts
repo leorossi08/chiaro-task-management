@@ -1,4 +1,5 @@
 import type { Db } from "./db";
+import { copyNotes } from "./notes";
 import type { ProjectChanges, TaskFields, TaskStatus } from "./types";
 
 /**
@@ -188,6 +189,7 @@ export async function applyOp(db: Db, op: Op): Promise<void> {
     }
     case "task.purge":
       await db.runAsync("DELETE FROM tasks WHERE id = ?", [op.id]);
+      await db.runAsync("DELETE FROM notes WHERE task_id = ?", [op.id]);
   }
 }
 
@@ -206,10 +208,12 @@ async function passOn(
   if (!task || status !== "done" || !next_due_at) return;
   const next = followingId(id);
   // Only the latest completed one stays, or a daily task would fill the board.
+  const previous = "series = ? AND status = 'done' AND deleted_at IS NULL AND id <> ?";
   await db.runAsync(
-    "DELETE FROM tasks WHERE series = ? AND status = 'done' AND deleted_at IS NULL AND id <> ?",
+    `DELETE FROM notes WHERE task_id IN (SELECT id FROM tasks WHERE ${previous})`,
     [task.series, id],
   );
+  await db.runAsync(`DELETE FROM tasks WHERE ${previous}`, [task.series, id]);
   await db.runAsync(
     `INSERT OR IGNORE INTO tasks
        SELECT ?, project_id, title, description, 'todo', ?, ?, tags, NULL, ?, ?, repeat, ?
@@ -221,6 +225,7 @@ async function passOn(
     "INSERT OR IGNORE INTO reminders SELECT ?, choice FROM reminders WHERE task_id = ?",
     [next, id],
   );
+  await copyNotes(db, id, next, followingId);
 }
 
 interface Place {
