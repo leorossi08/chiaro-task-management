@@ -7,6 +7,7 @@ import { nextDueOf } from "../../shared/lib/repeat";
 import type { ToastMessage } from "../../shared/ui/Toast";
 import * as tasksApi from "./api";
 import type { CreateTaskPayload, UpdateTaskPayload } from "./api";
+import { useWrites } from "./useWrites";
 import type { Task, TaskFilters, TaskStatus } from "./types";
 
 const COLUMN_PAGE_SIZE = 20;
@@ -40,6 +41,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
 
   // Ignores answers that arrive after the user already switched project or filter.
   const latestRequest = useRef(0);
+  const { write, readSettled } = useWrites();
 
   const showToast = useCallback((next: Omit<ToastMessage, "id">) => {
     setToast({ ...next, id: String(Date.now()) });
@@ -68,15 +70,17 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     setError(null);
     try {
       if (filters.view === "trash") {
-        const res = await tasksApi.listTasks({
-          project_id: projectId,
-          deleted: true,
-          search: filters.search,
-          tag: filters.tag,
-          sort: filters.sort,
-          page: 1,
-          page_size: COLUMN_PAGE_SIZE,
-        });
+        const res = await readSettled(() =>
+          tasksApi.listTasks({
+            project_id: projectId,
+            deleted: true,
+            search: filters.search,
+            tag: filters.tag,
+            sort: filters.sort,
+            page: 1,
+            page_size: COLUMN_PAGE_SIZE,
+          }),
+        );
         if (request !== latestRequest.current) return;
         setTrash({
           items: res.items,
@@ -86,39 +90,41 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
           loadingMore: false,
         });
       } else {
-        const [todoRes, doingRes, doneRes, tagsRes] = await Promise.all([
-          tasksApi.listTasks({
-            project_id: projectId,
-            status: "todo",
-            search: filters.search,
-            tag: filters.tag,
-            overdue: filters.overdue,
-            sort: filters.sort,
-            page: 1,
-            page_size: COLUMN_PAGE_SIZE,
-          }),
-          tasksApi.listTasks({
-            project_id: projectId,
-            status: "doing",
-            search: filters.search,
-            tag: filters.tag,
-            overdue: filters.overdue,
-            sort: filters.sort,
-            page: 1,
-            page_size: COLUMN_PAGE_SIZE,
-          }),
-          tasksApi.listTasks({
-            project_id: projectId,
-            status: "done",
-            search: filters.search,
-            tag: filters.tag,
-            overdue: filters.overdue,
-            sort: filters.sort,
-            page: 1,
-            page_size: COLUMN_PAGE_SIZE,
-          }),
-          tasksApi.listTags(projectId),
-        ]);
+        const [todoRes, doingRes, doneRes, tagsRes] = await readSettled(() =>
+          Promise.all([
+            tasksApi.listTasks({
+              project_id: projectId,
+              status: "todo",
+              search: filters.search,
+              tag: filters.tag,
+              overdue: filters.overdue,
+              sort: filters.sort,
+              page: 1,
+              page_size: COLUMN_PAGE_SIZE,
+            }),
+            tasksApi.listTasks({
+              project_id: projectId,
+              status: "doing",
+              search: filters.search,
+              tag: filters.tag,
+              overdue: filters.overdue,
+              sort: filters.sort,
+              page: 1,
+              page_size: COLUMN_PAGE_SIZE,
+            }),
+            tasksApi.listTasks({
+              project_id: projectId,
+              status: "done",
+              search: filters.search,
+              tag: filters.tag,
+              overdue: filters.overdue,
+              sort: filters.sort,
+              page: 1,
+              page_size: COLUMN_PAGE_SIZE,
+            }),
+            tasksApi.listTags(projectId),
+          ]),
+        );
         if (request !== latestRequest.current) return;
 
         setColumns({
@@ -151,7 +157,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
-  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, projectId, t]);
+  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, projectId, readSettled, t]);
 
   useEffect(() => {
     void fetchAll();
@@ -214,7 +220,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
   const createTask = useCallback(
     async (payload: CreateTaskPayload) => {
       const targetId = payload.project_id ?? projectId ?? undefined;
-      const created = await tasksApi.createTask({ ...payload, project_id: targetId });
+      const created = await write(() => tasksApi.createTask({ ...payload, project_id: targetId }));
       // A task sent to another project must not show up on this board.
       if (targetId !== (projectId ?? undefined)) {
         showToast({ text: t("tasks.toast.createdElsewhere") });
@@ -237,7 +243,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
 
   const updateTask = useCallback(
     async (taskId: string, payload: UpdateTaskPayload) => {
-      const updated = await tasksApi.updateTask(taskId, payload);
+      const updated = await write(() => tasksApi.updateTask(taskId, payload));
       setColumns((prev) => {
         // The calendar also edits tasks of other projects.
         if (updated.project_id !== projectId) return prev;
@@ -320,11 +326,13 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
 
       try {
         const next = nextDueOf(moving, targetStatus, new Date());
-        await tasksApi.moveTask(taskId, {
-          status: targetStatus,
-          position: targetPosition,
-          ...next,
-        });
+        await write(() =>
+          tasksApi.moveTask(taskId, {
+            status: targetStatus,
+            position: targetPosition,
+            ...next,
+          }),
+        );
         if (next.next_due_at) showNext(next.next_due_at);
       } catch (err) {
         setColumns(snapshot);
@@ -340,7 +348,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
   const duplicateTask = useCallback(
     async (taskId: string) => {
       try {
-        const copy = await tasksApi.duplicateTask(taskId);
+        const copy = await write(() => tasksApi.duplicateTask(taskId));
         setColumns((prev) => ({
           ...prev,
           [copy.status]: {
@@ -363,7 +371,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
   const restoreTask = useCallback(
     async (taskId: string) => {
       try {
-        await tasksApi.restoreTask(taskId);
+        await write(() => tasksApi.restoreTask(taskId));
         setTrash((prev) => ({
           ...prev,
           items: prev.items.filter((item) => item.id !== taskId),
@@ -397,7 +405,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       }));
 
       try {
-        await tasksApi.deleteTask(task.id);
+        await write(() => tasksApi.deleteTask(task.id));
         void refreshTags();
         showToast({
           text: t("tasks.toast.movedToTrash", { title: task.title }),
@@ -426,7 +434,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         total: Math.max(0, prev.total - 1),
       }));
       try {
-        await tasksApi.purgeTask(taskId);
+        await write(() => tasksApi.purgeTask(taskId));
         showToast({ text: t("tasks.toast.purged") });
       } catch (err) {
         setTrash(snapshot);
