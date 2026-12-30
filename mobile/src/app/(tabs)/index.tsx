@@ -205,7 +205,6 @@ function Header(props: { onProjects: () => void; onSearch: () => void }) {
           />
           <Text
             size={12}
-            font="mono"
             color={status.tone === "problem" ? "danger" : "muted"}
             numberOfLines={1}
           >
