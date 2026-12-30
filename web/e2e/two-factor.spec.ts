@@ -55,6 +55,16 @@ test("verificação em duas etapas: ativar, entrar com código, confiar no naveg
   await expect(page.getByText("Códigos de recuperação restantes: 10.")).toBeVisible();
   await page.keyboard.press("Escape");
 
+  // On a phone the profile is another screen, and it must be there too
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Perfil" }).click();
+  await expect(page.getByText("Códigos de recuperação restantes: 10.")).toBeVisible();
+  await page.getByRole("button", { name: "Gerar novos códigos" }).click();
+  await page.getByRole("button", { name: "Usar um código de recuperação" }).click();
+  await expect(page.getByLabel("Código de recuperação")).toBeVisible();
+  await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Quadro" }).click();
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   // The password alone is not enough, and a wrong code can be tried again
   await signOut();
   await signIn();

@@ -11,6 +11,7 @@ import { Input } from "../../shared/ui/Input";
 import { AccountData } from "./AccountData";
 import { useAuth } from "./AuthContext";
 import { ReminderPicker } from "./ReminderPicker";
+import { TwoFactorSection } from "./TwoFactorSection";
 
 interface ProfileViewProps {
   onUpdated: (message: string) => void;
@@ -168,6 +169,8 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
         </span>
         <ReminderPicker />
       </div>
+
+      <TwoFactorSection />
 
       {/* Account Data (Export, Privacy, Delete) */}
       <AccountData />
