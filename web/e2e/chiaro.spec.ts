@@ -43,6 +43,8 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   const doneColumn = page.getByTestId("column-done");
   const card = doingColumn.getByTestId("task-card").filter({ hasText: "Escrever o README" });
   await expect(card).toBeVisible();
+  // The first visit teaches dragging, until the first drag.
+  await expect(page.getByRole("tooltip")).toContainText("Arraste um card");
 
   const cardBox = await card.boundingBox();
   const doneBox = await doneColumn.boundingBox();
@@ -56,6 +58,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   }
 
   await expect(doneColumn.getByText("Escrever o README", { exact: true })).toBeVisible();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 
   // Search filter synced to URL
   await page.getByRole("searchbox", { name: "Buscar tarefas" }).fill("README");
@@ -266,16 +269,23 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
   await expect.poll(border).not.toBe(before);
 
   await page.getByRole("button", { name: "Detalhes de Planejar o site" }).click();
-  await page.getByLabel("Detalhes", { exact: true }).fill("## Objetivo\n\n- [x] **pronto**");
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
-  const live = page.getByTestId("markdown-live-preview");
-  await expect(live.getByRole("heading", { name: "Objetivo" })).toBeVisible();
-  await page.getByRole("button", { name: "Raw", exact: true }).click();
-  await expect(page.getByLabel("Detalhes", { exact: true })).toBeFocused();
+  // Formatted while typing: "## " becomes a heading and the button makes the checklist.
+  const editor = page.getByRole("textbox", { name: "Detalhes", exact: true });
+  await editor.click();
+  await page.keyboard.type("## Objetivo");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Caixa de seleção" }).click();
+  await page.keyboard.type("pronto");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("falta");
+  await expect(editor.getByRole("heading", { name: "Objetivo" })).toBeVisible();
+  await editor.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Salvar" }).click();
   const preview = page.getByTestId("details-preview");
   await expect(preview.getByRole("heading", { name: "Objetivo" })).toBeVisible();
-  await expect(preview.getByRole("checkbox")).toBeChecked();
+  await expect(preview.getByRole("checkbox", { name: "pronto" })).toBeChecked();
+  // Ticking in the open task saves at once.
+  await preview.getByRole("checkbox", { name: "falta" }).check();
   await page.getByRole("button", { name: "Fechar" }).click();
 
   // Each project has its own board, and the choice survives a reload.

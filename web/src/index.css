@@ -383,4 +383,22 @@
   table { display: block; overflow-x: auto; border-collapse: collapse; }
   th, td { border: 1px solid var(--color-line); padding: 0.3rem 0.6rem; text-align: left; }
   hr { border-top-width: 1px; }
+  .task-list-item input { cursor: pointer; }
+}
+
+/* The visual editor draws checklists its own way, and tables grow with what is typed. */
+.visual-editor {
+  .markdown ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+  ul[data-type="taskList"] li { display: flex; gap: 0.5rem; }
+  ul[data-type="taskList"] li > label input { cursor: pointer; }
+  ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+  li[data-checked="true"] > div > p { color: var(--color-muted); text-decoration: line-through; }
+  table { display: table; width: 100%; }
+  .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--color-subtle);
+  }
 }

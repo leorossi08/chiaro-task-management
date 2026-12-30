@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { describeRepeat } from "../../shared/lib/repeat";
+import { ChecklistProgress } from "./ChecklistProgress";
 import { plainText } from "./plainText";
 import { oneColumn } from "./oneColumn";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
@@ -88,6 +89,8 @@ export function TaskCardOverlay({ task }: { task: Task }) {
           {plainText(task.description)}
         </p>
       ) : null}
+
+      <ChecklistProgress description={task.description} />
 
       {task.tags.length > 0 || formattedDue ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
@@ -206,6 +209,8 @@ export function TaskCard({
           {plainText(task.description)}
         </p>
       ) : null}
+
+      <ChecklistProgress description={task.description} />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">

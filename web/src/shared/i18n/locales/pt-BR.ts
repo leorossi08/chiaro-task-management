@@ -288,6 +288,11 @@ export const ptBR = {
     deleteWarning: "Isto apaga o projeto e todas as tarefas dele, inclusive as da lixeira. Não dá para desfazer.",
   },
   markdownEditor: {
+    unsupported: "Este texto tem algo que o editor visual não guarda (como uma imagem ou HTML). Por isso ele abre em Markdown.",
+    linkAddress: "Endereço do link",
+    linkApply: "Aplicar link",
+    linkRemove: "Remover link",
+    tooLong: "Passou do limite de {{max}} caracteres. Encurte para salvar.",
     mode: "Modo do editor",
     raw: "Raw",
     preview: "Preview",
@@ -309,10 +314,16 @@ export const ptBR = {
     label: "Detalhes",
     open: "Detalhes de {{title}}",
     edit: "Editar",
-    placeholder: "## Objetivo\n- [ ] primeiro passo",
+    placeholder: "Escreva os detalhes: objetivo, passos, links…",
     discard: "Descartar o que você escreveu?",
   },
   tasks: {
+    dragHint: {
+      phone: "Segure um card e arraste para mudar a ordem. Pare na beirada da tela para ir à outra coluna.",
+      touch: "Segure um card e arraste para mudar a ordem ou a coluna.",
+      mouse: "Arraste um card para mudar a ordem ou a coluna.",
+      dismiss: "Entendi",
+    },
     loadingBoard: "Carregando tarefas",
     newTask: "Nova tarefa",
     newTaskShort: "Nova",
@@ -353,6 +364,7 @@ export const ptBR = {
       backToBoardShort: "Quadro",
     },
     card: {
+      checklist: "Checklist",
       dragLabel: "Arrastar {{title}}",
       currentColumnTitle: "Coluna atual: {{column}}",
       quickMoveLabel: "Mover {{title}} para {{column}}",

@@ -290,6 +290,11 @@ export const enUS = {
     deleteWarning: "This erases the project and all its tasks, including the trash. It cannot be undone.",
   },
   markdownEditor: {
+    unsupported: "This text has something the visual editor cannot keep (such as an image or HTML), so it opens as Markdown.",
+    linkAddress: "Link address",
+    linkApply: "Apply link",
+    linkRemove: "Remove link",
+    tooLong: "Over the limit of {{max}} characters. Shorten it to save.",
     mode: "Editor mode",
     raw: "Raw",
     preview: "Preview",
@@ -311,10 +316,16 @@ export const enUS = {
     label: "Details",
     open: "Details of {{title}}",
     edit: "Edit",
-    placeholder: "## Goal\n- [ ] first step",
+    placeholder: "Write the details: goal, steps, links…",
     discard: "Discard what you wrote?",
   },
   tasks: {
+    dragHint: {
+      phone: "Hold a card and drag to reorder. Pause at the edge of the screen to reach another column.",
+      touch: "Hold a card and drag to change its order or column.",
+      mouse: "Drag a card to change its order or column.",
+      dismiss: "Got it",
+    },
     loadingBoard: "Loading tasks",
     newTask: "New task",
     newTaskShort: "New",
@@ -355,6 +366,7 @@ export const enUS = {
       backToBoardShort: "Board",
     },
     card: {
+      checklist: "Checklist",
       dragLabel: "Drag {{title}}",
       currentColumnTitle: "Current column: {{column}}",
       quickMoveLabel: "Move {{title}} to {{column}}",

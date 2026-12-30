@@ -7,6 +7,7 @@ import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { Button } from "../../shared/ui/Button";
 import { ColumnColorPicker } from "../projects/ColumnColorPicker";
+import { DragHint } from "./DragHint";
 import { TaskCard } from "./TaskCard";
 import type { Task, TaskStatus } from "./types";
 import type { ColumnState } from "./useTasks";
@@ -26,6 +27,8 @@ interface TaskColumnProps {
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
   onLoadMore: (status: TaskStatus) => void;
+  /** Teaches dragging beside the first card. */
+  onDismissHint?: () => void;
 }
 
 /** The space between cards, `gap-3`. */
@@ -57,6 +60,7 @@ export function TaskColumn({
   onDuplicate,
   onDelete,
   onLoadMore,
+  onDismissHint,
 }: TaskColumnProps) {
   const { t, i18n } = useTranslation();
   const locale =
@@ -135,14 +139,17 @@ export function TaskColumn({
               column.items.map((task, index) => (
                 <Fragment key={task.id}>
                   {index === slotAt ? slot : null}
-                  <TaskCard
-                    task={task}
-                    shift={room && (slotAt !== null && index >= slotAt ? room.height + GAP : 0)}
-                    onEdit={onEdit}
-                    onDetails={onDetails}
-                    onDuplicate={onDuplicate}
-                    onDelete={onDelete}
-                  />
+                  <div className="relative">
+                    <TaskCard
+                      task={task}
+                      shift={room && (slotAt !== null && index >= slotAt ? room.height + GAP : 0)}
+                      onEdit={onEdit}
+                      onDetails={onDetails}
+                      onDuplicate={onDuplicate}
+                      onDelete={onDelete}
+                    />
+                    {index === 0 && onDismissHint ? <DragHint onDismiss={onDismissHint} /> : null}
+                  </div>
                 </Fragment>
               ))
             )}
