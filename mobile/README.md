@@ -35,6 +35,19 @@ npx eas-cli build -p android --profile preview
 
 O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; esse arquivo precisa ir para um commit. No primeiro build, aceite a criação da chave de assinatura e guarde o acesso à conta: só um APK com a mesma chave atualiza o app já instalado. Antes de gerar uma nova versão, aumente `version` e `android.versionCode` em `app.json`.
 
+## Gerar o arquivo da Play Store
+
+A loja não aceita APK: ela pede um AAB, que o perfil `production` gera.
+
+```bash
+npx eas-cli build -p android --profile production
+```
+
+- O `versionCode` precisa ser maior do que o de qualquer arquivo já enviado, mesmo que ele não tenha sido publicado.
+- O nome do pacote, `app.chiaro.mobile`, não pode mudar depois do primeiro envio.
+- A versão da loja é assinada pelo Google com outra chave. Quem instalou o APK de teste precisa desinstalar antes, depois de ver em Perfil, Sincronização, que tudo foi enviado.
+- A loja usa duas páginas do site: `/privacidade/` e `/excluir-conta/` (`web/src/public.tsx`).
+
 ## Criar tarefas mais rápido
 
 - **Prazo no título:** "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com prazo. A leitura acontece no celular (`web/src/shared/lib/parseTask.ts`), em português, inglês e italiano.

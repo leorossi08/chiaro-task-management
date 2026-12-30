@@ -46,6 +46,16 @@ function save(key: string, value: string) {
   }
 }
 
+/** The board does this in index.html, before the first paint. The other pages call this. */
+export function applySavedTheme() {
+  const saved = read("chiaro.theme");
+  const system = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  const theme = saved === "light" || saved === "dark" ? saved : system;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.tone = read(`chiaro.tone.${theme}`) ?? "";
+  syncThemeColor();
+}
+
 /** Keeps the browser bar in the same colour as the page. */
 export function syncThemeColor() {
   const tone = TONES[currentTheme()].find((item) => item.id === currentTone());

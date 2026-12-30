@@ -136,6 +136,39 @@ export const ptBR = {
       },
     },
   },
+  publicPages: {
+    privacyTitle: "Política de privacidade do Chiaro",
+    deletionTitle: "Excluir sua conta do Chiaro",
+    openBoard: "Abrir o Chiaro",
+    readPrivacy: "Ler a política de privacidade",
+    howToDelete: "Como excluir sua conta",
+    deletion: {
+      intro:
+        "Você pode excluir sua conta do Chiaro, e todos os dados dela, quando quiser. O Chiaro é feito por Léo Rossi.",
+      site: {
+        title: "Pelo site, sem o app",
+        step1: "Abra o Chiaro neste site e entre com seu e-mail e senha.",
+        step2: "Abra o Perfil e toque em “Excluir conta”.",
+        step3: "Digite sua senha e confirme. A exclusão acontece na hora.",
+      },
+      email: {
+        title: "Se você não consegue entrar",
+        body: "Se esqueceu a senha, use “Esqueci minha senha” na tela de entrada. Se ainda assim não conseguir, escreva para {{email}} a partir do e-mail da conta, com o assunto “Excluir conta”.",
+      },
+      removed: {
+        title: "O que é apagado",
+        body: "Nome, e-mail, senha (guardada só como hash), projetos, tarefas, histórico de conclusão, focos do pomodoro e aparelhos conectados. Não dá para desfazer. Se quiser guardar uma cópia, use “Baixar meus dados” no Perfil antes.",
+      },
+      kept: {
+        title: "O que ainda fica por um tempo",
+        body: "Cópias de segurança criptografadas do provedor do banco podem durar até 30 dias. O controle de tentativas de login, que não mostra seu e-mail nem seu IP, sai em cerca de um dia.",
+      },
+      partial: {
+        title: "Apagar só uma parte",
+        body: "Não é preciso excluir a conta para apagar dados: exclua projetos ou tarefas no quadro. As tarefas vão para a lixeira, onde você pode excluí-las de vez.",
+      },
+    },
+  },
   pomodoro: {
     title: "Pomodoro",
     open: "Abrir pomodoro",

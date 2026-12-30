@@ -138,6 +138,39 @@ export const itIT = {
       },
     },
   },
+  publicPages: {
+    privacyTitle: "Informativa sulla privacy di Chiaro",
+    deletionTitle: "Elimina il tuo account Chiaro",
+    openBoard: "Apri Chiaro",
+    readPrivacy: "Leggi l'informativa sulla privacy",
+    howToDelete: "Come eliminare il tuo account",
+    deletion: {
+      intro:
+        "Puoi eliminare il tuo account Chiaro, e tutti i suoi dati, quando vuoi. Chiaro è fatto da Léo Rossi.",
+      site: {
+        title: "Dal sito, senza l'app",
+        step1: "Apri Chiaro su questo sito e accedi con e-mail e password.",
+        step2: "Apri il Profilo e scegli “Elimina account”.",
+        step3: "Scrivi la password e conferma. L'account viene eliminato subito.",
+      },
+      email: {
+        title: "Se non riesci ad accedere",
+        body: "Se hai dimenticato la password, usa “Ho dimenticato la password” nella schermata di accesso. Se non basta, scrivi a {{email}} dall'indirizzo e-mail dell'account, con oggetto “Elimina account”.",
+      },
+      removed: {
+        title: "Cosa viene eliminato",
+        body: "Nome, e-mail, password (conservata solo come hash), progetti, attività, cronologia di completamento, sessioni del pomodoro e dispositivi collegati. Non si può annullare. Per tenere una copia, usa prima “Scarica i miei dati” nel Profilo.",
+      },
+      kept: {
+        title: "Cosa resta per un po'",
+        body: "I backup crittografati del fornitore del database possono durare fino a 30 giorni. I dati sui tentativi di accesso, che non mostrano la tua e-mail né il tuo IP, vengono eliminati in circa un giorno.",
+      },
+      partial: {
+        title: "Eliminare solo una parte",
+        body: "Non serve eliminare l'account per cancellare i dati: elimina progetti o attività dalla bacheca. Le attività vanno nel cestino, dove puoi eliminarle per sempre.",
+      },
+    },
+  },
   pomodoro: {
     title: "Pomodoro",
     open: "Apri pomodoro",
