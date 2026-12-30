@@ -34,7 +34,7 @@ function AppShell() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-bg font-mono text-xs uppercase tracking-widest text-muted">
+      <div className="scene-page flex min-h-[100dvh] items-center justify-center bg-bg font-mono text-xs uppercase tracking-widest text-muted">
         {t("app.loading")}
       </div>
     );

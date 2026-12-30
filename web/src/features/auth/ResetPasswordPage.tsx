@@ -32,7 +32,7 @@ export function ResetPasswordPage({ token, onDone }: Props) {
   }
 
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg px-4 py-8 text-fg">
+    <main className="scene-page flex min-h-[100dvh] flex-col items-center justify-center bg-bg px-4 py-8 text-fg">
       <div className="w-full max-w-sm">
         <h1 className="mb-6 text-center">
           <Logo variant="stacked" className="text-4xl" />

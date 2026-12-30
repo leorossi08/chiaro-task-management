@@ -89,6 +89,11 @@ const OPTIONS: ReadonlyArray<{
   },
 ];
 
+export function LanguageFlag({ language }: { language: AppLanguage }) {
+  const Flag = OPTIONS.find((option) => option.code === language)!.Flag;
+  return <Flag />;
+}
+
 interface LanguageToggleProps {
   /** Shows the full language names, for places with room such as the settings. */
   fullLabels?: boolean;

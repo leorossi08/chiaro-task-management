@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, type PressableProps } from "react-native";
 import { Text } from "./Text";
 import { useColors } from "./theme";
@@ -80,11 +81,13 @@ interface RowProps extends Omit<PressableProps, "children" | "style"> {
   label: string;
   /** Shown on the right, in small type. */
   detail?: string;
+  /** A small drawing before the detail. */
+  mark?: ReactNode;
   danger?: boolean;
 }
 
 /** A line of a menu. */
-export function Row({ icon: Icon, label, detail, danger, disabled, ...props }: RowProps) {
+export function Row({ icon: Icon, label, detail, mark, danger, disabled, ...props }: RowProps) {
   const colors = useColors();
   return (
     <Pressable
@@ -107,6 +110,7 @@ export function Row({ icon: Icon, label, detail, danger, disabled, ...props }: R
       <Text color={danger ? "danger" : "fg"} style={{ flex: 1 }}>
         {label}
       </Text>
+      {mark}
       {detail ? (
         <Text size={12} font="mono" color="muted">
           {detail}

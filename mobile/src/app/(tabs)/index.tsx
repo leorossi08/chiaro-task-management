@@ -32,6 +32,7 @@ import {
   type Point,
 } from "@/ui/DragArea";
 import { LogoBars } from "@/ui/Logo";
+import { SceneBackground } from "@/ui/SceneBackground";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 
@@ -239,6 +240,7 @@ export default function BoardScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <SceneBackground />
       <Header
         onProjects={() => setSheet("list")}
         onSearch={() => {

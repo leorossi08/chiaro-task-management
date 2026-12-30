@@ -376,7 +376,7 @@ export function BoardPage() {
     <div
       // A page for every project keeps the theme colours.
       style={everyProject ? undefined : columnColors(project)}
-      className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden"
+      className="scene-page flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-fg lg:h-[100dvh] lg:overflow-hidden"
     >
       <Header
         sectionLabel={sectionLabel}
