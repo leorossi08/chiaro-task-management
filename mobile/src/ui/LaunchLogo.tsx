@@ -49,11 +49,10 @@ function ease(value: number) {
 type Time = SharedValue<number>;
 
 /** A card crosses the three columns, leaving the bars behind it, and then the name shows up. */
-export function LaunchLogo({ ready }: { ready: boolean }) {
+export function LaunchLogo({ ready, onEnd }: { ready: boolean; onEnd: () => void }) {
   const colors = useColors();
   const reducedMotion = useReducedMotion();
   const [played, setPlayed] = useState(reducedMotion);
-  const [gone, setGone] = useState(false);
   const time = useSharedValue(reducedMotion ? LENGTH : 0);
   const opacity = useSharedValue(1);
 
@@ -69,8 +68,8 @@ export function LaunchLogo({ ready }: { ready: boolean }) {
 
   useEffect(() => {
     if (!played || !ready) return;
-    opacity.set(withTiming(0, { duration: FADE }, () => scheduleOnRN(setGone, true)));
-  }, [played, ready, opacity]);
+    opacity.set(withTiming(0, { duration: FADE }, () => scheduleOnRN(onEnd)));
+  }, [played, ready, opacity, onEnd]);
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   const camera = useAnimatedStyle(() => {
@@ -78,7 +77,6 @@ export function LaunchLogo({ ready }: { ready: boolean }) {
     return { transform: [{ translateY: ZOOM_OFFSET * away }, { scale: 1 + (ZOOM - 1) * away }] };
   });
 
-  if (gone) return null;
   const tones = [colors.logo1, colors.logo2, colors.fg];
   return (
     <Animated.View

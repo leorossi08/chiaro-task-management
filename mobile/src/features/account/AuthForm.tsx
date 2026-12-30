@@ -151,7 +151,9 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
           onPress={() => change(mode === "forgot" ? "login" : "forgot")}
         />
       )}
-      <TextLink label={t("mobile.auth.read")} onPress={() => router.push("/privacy")} />
+      {lockedEmail ? null : (
+        <TextLink label={t("mobile.auth.read")} onPress={() => router.push("/privacy")} />
+      )}
     </View>
   );
 }

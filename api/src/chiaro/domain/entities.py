@@ -87,6 +87,23 @@ def normalize_color(raw: str | None) -> str | None:
     return color
 
 
+def normalize_repeat(raw: str) -> str:
+    """`daily`, `weekly:1,3` (Sunday is 0) or `monthly:31` (the last day in shorter months)."""
+    if not re.fullmatch(r"daily|weekly:[0-6](,[0-6]){0,6}|monthly:([1-9]|[12]\d|3[01])", raw):
+        raise ValidationError("Unknown repetition.", code="invalid_repeat")
+    return raw
+
+
+def following_id(task_id: UUID) -> UUID:
+    """The id of the next task of a repetition.
+
+    It depends only on the current one: completing the same task on the phone and on the
+    site creates a single next task. The phone counts the same way.
+    """
+    mask = (1 << 48) - 1
+    return UUID(int=(task_id.int & ~mask) | ((task_id.int + 1) & mask))
+
+
 class TaskStatus(StrEnum):
     TODO = "todo"
     DOING = "doing"
@@ -183,6 +200,10 @@ class Task:
     tags: tuple[str, ...] = field(default_factory=tuple)
     deleted_at: datetime | None = None
     project_id: UUID | None = None
+    repeat: str | None = None
+    """Only on the open task: completing it passes the rule on to the next one."""
+    series: UUID | None = None
+    """Shared by the tasks of one repetition, from the first completion on."""
     created_at: datetime = field(default_factory=utc_now)
     updated_at: datetime = field(default_factory=utc_now)
 
@@ -199,6 +220,7 @@ class Task:
         tags: list[str] | tuple[str, ...] = (),
         project_id: UUID | None = None,
         id: UUID | None = None,
+        repeat: str | None = None,
     ) -> Task:
         now = utc_now()
         normalized_due = due_at.astimezone(UTC) if due_at is not None else None
@@ -213,6 +235,8 @@ class Task:
             tags=normalize_tags(tags),
             deleted_at=None,
             project_id=project_id,
+            # The next date is counted from the due date, so there is no repetition without one.
+            repeat=normalize_repeat(repeat) if repeat and normalized_due else None,
             created_at=now,
             updated_at=now,
         )
@@ -236,6 +260,8 @@ class Task:
         due_at: datetime | None = None,
         clear_due_at: bool = False,
         tags: list[str] | tuple[str, ...] | None = None,
+        repeat: str | None = None,
+        clear_repeat: bool = False,
     ) -> None:
         if title is not None:
             self.title = normalize_title(title)
@@ -249,6 +275,10 @@ class Task:
             self.due_at = due_at.astimezone(UTC)
         if tags is not None:
             self.tags = normalize_tags(tags)
+        if repeat is not None:
+            self.repeat = normalize_repeat(repeat)
+        if clear_repeat or self.due_at is None:
+            self.repeat = None
         self.updated_at = utc_now()
 
     def move(self, *, status: TaskStatus, position: int) -> None:
@@ -260,6 +290,22 @@ class Task:
         self.status = status
         self.position = position
         self.updated_at = utc_now()
+
+    def pass_on(self, next_due_at: datetime) -> Task:
+        """Hands the repetition to the next task, which is returned."""
+        following = Task.create(
+            id=following_id(self.id),
+            owner_id=self.owner_id,
+            title=self.title,
+            description=self.description,
+            due_at=next_due_at,
+            tags=self.tags,
+            project_id=self.project_id,
+            repeat=self.repeat,
+        )
+        self.series = following.series = self.series or self.id
+        self.repeat = None
+        return following
 
     def duplicate(self, *, position: int) -> Task:
         suffix = " (2)"
@@ -273,6 +319,7 @@ class Task:
             due_at=self.due_at,
             tags=self.tags,
             project_id=self.project_id,
+            repeat=self.repeat,
         )
 
     def soft_delete(self) -> None:

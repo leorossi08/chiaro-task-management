@@ -51,6 +51,7 @@ class CreateTask:
         project_id: UUID | None = None,
         task_id: UUID | None = None,
         completed_at: datetime | None = None,
+        repeat: str | None = None,
     ) -> Task:
         """With a `task_id`, sending the same task again returns the one already stored."""
         count = self._reader.lock_and_count(owner_id=owner_id)
@@ -73,6 +74,7 @@ class CreateTask:
             tags=tags,
             project_id=project_id,
             id=task_id,
+            repeat=repeat,
         )
         return self._writer.add(task, completed_at=_done_at(completed_at))
 
@@ -160,6 +162,9 @@ class UpdateTask:
         clear_due_at: bool = False,
         tags: list[str] | tuple[str, ...] | None = None,
         completed_at: datetime | None = None,
+        repeat: str | None = None,
+        clear_repeat: bool = False,
+        next_due_at: datetime | None = None,
     ) -> Task:
         task = self._reader.get_for_update(owner_id=owner_id, task_id=task_id)
         if task is None or task.is_deleted:
@@ -172,12 +177,14 @@ class UpdateTask:
             due_at=due_at,
             clear_due_at=clear_due_at,
             tags=tags,
+            repeat=repeat,
+            clear_repeat=clear_repeat,
         )
         if status is not None and status != previous_status:
             task.position = self._reader.next_position(
                 owner_id=owner_id, status=status, project_id=task.project_id
             )
-        return self._writer.save(task, completed_at=_done_at(completed_at))
+        return self._writer.save(task, completed_at=_done_at(completed_at), next_due_at=next_due_at)
 
 
 class MoveTask:
@@ -192,6 +199,7 @@ class MoveTask:
         target_status: TaskStatus,
         target_position: int,
         completed_at: datetime | None = None,
+        next_due_at: datetime | None = None,
     ) -> Task:
         if target_position < 0:
             raise ValidationError("Task position cannot be negative.", code="invalid_position")
@@ -201,6 +209,7 @@ class MoveTask:
             target_status=target_status,
             target_position=target_position,
             completed_at=_done_at(completed_at),
+            next_due_at=next_due_at,
         )
         if moved is None:
             raise NotFoundError("Task not found.", code="task_not_found")

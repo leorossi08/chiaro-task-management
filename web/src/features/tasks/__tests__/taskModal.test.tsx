@@ -52,6 +52,20 @@ describe("TaskModal", () => {
     );
   });
 
+  it("repeats on the chosen weekdays, starting from the one of the due date", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal();
+    expect(document.querySelector("#task-repeat")).toBeNull();
+
+    await user.type(document.querySelector("#task-title")!, "Academia");
+    await user.type(document.querySelector("#task-due-date")!, "2026-12-30");
+    await user.selectOptions(document.querySelector("#task-repeat")!, "weekly");
+    await user.click(screen.getByRole("button", { name: /^(segunda|monday|lunedì)/i }));
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ repeat: "weekly:1,3" }));
+  });
+
   it("sends no due date when none is picked", async () => {
     const user = userEvent.setup();
     const onSubmit = renderModal();

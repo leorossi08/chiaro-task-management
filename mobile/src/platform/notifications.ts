@@ -1,5 +1,11 @@
 import * as Notifications from "expo-notifications";
-import type { Notice, NoticeCenter, Permission } from "./notice";
+import * as TaskManager from "expo-task-manager";
+import type { Button, Notice, NoticeCenter, Permission } from "./notice";
+
+const BUTTONS_TASK = "chiaro.reminder-buttons";
+const CATEGORY = "task";
+
+const isButton = (action: string): action is Button => action === "finish" || action === "snooze";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -21,16 +27,32 @@ export const notices: NoticeCenter = {
       await Notifications.setNotificationChannelAsync(id, { name, importance });
     }
   },
+  async nameButtons(names) {
+    await Notifications.setNotificationCategoryAsync(
+      CATEGORY,
+      (["finish", "snooze"] as const).map((identifier) => ({
+        identifier,
+        buttonTitle: names[identifier],
+        options: { opensAppToForeground: false },
+      })),
+    );
+  },
   async scheduled() {
     const requests = await Notifications.getAllScheduledNotificationsAsync();
     return new Map(
       requests.map(({ identifier, content }) => [identifier, String(content.data?.signature)]),
     );
   },
-  async schedule({ id, at, title, body, link, taskId, channel }: Notice, signature: string) {
+  async schedule({ id, at, title, body, link, buttons, channel }: Notice, signature: string) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
-      content: { title, body, sound: true, data: { link, taskId, signature } },
+      content: {
+        title,
+        body,
+        sound: true,
+        data: { link, signature },
+        ...(buttons ? { categoryIdentifier: CATEGORY } : {}),
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: at,
@@ -39,6 +61,7 @@ export const notices: NoticeCenter = {
     });
   },
   cancel: (id) => Notifications.cancelScheduledNotificationAsync(id),
+  dismiss: (id) => Notifications.dismissNotificationAsync(id),
   async clear() {
     await Notifications.cancelAllScheduledNotificationsAsync();
     await Notifications.dismissAllNotificationsAsync();
@@ -51,7 +74,9 @@ export const notices: NoticeCenter = {
   },
   onTap(listener) {
     const open = (response: Notifications.NotificationResponse | null) => {
-      const link = response?.notification.request.content.data?.link;
+      // A button does its work elsewhere and does not open the app.
+      if (!response || isButton(response.actionIdentifier)) return;
+      const link = response.notification.request.content.data?.link;
       if (typeof link !== "string") return;
       Notifications.clearLastNotificationResponse();
       listener(link);
@@ -60,5 +85,19 @@ export const notices: NoticeCenter = {
     open(Notifications.getLastNotificationResponse());
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
+  },
+  onButton(listener) {
+    const answer = async (response: Notifications.NotificationResponse) => {
+      const { actionIdentifier, notification } = response;
+      if (isButton(actionIdentifier)) {
+        await listener(actionIdentifier, notification.request.identifier);
+      }
+    };
+    // Out of sight or closed, Android runs the task; with the app in use, only the listener.
+    TaskManager.defineTask<Notifications.NotificationTaskPayload>(BUTTONS_TASK, async ({ data }) => {
+      if (data && "actionIdentifier" in data) await answer(data);
+    });
+    void Notifications.registerTaskAsync(BUTTONS_TASK).catch(() => undefined);
+    Notifications.addNotificationResponseReceivedListener((response) => void answer(response));
   },
 };

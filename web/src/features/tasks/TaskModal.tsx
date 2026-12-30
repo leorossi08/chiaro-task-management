@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
+import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
 import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { RepeatField } from "./RepeatField";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
 export interface TaskFormValues {
@@ -18,6 +20,7 @@ export interface TaskFormValues {
   due_at: string | null;
   clear_due_at: boolean;
   tags: string[];
+  repeat: string | null;
   /** Only sent when creating a task. */
   project_id?: string;
 }
@@ -50,6 +53,7 @@ export function TaskModal({
   const [status, setStatus] = useState<TaskStatus>(initialStatus);
   const [dueDate, setDueDate] = useState("");
   const [dueTime, setDueTime] = useState("");
+  const [repeat, setRepeat] = useState<RepeatChoice>(() => readRepeat(null));
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -61,6 +65,7 @@ export function TaskModal({
     if (task) {
       setTitle(task.title);
       setDescription(task.description);
+      setRepeat(readRepeat(task.repeat));
       setStatus(task.status);
       const [date = "", time = ""] = toDateTimeLocalValue(task.due_at).split("T");
       setDueDate(date);
@@ -69,6 +74,7 @@ export function TaskModal({
     } else {
       setTitle("");
       setDescription("");
+      setRepeat(readRepeat(null));
       setStatus(initialStatus);
       setDueDate("");
       setDueTime("");
@@ -128,6 +134,7 @@ export function TaskModal({
         due_at: dueIso,
         clear_due_at: clearDue,
         tags: finalTags,
+        repeat: writeRepeat(repeat, dueIso, task?.repeat),
         project_id: task ? undefined : projectId || undefined,
       });
       onClose();
@@ -232,6 +239,11 @@ export function TaskModal({
             className="disabled:opacity-50"
           />
         </div>
+
+        {/* A task that is already done has passed its repetition on. */}
+        {calendarDue && task?.status !== "done" ? (
+          <RepeatField value={repeat} due={new Date(calendarDue)} onChange={setRepeat} />
+        ) : null}
 
         {calendarDue && title.trim() ? (
           <a

@@ -282,6 +282,16 @@ export const ptBR = {
       title: "Editar tarefa",
       submit: "Salvar alterações",
     },
+    repeat: {
+      label: "Repetir",
+      none: "Não repete",
+      daily: "Todo dia",
+      weekly: "Toda semana",
+      monthly: "Todo mês",
+      everyDay: "todo dia {{day}}",
+      weekdays: "Dias da semana",
+      next: "Feito. A próxima é {{when}}.",
+    },
     form: {
       titleLabel: "Título",
       titlePlaceholder: "Ex.: Escrever o README",
@@ -326,6 +336,7 @@ export const ptBR = {
     },
   },
   errors: {
+    invalid_repeat: "Repetição inválida.",
     invalid_email: "Informe um e-mail válido.",
     invalid_name: "O nome deve ter entre 2 e 80 caracteres.",
     invalid_password: "A senha deve ter entre 8 e 128 caracteres.",

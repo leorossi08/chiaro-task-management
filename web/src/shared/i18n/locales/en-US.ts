@@ -284,6 +284,16 @@ export const enUS = {
       title: "Edit task",
       submit: "Save changes",
     },
+    repeat: {
+      label: "Repeat",
+      none: "Does not repeat",
+      daily: "Every day",
+      weekly: "Every week",
+      monthly: "Every month",
+      everyDay: "day {{day}} of the month",
+      weekdays: "Days of the week",
+      next: "Done. Next one: {{when}}.",
+    },
     form: {
       titleLabel: "Title",
       titlePlaceholder: "e.g. Write the README",
@@ -328,6 +338,7 @@ export const enUS = {
     },
   },
   errors: {
+    invalid_repeat: "Invalid repetition.",
     invalid_email: "Please enter a valid email address.",
     invalid_name: "Name must be between 2 and 80 characters.",
     invalid_password: "Password must be between 8 and 128 characters.",

@@ -1,10 +1,11 @@
 import { googleCalendarUrl } from "@web/shared/lib/googleCalendar";
+import { readRepeat, writeRepeat } from "@web/shared/lib/repeat";
+import { parseTask } from "@web/shared/lib/parseTask";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
-import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import type { ReminderChoice, Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS } from "@/features/projects/colors";
@@ -13,29 +14,35 @@ import { ReminderField } from "@/features/reminders/ReminderField";
 import { useReminders } from "@/features/reminders/Reminders";
 import { DueField } from "@/features/tasks/DueField";
 import { changesBetween, cleanTags } from "@/features/tasks/form";
+import { RepeatField } from "@/features/tasks/RepeatField";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
-import { errorMessage } from "@/i18n";
+import { taskFromShare } from "@/features/tasks/fromShare";
+import { useNow } from "@/features/tasks/useNow";
+import { errorMessage, useLanguage } from "@/i18n";
+import { formatDue } from "@/i18n/format";
 import { Button, Row } from "@/ui/Button";
+import { Chip } from "@/ui/Chip";
 import { Choice } from "@/ui/Choice";
 import { ErrorText } from "@/ui/ErrorText";
 import { Field } from "@/ui/Field";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
-import { Label, Text } from "@/ui/Text";
-import { useColors } from "@/ui/theme";
+import { Label } from "@/ui/Text";
 
 export default function TaskScreen() {
-  const { id, status, due } = useLocalSearchParams<{
+  const { id, status, due, shared } = useLocalSearchParams<{
     id?: string;
     status?: TaskStatus;
     /** A day chosen on the calendar, as in 2026-12-28. */
     due?: string;
+    /** Text from the Share menu of another app. */
+    shared?: string;
   }>();
   const { tasks } = useAccount();
   // Kept as it was on opening: a download meanwhile must not erase what is being typed.
   const [task] = useState(() => tasks.find((entry) => entry.id === id) ?? null);
   const dueAt = due ? new Date(`${due}T23:59:00`).toISOString() : null;
-  return <TaskForm task={task} status={status ?? "todo"} dueAt={dueAt} />;
+  return <TaskForm task={task} status={status ?? "todo"} dueAt={dueAt} shared={shared} />;
 }
 
 interface TaskFormProps {
@@ -43,12 +50,12 @@ interface TaskFormProps {
   /** Where a new task starts. */
   status: TaskStatus;
   dueAt: string | null;
+  shared?: string;
 }
 
-function TaskForm({ task, status, dueAt }: TaskFormProps) {
+function TaskForm({ task, status, dueAt, shared }: TaskFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const colors = useColors();
   const { projects, project, store, reminders } = useAccount();
   const { usual, ask } = useReminders();
   const [initialReminder] = useState(() => (task && reminders.get(task.id)) || null);
@@ -56,17 +63,23 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
   const [reminder, setReminder] = useState<ReminderChoice | null>(initialReminder);
   const nameOf = useProjectName();
   const actions = useTaskActions();
+  const language = useLanguage();
+  const now = useNow();
   const [initial] = useState<TaskFields>(() => ({
     title: task?.title ?? "",
     description: task?.description ?? "",
     status: task?.status ?? status,
     due_at: task ? task.due_at : dueAt,
     tags: task?.tags ?? [],
+    repeat: task?.repeat ?? null,
+    ...(shared ? taskFromShare(shared) : {}),
   }));
   const [fields, setFields] = useState(initial);
+  const [repeat, setRepeat] = useState(() => readRepeat(initial.repeat));
   const [tagInput, setTagInput] = useState("");
   const [projectId, setProjectId] = useState(project?.id);
   const [error, setError] = useState<string | null>(null);
+  const [readsTitle, setReadsTitle] = useState(!task);
   const [leaving, setLeaving] = useState(false);
   /** Saved or given up: nothing is left to lose. */
   const [finished, setFinished] = useState(false);
@@ -75,10 +88,16 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
     setFields((current) => ({ ...current, ...changes }));
     setError(null);
   };
+  /** A due date written in the title of a new task. One chosen in the field below wins. */
+  const read =
+    readsTitle && fields.due_at === null ? parseTask(fields.title, language, now) : null;
+  const title = read?.title ?? fields.title.trim();
+  const due = read?.due.toISOString() ?? fields.due_at;
+  const rule = writeRepeat(repeat, due, initial.repeat);
   const dirty =
     !finished &&
     (tagInput.trim() !== "" ||
-      reminder !== initialReminder || Object.keys(changesBetween(initial, fields)).length > 0);
+      reminder !== initialReminder || Object.keys(changesBetween(initial, { ...fields, repeat: rule })).length > 0);
   usePreventRemove(dirty, () => setLeaving(true));
 
   function addTags(text: string): string[] | null {
@@ -99,7 +118,13 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
   function save() {
     const tags = addTags(tagInput);
     if (!tags) return;
-    const complete = { ...fields, title: fields.title.trim(), tags };
+    const complete = {
+      ...fields,
+      title,
+      due_at: due,
+      tags,
+      repeat: rule,
+    };
     if (!complete.title) return setError(errorMessage("invalid_title"));
     let id = task?.id;
     if (task) actions.update(task, changesBetween(initial, complete));
@@ -111,7 +136,9 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
   }
 
   useEffect(() => {
-    if (finished) router.back();
+    if (!finished) return;
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
   }, [finished, router]);
 
   return (
@@ -129,12 +156,26 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
     >
       <Field
         label={t("tasks.form.titleLabel")}
-        placeholder={t("tasks.form.titlePlaceholder")}
+        placeholder={t(task ? "tasks.form.titlePlaceholder" : "mobile.form.titleExample")}
         value={fields.title}
-        onChangeText={(title) => edit({ title })}
+        onChangeText={(text) => edit({ title: text })}
         maxLength={160}
-        autoFocus={!task}
+        autoFocus={!task && !shared}
       />
+      {read ? (
+        <Chip
+          text={t("mobile.form.readDue", {
+            when: formatDue(
+              read.due.toISOString(),
+              language,
+              t("mobile.days", { returnObjects: true }),
+              now,
+            ),
+          })}
+          label={t("mobile.form.ignoreDue")}
+          onPress={() => setReadsTitle(false)}
+        />
+      ) : null}
       <Field
         label={t("tasks.form.descriptionLabel")}
         placeholder={t("tasks.form.descriptionPlaceholder")}
@@ -151,25 +192,26 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
       />
       <DueField
         value={fields.due_at ? new Date(fields.due_at) : null}
-        onChange={(due) => edit({ due_at: due?.toISOString() ?? null })}
+        onChange={(date) => edit({ due_at: date?.toISOString() ?? null })}
       />
-      {fields.due_at ? (
+      {due ? (
         <>
           <ReminderField
-            due={new Date(fields.due_at)}
+            due={new Date(due)}
             value={reminder ?? usual}
             onChange={setReminder}
           />
+          {/* A task that is already done has passed its repetition on. */}
+          {task?.status === "done" ? null : (
+            <RepeatField value={repeat} due={new Date(due)} onChange={setRepeat} />
+          )}
           <View style={{ marginHorizontal: -12 }}>
             <Row
               icon={CalendarPlus}
               role="link"
               label={t("tasks.form.addToGoogleCalendar")}
-              disabled={!fields.title.trim()}
-              onPress={() => {
-                const { title, due_at } = fields;
-                if (due_at) void Linking.openURL(googleCalendarUrl(title.trim(), due_at));
-              }}
+              disabled={!title}
+              onPress={() => void Linking.openURL(googleCalendarUrl(title, due))}
             />
           </View>
         </>
@@ -191,27 +233,12 @@ function TaskForm({ task, status, dueAt }: TaskFormProps) {
       {fields.tags.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {fields.tags.map((tag) => (
-            <Pressable
+            <Chip
               key={tag}
-              role="button"
-              aria-label={t("tasks.form.removeTagLabel", { tag })}
+              text={tag}
+              label={t("tasks.form.removeTagLabel", { tag })}
               onPress={() => edit({ tags: fields.tags.filter((other) => other !== tag) })}
-              style={{
-                minHeight: 44,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                paddingHorizontal: 12,
-                borderWidth: 1,
-                borderRadius: 8,
-                borderColor: colors.line,
-              }}
-            >
-              <Text size={13} font="mono">
-                {tag}
-              </Text>
-              <X size={14} color={colors.muted} />
-            </Pressable>
+            />
           ))}
         </View>
       ) : null}

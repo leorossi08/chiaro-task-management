@@ -8,6 +8,7 @@ import {
   FileText,
   GripVertical,
   Pencil,
+  Repeat,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
+import { describeRepeat } from "../../shared/lib/repeat";
 import { plainText } from "./plainText";
 import { COLUMNS, type Task, type TaskStatus } from "./types";
 
@@ -47,6 +49,19 @@ const COLUMN_BORDER: Record<TaskStatus, string> = {
 
 function stopDragPropagation(event: PointerEvent | MouseEvent) {
   event.stopPropagation();
+}
+
+function RepeatSign({ rule, locale }: { rule: string; locale: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1" title={t("tasks.repeat.label")}>
+      <Repeat className="h-3 w-3 text-subtle" />
+      {describeRepeat(rule, locale, {
+        daily: t("tasks.repeat.daily"),
+        monthly: (day) => t("tasks.repeat.everyDay", { day }),
+      })}
+    </span>
+  );
 }
 
 export function TaskCardOverlay({ task }: { task: Task }) {
@@ -102,6 +117,7 @@ export function TaskCardOverlay({ task }: { task: Task }) {
               {formattedDue}
             </span>
           ) : null}
+          {task.repeat ? <RepeatSign rule={task.repeat} locale={locale} /> : null}
         </div>
       ) : null}
     </article>
@@ -204,6 +220,7 @@ export function TaskCard({
               {formattedDue}
             </span>
           ) : null}
+          {task.repeat ? <RepeatSign rule={task.repeat} locale={locale} /> : null}
         </div>
 
         <div

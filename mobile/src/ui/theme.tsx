@@ -50,10 +50,16 @@ const light: Colors = {
   logo2: "#71717a",
 };
 
+export const PALETTES = { dark, light };
+
 export const THEME_CHOICES = ["system", "light", "dark"] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 const KEY = "chiaro.theme";
+
+/** For the widget, which is drawn outside of React's tree. */
+export const savedTheme = (): ThemeChoice =>
+  THEME_CHOICES.find((value) => value === prefs.get(KEY)) ?? "system";
 
 const Context = createContext({
   colors: dark,
@@ -66,9 +72,7 @@ export const useColors = () => useContext(Context).colors;
 
 export function AppTheme({ children }: { children: ReactNode }) {
   const system = useColorScheme();
-  const [choice, setChoice] = useState<ThemeChoice>(
-    () => THEME_CHOICES.find((value) => value === prefs.get(KEY)) ?? "system",
-  );
+  const [choice, setChoice] = useState(savedTheme);
   const isDark = choice === "system" ? system !== "light" : choice === "dark";
   const colors = isDark ? dark : light;
 

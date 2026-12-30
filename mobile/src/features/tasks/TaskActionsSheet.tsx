@@ -12,7 +12,8 @@ import { useAccount } from "@/features/account/AccountProvider";
 import { COLUMNS } from "@/features/projects/colors";
 import { Row } from "@/ui/Button";
 import { Sheet } from "@/ui/Sheet";
-import { columnOf, useTaskActions } from "./useTaskActions";
+import { columnOf } from "./column";
+import { useTaskActions } from "./useTaskActions";
 
 interface TaskActionsSheetProps {
   taskId: string | null;

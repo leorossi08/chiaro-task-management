@@ -10,7 +10,7 @@ npm ci
 npm start
 ```
 
-Abra o [Expo Go](https://expo.dev/go) no celular e leia o QR code, com o celular e o computador na mesma rede. Sem configuração, o app usa a API publicada, que precisa ter a migração `0008`. Para usar uma API local, copie `.env.example` para `.env` e informe o endereço do computador na rede, não `localhost`; a API precisa ser iniciada com `--host 0.0.0.0`.
+Abra o [Expo Go](https://expo.dev/go) no celular e leia o QR code, com o celular e o computador na mesma rede. Sem configuração, o app usa a API publicada, que precisa ter a migração `0009`. Para usar uma API local, copie `.env.example` para `.env` e informe o endereço do computador na rede, não `localhost`; a API precisa ser iniciada com `--host 0.0.0.0`.
 
 `npm run web` abre uma prévia no navegador, só para desenvolvimento. A API local precisa aceitar a origem: `CORS_ORIGINS=http://localhost:8081`.
 
@@ -35,6 +35,24 @@ npx eas-cli build -p android --profile preview
 
 O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; esse arquivo precisa ir para um commit. No primeiro build, aceite a criação da chave de assinatura e guarde o acesso à conta: só um APK com a mesma chave atualiza o app já instalado. Antes de gerar uma nova versão, aumente `version` e `android.versionCode` em `app.json`.
 
+## Criar tarefas mais rápido
+
+- **Prazo no título:** "Pagar luz sexta 10h" vira a tarefa "Pagar luz" com prazo. A leitura acontece no celular (`web/src/shared/lib/parseTask.ts`), em português, inglês e italiano.
+- **Modelos de projeto:** ficam em `web/src/shared/lib/projectTemplates.ts`.
+- **Compartilhar para o Chiaro:** só funciona no app instalado, não no Expo Go. Na prévia do navegador, abra `/share?text=…`.
+
+## Hoje, widget e bloqueio
+
+- **Hoje:** a aba Calendário abre nas tarefas atrasadas e nas de hoje, de todos os projetos. O mês fica ao lado.
+- **Widget:** mostra a mesma lista na tela inicial do Android. O círculo conclui a tarefa sem abrir o app e o "+" abre uma tarefa nova. Atualiza a cada mudança e, com o app fechado, a cada 30 minutos (`src/background.ts`).
+- **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
+
+O widget e os botões dos avisos só funcionam no app instalado, não no Expo Go.
+
+## Tarefas que se repetem
+
+A regra (todo dia, dias da semana ou dia do mês) vale para tarefas com prazo e funciona também no site. Concluir a tarefa cria a próxima, com a mesma hora; datas perdidas não se acumulam. No quadro fica só a última concluída, e o Desempenho conta todas. Quem conclui calcula a próxima data, porque conhece o fuso da pessoa (`web/src/shared/lib/repeat.ts`). O id da próxima sai do id da atual, então concluir a mesma tarefa no app sem internet e no site cria uma só.
+
 ## Como a sincronização funciona
 
 ```text
@@ -56,6 +74,8 @@ O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 di
 ## Lembretes e pomodoro
 
 Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A escolha feita em uma tarefa fica só naquele aparelho. Um prazo mudado no site só ajusta o aviso quando o app sincronizar. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+
+O aviso tem dois botões que funcionam sem abrir o app. **Concluir** leva a tarefa para Feito. **Adiar 1 hora** muda só o aviso, neste celular; o prazo continua o mesmo.
 
 O pomodoro continua contando com o app fechado. Um foco terminado sem internet entra na fila e conta no dia em que terminou. O Desempenho vem da API; sem internet, mostra os últimos números recebidos.
 

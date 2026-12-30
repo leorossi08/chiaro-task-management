@@ -42,6 +42,7 @@ export class Session {
   private readonly platform: Platform;
   private readonly listeners = new Set<() => void>();
   private stopAutoSync: () => void = () => undefined;
+  private booting: Promise<void> | null = null;
   state: SessionState = { phase: "loading", account: null };
   /** Changes to tasks that were deleted on the site. */
   onLost: (count: number) => void = () => undefined;
@@ -57,7 +58,13 @@ export class Session {
     };
   };
 
-  async boot(): Promise<void> {
+  /** Once. What Android starts with the app closed may come before or after the screens. */
+  boot(): Promise<void> {
+    this.booting ??= this.readSaved();
+    return this.booting;
+  }
+
+  private async readSaved(): Promise<void> {
     const saved = await this.platform.vault.read();
     if (!saved) return this.setState({ phase: "signedOut", account: null });
     const { refusedAt, user } = saved;
