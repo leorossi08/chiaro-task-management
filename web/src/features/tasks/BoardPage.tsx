@@ -52,6 +52,7 @@ import { ProjectModal } from "../projects/ProjectModal";
 import { useProjects } from "../projects/useProjects";
 import { StatsView } from "../stats/StatsView";
 import { DetailsModal } from "./DetailsModal";
+import { useDragHint } from "./DragHint";
 import { FilterBar } from "./FilterBar";
 import { MobileSearchBar } from "./MobileSearchBar";
 import { ShortcutsModal } from "./ShortcutsModal";
@@ -129,6 +130,7 @@ export function BoardPage() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const dragHint = useDragHint();
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
   const [projectModal, setProjectModal] = useState<"new" | "edit" | null>(null);
   const [mobileSearching, setMobileSearching] = useState(false);
@@ -174,6 +176,13 @@ export function BoardPage() {
   };
   const dialogOpen =
     modalOpen || detailsTask !== null || projectModal !== null || mobileSheet !== null;
+
+  /** On a phone only one column is on screen. */
+  const hintStatus = !dragHint.visible
+    ? null
+    : oneColumn()
+      ? activeColumn
+      : COLUMNS.find((col) => columns[col.status].items.length > 0)?.status;
 
   const activeTasksCount = columns.todo.total + columns.doing.total + columns.done.total;
   const overdueTasksCount = useMemo(
@@ -278,6 +287,7 @@ export function BoardPage() {
     );
 
   function handleDragStart(event: DragStartEvent) {
+    dragHint.dismiss();
     setDraggedByFinger(!(event.activatorEvent instanceof KeyboardEvent));
     const activeId = String(event.active.id);
     for (const col of COLUMNS) {
@@ -663,6 +673,9 @@ export function BoardPage() {
                     onDuplicate={(id) => void duplicateTask(id)}
                     onDelete={(task) => void deleteTaskOptimistic(task)}
                     onLoadMore={(status) => void loadMoreColumn(status)}
+                    onDismissHint={
+                      col.status === hintStatus && !draggingTask ? dragHint.dismiss : undefined
+                    }
                   />
                 ))}
               </div>
@@ -744,8 +757,8 @@ export function BoardPage() {
       <DetailsModal
         task={detailsTask}
         onClose={() => setDetailsTask(null)}
-        onSave={async (taskId, description) => {
-          await updateTask(taskId, { description });
+        onSave={async (taskId, description, quiet) => {
+          await updateTask(taskId, { description }, quiet);
           if (byDueDate) void calendar.reload();
         }}
       />

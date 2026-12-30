@@ -273,6 +273,11 @@ export const itIT = {
     deleteWarning: "Questa operazione elimina il progetto e tutte le sue attività, comprese quelle nel cestino. Non si può annullare.",
   },
   markdownEditor: {
+    unsupported: "Questo testo ha qualcosa che l’editor visuale non conserva (come un’immagine o HTML), quindi si apre in Markdown.",
+    linkAddress: "Indirizzo del link",
+    linkApply: "Applica link",
+    linkRemove: "Rimuovi link",
+    tooLong: "Superato il limite di {{max}} caratteri. Accorcia per salvare.",
     mode: "Modalità dell'editor",
     raw: "Raw",
     preview: "Anteprima",
@@ -294,10 +299,16 @@ export const itIT = {
     label: "Dettagli",
     open: "Dettagli di {{title}}",
     edit: "Modifica",
-    placeholder: "## Obiettivo\n- [ ] primo passo",
+    placeholder: "Scrivi i dettagli: obiettivo, passi, link…",
     discard: "Vuoi scartare ciò che hai scritto?",
   },
   tasks: {
+    dragHint: {
+      phone: "Tieni premuta una scheda e trascinala per riordinare. Fermati sul bordo dello schermo per cambiare colonna.",
+      touch: "Tieni premuta una scheda e trascinala per cambiare ordine o colonna.",
+      mouse: "Trascina una scheda per cambiare ordine o colonna.",
+      dismiss: "Ho capito",
+    },
     loadingBoard: "Caricamento delle attività",
     newTask: "Nuova attività",
     newTaskShort: "Nuova",
@@ -338,6 +349,7 @@ export const itIT = {
       backToBoardShort: "Bacheca",
     },
     card: {
+      checklist: "Checklist",
       dragLabel: "Trascina {{title}}",
       currentColumnTitle: "Colonna attuale: {{column}}",
       quickMoveLabel: "Sposta {{title}} in {{column}}",

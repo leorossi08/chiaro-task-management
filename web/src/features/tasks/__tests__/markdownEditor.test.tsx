@@ -4,7 +4,7 @@ import { useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../shared/i18n";
-import { MarkdownEditor } from "../MarkdownEditor";
+import { RawMarkdownEditor } from "../RawMarkdownEditor";
 
 const onSubmit = vi.fn();
 
@@ -13,7 +13,7 @@ function Harness() {
   return (
     <I18nextProvider i18n={i18n}>
       <form onSubmit={onSubmit}>
-        <MarkdownEditor
+        <RawMarkdownEditor
           id="field"
           label="Texto"
           rows={3}
@@ -26,7 +26,7 @@ function Harness() {
   );
 }
 
-describe("markdown editor", () => {
+describe("raw markdown editor", () => {
   afterEach(cleanup);
 
   beforeEach(async () => {

@@ -242,7 +242,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
   );
 
   const updateTask = useCallback(
-    async (taskId: string, payload: UpdateTaskPayload) => {
+    async (taskId: string, payload: UpdateTaskPayload, quiet = false) => {
       const updated = await write(() => tasksApi.updateTask(taskId, payload));
       setColumns((prev) => {
         // The calendar also edits tasks of other projects.
@@ -266,7 +266,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       });
       void refreshTags();
       if (payload.next_due_at) showNext(payload.next_due_at);
-      else showToast({ text: t("tasks.toast.updated") });
+      else if (!quiet) showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
     [projectId, refreshTags, showNext, showToast, t],
