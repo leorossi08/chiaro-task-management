@@ -1,8 +1,9 @@
-import { Pause, Play, RotateCcw, SkipForward, X } from "lucide-react";
+import { Pause, Play, RotateCcw, Settings2, SkipForward, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button";
-import { DURATIONS, formatTime, type Phase } from "./timer";
+import { DurationsEditor } from "./DurationsEditor";
+import { formatTime, type Minutes, type Phase } from "./timer";
 import { TomatoIcon } from "./TomatoIcon";
 
 interface PomodoroProps {
@@ -10,15 +11,29 @@ interface PomodoroProps {
   running: boolean;
   left: number;
   focusDone: number;
+  started: boolean;
+  minutes: Minutes;
+  setMinutes: (phase: Phase, value: number) => void;
   toggle: () => void;
   reset: () => void;
   skip: () => void;
 }
 
-export function Pomodoro({ phase, running, left, focusDone, toggle, reset, skip }: PomodoroProps) {
+export function Pomodoro({
+  phase,
+  running,
+  left,
+  focusDone,
+  started,
+  minutes,
+  setMinutes,
+  toggle,
+  reset,
+  skip,
+}: PomodoroProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const started = running || left < DURATIONS[phase];
+  const [editing, setEditing] = useState(false);
 
   return (
     <div
@@ -30,12 +45,22 @@ export function Pomodoro({ phase, running, left, focusDone, toggle, reset, skip 
       {open ? (
         <section
           aria-label={t("pomodoro.title")}
-          className="w-56 rounded-[10px] border border-line bg-surface p-3"
+          className="w-60 rounded-[10px] border border-line bg-surface p-3"
         >
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs uppercase tracking-wider text-muted">
               {t(`pomodoro.phases.${phase}`)}
             </span>
+            <button
+              type="button"
+              onClick={() => setEditing((value) => !value)}
+              aria-label={t("pomodoro.durations")}
+              title={t("pomodoro.durations")}
+              aria-expanded={editing}
+              className="mr-1 ml-auto inline-flex h-7 w-7 cursor-pointer items-center justify-center text-muted hover:text-fg aria-expanded:text-fg"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -63,6 +88,11 @@ export function Pomodoro({ phase, running, left, focusDone, toggle, reset, skip 
           <p className="mt-2 text-center font-mono text-xs text-subtle">
             {t("pomodoro.completed", { done: focusDone })}
           </p>
+          {editing ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <DurationsEditor minutes={minutes} started={started} onChange={setMinutes} />
+            </div>
+          ) : null}
         </section>
       ) : null}
 

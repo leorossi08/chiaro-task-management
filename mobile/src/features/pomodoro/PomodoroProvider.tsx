@@ -27,6 +27,7 @@ interface PomodoroValue {
   toggle: () => void;
   reset: () => void;
   skip: () => void;
+  setMinutes: (phase: timer.Phase, value: number) => void;
 }
 
 const Context = createContext<PomodoroValue | null>(null);
@@ -119,6 +120,10 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
       skip() {
         stopNotice();
         change(timer.advance(state, false));
+      },
+      // A stage under way keeps its length, so its notice stays as scheduled.
+      setMinutes(phase, value) {
+        change(timer.setMinutes(state, phase, value));
       },
     };
   }, [state, now, project?.id, change, ask, t]);

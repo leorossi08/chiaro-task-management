@@ -608,6 +608,10 @@ export function BoardPage() {
               running={pomodoro.running}
               left={pomodoro.left}
               focusDone={pomodoro.focusDone}
+              total={pomodoro.total}
+              started={pomodoro.started}
+              minutes={pomodoro.minutes}
+              onMinutes={pomodoro.setMinutes}
               projectName={projectName}
               onToggle={pomodoro.toggle}
               onReset={pomodoro.reset}
@@ -736,6 +740,9 @@ export function BoardPage() {
           running={pomodoro.running}
           left={pomodoro.left}
           focusDone={pomodoro.focusDone}
+          started={pomodoro.started}
+          minutes={pomodoro.minutes}
+          setMinutes={pomodoro.setMinutes}
           toggle={pomodoro.toggle}
           reset={pomodoro.reset}
           skip={pomodoro.skip}

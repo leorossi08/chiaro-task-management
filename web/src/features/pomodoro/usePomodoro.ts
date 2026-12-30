@@ -74,7 +74,7 @@ export function usePomodoro({ userId, projectId, onFocusSaved }: PomodoroOptions
         void sendFocus(userId, {
           id: state.focusId,
           project_id: state.projectId ?? null,
-          seconds: timer.DURATIONS.focus / 1000,
+          seconds: timer.stageLength(state) / 1000,
           ended_at: new Date(state.endsAt).toISOString(),
         }).then((saved) => saved && onFocusSaved());
       }
@@ -97,6 +97,17 @@ export function usePomodoro({ userId, projectId, onFocusSaved }: PomodoroOptions
     running,
     left: timer.timeLeft(state, now),
     focusDone: state.focusDone,
+    total: timer.stageLength(state),
+    started: timer.hasStarted(state),
+    minutes: {
+      focus: timer.minutesOf(state, "focus"),
+      shortBreak: timer.minutesOf(state, "shortBreak"),
+      longBreak: timer.minutesOf(state, "longBreak"),
+    },
+    setMinutes: useCallback(
+      (phase: timer.Phase, value: number) => setState((s) => timer.setMinutes(s, phase, value)),
+      [],
+    ),
     toggle,
     reset: useCallback(() => setState(timer.reset), []),
     skip: useCallback(() => setState((s) => timer.advance(s, false)), []),

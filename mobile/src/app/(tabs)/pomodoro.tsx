@@ -1,9 +1,11 @@
-import { DURATIONS, formatTime } from "@web/features/pomodoro/timer";
+import { formatTime, stageLength } from "@web/features/pomodoro/timer";
 import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import SkipForward from "lucide-react-native/icons/skip-forward";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useAccount } from "@/features/account/AccountProvider";
+import { DurationsSheet } from "@/features/pomodoro/DurationsSheet";
 import { TomatoIcon } from "@/features/pomodoro/TomatoIcon";
 import { usePomodoro } from "@/features/pomodoro/PomodoroProvider";
 import { useProjectName } from "@/features/projects/ProjectSheets";
@@ -22,6 +24,7 @@ export default function PomodoroScreen() {
   const { permission, exact, askExact } = useReminders();
   const nameOf = useProjectName();
   const { phase, focusDone } = state;
+  const [editing, setEditing] = useState(false);
   // While it runs, the focus belongs to the project that was open at the start.
   const counted = running ? projects.find(({ id }) => id === state.projectId) : project;
 
@@ -45,7 +48,7 @@ export default function PomodoroScreen() {
         >
           <View
             style={{
-              width: `${100 * (1 - left / DURATIONS[phase])}%`,
+              width: `${100 * (1 - left / stageLength(state))}%`,
               height: 4,
               backgroundColor: colors.fg,
             }}
@@ -73,6 +76,8 @@ export default function PomodoroScreen() {
           </Text>
         ) : null}
       </View>
+      <Button label={t("pomodoro.durations")} onPress={() => setEditing(true)} />
+      <DurationsSheet open={editing} onClose={() => setEditing(false)} />
       <BlockedNotice />
       {permission === "granted" && !exact ? (
         <View style={{ gap: 8 }}>

@@ -227,6 +227,13 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
   await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
   await page.getByRole("button", { name: "Pular etapa" }).click();
   await expect(page.getByRole("timer")).toHaveText("05:00");
+
+  // The chosen minutes show right away on a stage not yet started, and are kept.
+  await page.getByRole("button", { name: "Ajustar minutos" }).click();
+  await page.getByLabel("Pausa curta", { exact: true }).fill("8");
+  await expect(page.getByRole("timer")).toHaveText("08:00");
+  await page.reload();
+  await expect(page.getByRole("timer")).toHaveText("08:00");
 });
 
 test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) => {
