@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../shared/i18n";
-import { checklistProgress, toggleChecklistItem } from "../checklist";
+import { checklistProgress, toggleChecklistItem } from "../../../shared/lib/checklist";
 import Markdown from "../Markdown";
 import { DetailsModal } from "../DetailsModal";
 import type { Task } from "../types";

@@ -1,196 +1,163 @@
-import {
-  applyEdit,
-  FORMATS,
-  formatMarkdown,
-  type Format,
-  type Selection,
-} from "@web/shared/lib/formatMarkdown";
-import type { LucideIcon } from "lucide-react-native";
-import Bold from "lucide-react-native/icons/bold";
-import Heading from "lucide-react-native/icons/heading";
-import Italic from "lucide-react-native/icons/italic";
-import Link from "lucide-react-native/icons/link";
-import List from "lucide-react-native/icons/list";
-import ListChecks from "lucide-react-native/icons/list-checks";
-import ListOrdered from "lucide-react-native/icons/list-ordered";
-import { useRef, useState, type ComponentRef } from "react";
+import type { Format } from "@web/shared/lib/formatMarkdown";
+import { linkAddress } from "@web/shared/lib/linkAddress";
+import Check from "lucide-react-native/icons/check";
+import Unlink from "lucide-react-native/icons/unlink";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View, type TextInput } from "react-native";
+import { View } from "react-native";
+import { IconButton } from "@/ui/Button";
 import { Field } from "@/ui/Field";
 import { Label, Text } from "@/ui/Text";
-import { useColors } from "@/ui/theme";
-import { Markdown } from "./Markdown";
+import { useColors, useFontSize } from "@/ui/theme";
+import { FormatToolbar, MAX_LENGTH } from "./FormatToolbar";
+import { RawDetailsField } from "./RawDetailsField";
+import VisualEditor, { type VisualEditorRef } from "./VisualEditor";
 
-const MAX_LENGTH = 10000;
-
-const ICONS: Record<Format, LucideIcon> = {
-  heading: Heading,
-  bold: Bold,
-  italic: Italic,
-  bullets: List,
-  numbers: ListOrdered,
-  checklist: ListChecks,
-  link: Link,
-};
+/** Taller than this, the text scrolls inside its box and the cursor stays in view. */
+const HEIGHT = { min: 140, max: 320 };
 
 interface DetailsFieldProps {
   value: string;
   onChange: (value: string) => void;
-  /** Opens on the formatted text, for a task that already has details. */
+  /** Opens on the formatted text when it has to fall back to the raw one. */
   formatted: boolean;
 }
 
-/** The details of a task, which switch between the raw text, with buttons to format, and how it looks. */
-export function DetailsField({ value, onChange, formatted }: DetailsFieldProps) {
+/** The details of a task, edited as they will look and saved as Markdown. */
+export function DetailsField(props: DetailsFieldProps) {
+  const { value, onChange } = props;
   const { t } = useTranslation();
   const colors = useColors();
-  const [preview, setPreview] = useState(formatted);
-  /** Whoever goes back to the raw text wants to write, but the screen must not open typing. */
-  const [switched, setSwitched] = useState(false);
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  /** Where the cursor is. Before the first touch, the end of the text. */
-  const cursor = useRef<Selection | null>(null);
-  /** Only set right after a button, to place the cursor. Typing needs it free. */
-  const [placed, setPlaced] = useState<Selection>();
+  const { fontScale } = useFontSize();
+  const editor = useRef<VisualEditorRef>(null);
+  const [unsupported, setUnsupported] = useState(false);
+  const [active, setActive] = useState<string[]>([]);
+  const [href, setHref] = useState("");
+  const [linkDraft, setLinkDraft] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [height, setHeight] = useState(HEIGHT.min);
 
-  function format(kind: Format) {
-    const selection = cursor.current ?? { start: value.length, end: value.length };
-    const edit = formatMarkdown(value, selection, kind, t("markdownEditor.sample"));
-    const next = applyEdit(value, edit);
-    if (next.length > MAX_LENGTH) return;
-    onChange(next);
-    cursor.current = edit.selection;
-    setPlaced(edit.selection);
-    input.current?.focus();
-  }
+  // What the editor itself wrote must not be sent back to it: by the time it arrived, the
+  // person could have typed more. Only a text from outside gets a new number.
+  const written = useRef(value);
+  const [text, setText] = useState({ markdown: value, revision: 0 });
+  useEffect(() => {
+    if (value === written.current) return;
+    written.current = value;
+    setText(({ revision }) => ({ markdown: value, revision: revision + 1 }));
+  }, [value]);
 
-  const header = (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <Label>{t("tasks.form.descriptionLabel")}</Label>
-      <View
-        role="group"
-        aria-label={t("markdownEditor.mode")}
-        style={{
-          flexDirection: "row",
-          gap: 4,
-          padding: 2,
-          borderWidth: 1,
-          borderRadius: 8,
-          borderColor: colors.line,
-        }}
-      >
-        {[false, true].map((mode) => (
-          <Pressable
-            key={String(mode)}
-            role="button"
-            aria-pressed={preview === mode}
-            accessibilityState={{ selected: preview === mode }}
-            hitSlop={{ top: 6, bottom: 6 }}
-            onPress={() => {
-              setPreview(mode);
-              setSwitched(true);
-              cursor.current = null;
-              setPlaced(undefined);
-            }}
-            style={{
-              minHeight: 36,
-              justifyContent: "center",
-              paddingHorizontal: 12,
-              borderRadius: 6,
-              backgroundColor: preview === mode ? colors.fg : "transparent",
-            }}
-          >
-            <Text size={12} font="mono" color={preview === mode ? "bg" : "muted"}>
-              {t(mode ? "markdownEditor.preview" : "markdownEditor.raw")}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-
-  if (!preview) {
+  if (unsupported) {
     return (
       <View style={{ gap: 6 }}>
-        <Field
-          label={t("tasks.form.descriptionLabel")}
-          header={
-            <>
-              {header}
-              <Toolbar onFormat={format} />
-            </>
-          }
-          ref={input}
-          placeholder={t("tasks.form.descriptionPlaceholder")}
-          value={value}
-          onChangeText={(text) => {
-            setPlaced(undefined);
-            onChange(text);
-          }}
-          selection={placed}
-          onSelectionChange={({ nativeEvent }) => {
-            cursor.current = nativeEvent.selection;
-            setPlaced(undefined);
-          }}
-          maxLength={MAX_LENGTH}
-          multiline
-          autoFocus={switched}
-        />
-        <Text size={12} color="subtle">
-          {t("markdownEditor.hint")}
+        <RawDetailsField {...props} />
+        <Text size={12} color="muted">
+          {t("markdownEditor.unsupported")}
         </Text>
       </View>
     );
   }
+
+  function format(kind: Format) {
+    if (kind === "link") setLinkDraft((open) => (open === null ? href : null));
+    else editor.current?.format(kind);
+  }
+
+  function applyLink() {
+    const address = linkAddress(linkDraft ?? "");
+    if (address) editor.current?.setLink(address);
+    setLinkDraft(null);
+  }
+
   return (
     <View style={{ gap: 6 }}>
-      {header}
+      <Label>{t("tasks.form.descriptionLabel")}</Label>
       <View
         style={{
-          minHeight: 120,
-          padding: 14,
           borderWidth: 1,
           borderRadius: 8,
-          borderColor: colors.line,
+          borderColor: focused ? colors.fg : colors.line,
           backgroundColor: colors.surface,
+          overflow: "hidden",
         }}
       >
-        {value.trim() ? (
-          <Markdown source={value} />
-        ) : (
-          <Text color="subtle">{t("markdownEditor.empty")}</Text>
-        )}
+        <View style={{ borderBottomWidth: 1, borderColor: colors.line, padding: 2 }}>
+          <FormatToolbar onFormat={format} active={active} />
+        </View>
+        <View style={{ height }}>
+          <VisualEditor
+            ref={editor}
+            markdown={text.markdown}
+            revision={text.revision}
+            label={t("tasks.form.descriptionLabel")}
+            placeholder={t("details.placeholder")}
+            checklistLabel={t("markdownEditor.formats.checklist")}
+            colors={{
+              fg: colors.fg,
+              muted: colors.muted,
+              subtle: colors.subtle,
+              line: colors.line,
+              hover: colors.hover,
+              surface: colors.surface,
+            }}
+            fontSize={Math.round(16 * fontScale * 10) / 10}
+            onChange={async (next: string) => {
+              written.current = next;
+              onChange(next);
+            }}
+            onState={async (formats: string[], link: string) => {
+              setActive(formats);
+              setHref(link);
+            }}
+            onHeight={async (content: number) =>
+              setHeight(Math.min(HEIGHT.max, Math.max(HEIGHT.min, Math.ceil(content))))
+            }
+            onFocusChange={async (next: boolean) => setFocused(next)}
+            onUnsupported={async () => setUnsupported(true)}
+            dom={{
+              // The same web view as the handwritten notes.
+              useExpoDOMWebView: false,
+              style: { backgroundColor: "transparent" },
+              nestedScrollEnabled: true,
+              overScrollMode: "never",
+              textZoom: 100,
+            }}
+          />
+        </View>
       </View>
-    </View>
-  );
-}
-
-function Toolbar({ onFormat }: { onFormat: (format: Format) => void }) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  return (
-    <View role="group" aria-label={t("markdownEditor.toolbar")} style={{ flexDirection: "row" }}>
-      {FORMATS.map((kind) => {
-        const Icon = ICONS[kind];
-        return (
-          <Pressable
-            key={kind}
-            role="button"
-            aria-label={t(`markdownEditor.formats.${kind}`)}
-            onPress={() => onFormat(kind)}
-            style={({ pressed }) => ({
-              flex: 1,
-              height: 44,
-              borderRadius: 8,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: pressed ? colors.hover : "transparent",
-            })}
-          >
-            <Icon size={18} color={colors.muted} />
-          </Pressable>
-        );
-      })}
+      {linkDraft === null ? null : (
+        <Field
+          label={t("markdownEditor.linkAddress")}
+          value={linkDraft}
+          onChangeText={setLinkDraft}
+          onSubmitEditing={applyLink}
+          placeholder="https://"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          autoFocus
+          trailing={
+            <>
+              <IconButton icon={Check} label={t("markdownEditor.linkApply")} onPress={applyLink} />
+              {active.includes("link") ? (
+                <IconButton
+                  icon={Unlink}
+                  label={t("markdownEditor.linkRemove")}
+                  onPress={() => {
+                    editor.current?.setLink("");
+                    setLinkDraft(null);
+                  }}
+                />
+              ) : null}
+            </>
+          }
+        />
+      )}
+      {value.length > MAX_LENGTH ? (
+        <Text role="alert" size={12} color="danger">
+          {t("markdownEditor.tooLong", { max: MAX_LENGTH })}
+        </Text>
+      ) : null}
     </View>
   );
 }

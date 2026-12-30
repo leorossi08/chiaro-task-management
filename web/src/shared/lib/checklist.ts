@@ -30,3 +30,7 @@ export function toggleChecklistItem(markdown: string, offset: number): string {
   const next = found[1] === " " ? "[x]" : "[ ]";
   return markdown.slice(0, found.index) + next + markdown.slice(found.index + found[0].length);
 }
+
+/** Every box cleared: two texts that only differ in ticks become the same. */
+export const clearChecklist = (markdown: string): string =>
+  markdown.replace(/^([ \t]*(?:>[ \t]*)*(?:[-*+]|\d+[.)])[ \t]+)\[[xX]\]/gm, "$1[ ]");

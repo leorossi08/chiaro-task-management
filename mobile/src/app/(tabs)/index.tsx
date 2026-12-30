@@ -15,6 +15,7 @@ import { Dot, ProjectSheets, useProjectName } from "@/features/projects/ProjectS
 import { filterTasks, NO_FILTERS } from "@/features/search/filter";
 import { SearchBar } from "@/features/search/SearchBar";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
+import { DragHint, useDragHint } from "@/features/tasks/DragHint";
 import { NewTaskButton } from "@/features/tasks/NewTaskButton";
 import { TaskActionsSheet } from "@/features/tasks/TaskActionsSheet";
 import { TaskCard } from "@/features/tasks/TaskCard";
@@ -87,6 +88,7 @@ export default function BoardScreen() {
   const [sheet, setSheet] = useState<"list" | "colors" | "new" | "edit" | null>(null);
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
+  const dragHint = useDragHint();
 
   const [searching, setSearching] = useState(false);
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -189,6 +191,7 @@ export default function BoardScreen() {
     setLanding(null);
     reach.current = newReach();
     waiting.current = NOT_WAITING;
+    dragHint.dismiss();
     const task = tasks.find((item) => item.id === id);
     if (!task || !target) return;
     const { status, index } = target;
@@ -352,6 +355,9 @@ export default function BoardScreen() {
                       onActions={() => setActionsFor(item.id)}
                     />
                   </Animated.View>
+                  {index === 0 && dragHint.visible && !filtering ? (
+                    <DragHint onDismiss={dragHint.dismiss} />
+                  ) : null}
                 </DragCard>
               )}
             />
