@@ -10,7 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { session } from "@/currentSession";
 import type { OutboxItem } from "@/data/store";
-import type { Project, Task } from "@/data/types";
+import type { Project, ReminderChoice, Task } from "@/data/types";
 import { prefs } from "@/platform/prefs";
 import type { Account } from "@/session";
 import type { SyncState } from "@/sync/syncer";
@@ -22,6 +22,7 @@ interface LocalData {
   projects: Project[];
   tasks: Task[];
   outbox: OutboxItem[];
+  reminders: Map<string, ReminderChoice>;
   syncedAt: string | null;
 }
 
@@ -78,14 +79,17 @@ function Loader(props: { account: Account; onChange: (data: AccountData) => void
     let current = true;
     const load = async () => {
       const revision = store.revision;
-      const [projects, tasks, outbox, syncedAt] = await Promise.all([
+      const [projects, tasks, outbox, reminders, syncedAt] = await Promise.all([
         store.projects(),
         store.tasks(),
         store.outbox(),
+        store.reminders(),
         store.meta("synced_at"),
       ]);
       // A newer change already asked for another reading.
-      if (current && revision === store.revision) setData({ projects, tasks, outbox, syncedAt });
+      if (current && revision === store.revision) {
+        setData({ projects, tasks, outbox, reminders, syncedAt });
+      }
     };
     // The account may be closed during a reading. There is nothing left to show then.
     const reload = () => void load().catch(() => undefined);

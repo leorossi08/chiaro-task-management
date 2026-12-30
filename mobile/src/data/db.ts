@@ -24,6 +24,8 @@ const MIGRATIONS = [
      seq INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, error TEXT
    );
    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  // Only on this phone: the site has no reminders. No row means the phone's usual choice.
+  `CREATE TABLE reminders (task_id TEXT PRIMARY KEY, choice TEXT NOT NULL);`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,9 +8,12 @@ import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
-import { COLUMNS, useColumnColors } from "@/features/projects/colors";
+import { COLUMNS, nextColumn, useColumnColors } from "@/features/projects/colors";
 import { Dot, ProjectSheets, useProjectName } from "@/features/projects/ProjectSheets";
+import { filterTasks, NO_FILTERS } from "@/features/search/filter";
+import { SearchBar } from "@/features/search/SearchBar";
 import { useSyncStatus } from "@/features/sync/useSyncStatus";
+import { NewTaskButton } from "@/features/tasks/NewTaskButton";
 import { TaskActionsSheet } from "@/features/tasks/TaskActionsSheet";
 import { TaskCard } from "@/features/tasks/TaskCard";
 import { useNow } from "@/features/tasks/useNow";
@@ -34,9 +37,20 @@ export default function BoardScreen() {
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
 
-  const items = columnOf(tasks, project?.id, active);
-  const order = COLUMNS.findIndex(({ status }) => status === active);
-  const next = COLUMNS[(order + 1) % COLUMNS.length] ?? COLUMNS[0]!;
+  const [searching, setSearching] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+
+  const found = filterTasks(tasks, filters, now);
+  const items = columnOf(found, project?.id, active);
+  const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
+  const tags = [
+    ...new Set(
+      tasks
+        .filter((task) => task.project_id === project?.id && !task.deleted_at)
+        .flatMap((task) => task.tags),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const next = nextColumn(active);
 
   async function refresh() {
     setPulling(true);
@@ -46,7 +60,24 @@ export default function BoardScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-      <Header onProjects={() => setSheet("list")} />
+      <Header
+        onProjects={() => setSheet("list")}
+        onSearch={() => {
+          setSearching(!searching);
+          setFilters(NO_FILTERS);
+        }}
+      />
+      {searching ? (
+        <SearchBar
+          filters={filters}
+          tags={tags}
+          onChange={setFilters}
+          onClose={() => {
+            setSearching(false);
+            setFilters(NO_FILTERS);
+          }}
+        />
+      ) : null}
       <View
         role="tablist"
         aria-label={t("tasks.columns.tablistLabel")}
@@ -66,7 +97,7 @@ export default function BoardScreen() {
           <ColumnTab
             key={status}
             label={t(labelKey)}
-            count={columnOf(tasks, project?.id, status).length}
+            count={columnOf(found, project?.id, status).length}
             color={columnColors[status]}
             active={status === active}
             onPress={() => (status === active ? setSheet("colors") : setActive(status))}
@@ -79,6 +110,7 @@ export default function BoardScreen() {
         data={items}
         keyExtractor={(task) => task.id}
         refreshing={pulling}
+        keyboardShouldPersistTaps="handled"
         onRefresh={() => void refresh()}
         contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
         ListEmptyComponent={
@@ -93,7 +125,7 @@ export default function BoardScreen() {
             }}
           >
             <Text size={14} color="muted">
-              {t("tasks.columns.empty")}
+              {t(filtering ? "mobile.search.none" : "tasks.columns.empty")}
             </Text>
           </View>
         }
@@ -109,33 +141,17 @@ export default function BoardScreen() {
           />
         )}
       />
-      <Pressable
-        role="button"
-        aria-label={t("tasks.newTask")}
+      <NewTaskButton
         disabled={!project}
         onPress={() => router.push({ pathname: "/task", params: { status: active } })}
-        style={({ pressed }) => ({
-          position: "absolute",
-          right: 16,
-          bottom: 16,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.fg,
-          opacity: pressed || !project ? 0.8 : 1,
-        })}
-      >
-        <Plus size={24} color={colors.bg} />
-      </Pressable>
+      />
       <ProjectSheets open={sheet} onChange={setSheet} />
-      <TaskActionsSheet taskId={actionsFor} onClose={() => setActionsFor(null)} />
+      <TaskActionsSheet taskId={actionsFor} reorderable={!filtering} onClose={() => setActionsFor(null)} />
     </View>
   );
 }
 
-function Header({ onProjects }: { onProjects: () => void }) {
+function Header(props: { onProjects: () => void; onSearch: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const router = useRouter();
@@ -161,7 +177,7 @@ function Header({ onProjects }: { onProjects: () => void }) {
         <Pressable
           role="button"
           aria-label={t("mobile.board.chooseProject", { name })}
-          onPress={onProjects}
+          onPress={props.onProjects}
           hitSlop={{ top: 12, left: 8, right: 8 }}
           style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
         >
@@ -197,6 +213,7 @@ function Header({ onProjects }: { onProjects: () => void }) {
           </Text>
         </Pressable>
       </View>
+      <IconButton icon={Search} label={t("tasks.filters.searchLabel")} onPress={props.onSearch} />
       <IconButton
         icon={Trash2}
         label={`${t("navigation.trash")}: ${t("tasks.trash.count", {

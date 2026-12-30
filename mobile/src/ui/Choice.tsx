@@ -7,15 +7,17 @@ interface ChoiceProps<T extends string> {
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
+  /** Each option takes only the room it needs, in as many lines as necessary. */
+  wrap?: boolean;
 }
 
 /** One of a few options, all visible. */
-export function Choice<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, value, options, onChange, wrap }: ChoiceProps<T>) {
   const colors = useColors();
   return (
     <View style={{ gap: 6 }}>
       <Label>{label}</Label>
-      <View role="radiogroup" aria-label={label} style={{ flexDirection: "row", gap: 8 }}>
+      <View role="radiogroup" aria-label={label} style={{ flexDirection: "row", flexWrap: wrap ? "wrap" : "nowrap", gap: 8 }}>
         {options.map((option) => {
           const selected = option.value === value;
           return (
@@ -25,9 +27,8 @@ export function Choice<T extends string>({ label, value, options, onChange }: Ch
               aria-checked={selected}
               onPress={() => onChange(option.value)}
               style={{
-                flex: 1,
+                ...(wrap ? { paddingHorizontal: 14 } : { flex: 1, padding: 6 }),
                 minHeight: 48,
-                padding: 6,
                 borderRadius: 8,
                 borderWidth: 1,
                 borderColor: selected ? colors.fg : colors.line,
