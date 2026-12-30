@@ -107,6 +107,7 @@ def create_task(
         task_id=body.id,
         completed_at=body.completed_at,
         repeat=body.repeat,
+        reminder=body.reminder,
     )
     return TaskResponse.from_domain(task)
 
@@ -140,6 +141,8 @@ def update_task(
         completed_at=body.completed_at,
         repeat=body.repeat,
         clear_repeat=body.clear_repeat,
+        reminder=body.reminder,
+        clear_reminder=body.clear_reminder,
         next_due_at=body.next_due_at,
     )
     return TaskResponse.from_domain(task)

@@ -1,3 +1,5 @@
+import type { ReminderChoice } from "../../shared/lib/reminder";
+
 export type TaskStatus = "todo" | "doing" | "done";
 
 export type TaskSort = "position" | "due_asc" | "due_desc" | "created_desc" | "title_asc";
@@ -16,6 +18,8 @@ export interface Task {
   tags: string[];
   /** See shared/lib/repeat. Only on the open task of a repetition. */
   repeat: string | null;
+  /** Null follows the usual choice of the account. */
+  reminder: ReminderChoice | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;

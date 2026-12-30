@@ -24,6 +24,7 @@ function renderModal() {
       task={null}
       projects={projects}
       currentProjectId="p1"
+      usualReminder="tenMinutes"
       onClose={() => {}}
       onSubmit={onSubmit}
     />,
@@ -50,6 +51,24 @@ describe("TaskModal", () => {
         due_at: new Date("2026-12-31T23:59").toISOString(),
       }),
     );
+  });
+
+  it("offers the reminders that fit the due date, starting from the usual one", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderModal();
+    const values = () =>
+      [...document.querySelector<HTMLSelectElement>("#task-reminder")!.options].map((o) => o.value);
+    expect(document.querySelector("#task-reminder")).toBeNull();
+
+    await user.type(document.querySelector("#task-title")!, "Dentista");
+    await user.type(document.querySelector("#task-due-date")!, "2026-12-31");
+    expect(values()).toEqual(["", "off", "onTime", "oneDay"]);
+    await user.type(document.querySelector("#task-due-time")!, "15:00");
+    expect(values()).toEqual(["", "off", "onTime", "tenMinutes", "oneHour", "oneDay"]);
+    expect(document.querySelector<HTMLSelectElement>("#task-reminder")!.value).toBe("");
+    await user.selectOptions(document.querySelector("#task-reminder")!, "oneHour");
+    await user.click(screen.getByRole("button", { name: /criar|create|crea/i }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ reminder: "oneHour" }));
   });
 
   it("repeats on the chosen weekdays, starting from the one of the due date", async () => {

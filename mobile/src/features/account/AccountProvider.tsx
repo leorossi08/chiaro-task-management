@@ -22,7 +22,8 @@ interface LocalData {
   projects: Project[];
   tasks: Task[];
   outbox: OutboxItem[];
-  reminders: Map<string, ReminderChoice>;
+  /** The reminder of the tasks without one of their own. */
+  usualReminder: ReminderChoice;
   syncedAt: string | null;
 }
 
@@ -79,16 +80,16 @@ function Loader(props: { account: Account; onChange: (data: AccountData) => void
     let current = true;
     const load = async () => {
       const revision = store.revision;
-      const [projects, tasks, outbox, reminders, syncedAt] = await Promise.all([
+      const [projects, tasks, outbox, usualReminder, syncedAt] = await Promise.all([
         store.projects(),
         store.tasks(),
         store.outbox(),
-        store.reminders(),
+        store.usualReminder(),
         store.meta("synced_at"),
       ]);
       // A newer change already asked for another reading.
       if (current && revision === store.revision) {
-        setData({ projects, tasks, outbox, reminders, syncedAt });
+        setData({ projects, tasks, outbox, usualReminder, syncedAt });
       }
     };
     // The account may be closed during a reading. There is nothing left to show then.

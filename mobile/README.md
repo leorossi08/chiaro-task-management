@@ -47,7 +47,7 @@ O `init` cria o projeto na sua conta do Expo e grava o id dele em `app.json`; es
 - **Widget:** mostra a mesma lista na tela inicial do Android. O círculo conclui a tarefa sem abrir o app e o "+" abre uma tarefa nova. Atualiza a cada mudança e, com o app fechado, a cada 30 minutos (`src/background.ts`).
 - **Bloqueio:** fica no Perfil e vem desligado. Pede a digital ou o PIN ao abrir e depois de 1 minuto fora do app, e tira o nome das tarefas dos avisos e do widget. Não criptografa o banco do celular, e o Android ainda pode mostrar a última tela na lista de apps recentes.
 
-O widget e os botões dos avisos só funcionam no app instalado, não no Expo Go.
+O widget, os botões dos avisos e a sincronização com o app fechado só funcionam no app instalado, não no Expo Go.
 
 ## Tarefas que se repetem
 
@@ -73,7 +73,9 @@ O app entra com e-mail e senha uma vez e não guarda a senha. O acesso vale 1 di
 
 ## Lembretes e pomodoro
 
-Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A escolha feita em uma tarefa fica só naquele aparelho. Um prazo mudado no site só ajusta o aviso quando o app sincronizar. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+Os avisos são agendados no próprio celular, sem servidor de notificações, e funcionam sem internet. O padrão é avisar na hora do prazo; em uma tarefa sem hora, às 9h. A antecedência fica na conta: a padrão e a de cada tarefa valem no site e no app. Sem a permissão de alarmes exatos, o Android pode atrasar o aviso alguns minutos.
+
+Com o app fechado, o Android sincroniza de tempos em tempos e refaz a agenda de avisos (`src/background.ts`). O intervalo pedido é de 15 minutos, o menor que ele aceita, mas ele pode esperar mais para poupar bateria, e só roda com internet. Uma tarefa criada no site em cima da hora pode, então, não avisar a tempo. "Forçar parada" nos ajustes do Android interrompe tudo até o app ser aberto de novo.
 
 O aviso tem dois botões que funcionam sem abrir o app. **Concluir** leva a tarefa para Feito. **Adiar 1 hora** muda só o aviso, neste celular; o prazo continua o mesmo.
 

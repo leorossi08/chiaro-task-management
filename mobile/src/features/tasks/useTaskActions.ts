@@ -81,9 +81,11 @@ export function useTaskActions() {
         if (task.repeat) return;
         say(t("mobile.calendar.finished", { title: task.title }), () => undo(task));
       },
-      duplicate({ project_id, title, description, status, due_at, tags, repeat }: Task) {
+      duplicate(task: Task) {
+        const { project_id, description, status, due_at, tags, repeat, reminder } = task;
         if (!project_id) return;
-        create(project_id, { title: copyTitle(title), description, status, due_at, tags, repeat });
+        const title = copyTitle(task.title);
+        create(project_id, { title, description, status, due_at, tags, repeat, reminder });
         say(t("tasks.toast.duplicated"));
       },
       trash(task: Task) {

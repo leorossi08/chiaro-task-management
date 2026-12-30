@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { changesBetween, cleanTags, copyTitle } from "./form";
 
-const fields = { title: "a", description: "", status: "todo", due_at: null, tags: ["x"], repeat: null } as const;
+const fields = { title: "a", description: "", status: "todo", due_at: null, tags: ["x"], repeat: null, reminder: null } as const;
 const before = { ...fields, tags: [...fields.tags] };
 
 it("sends only what changed", () => {

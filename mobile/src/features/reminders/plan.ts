@@ -2,14 +2,6 @@ import type { ReminderChoice, Snooze, Task } from "@/data/types";
 import { hasTime } from "@/i18n/format";
 import type { Notice, NoticeCenter } from "@/platform/notice";
 
-export const REMINDER_CHOICES: ReminderChoice[] = [
-  "off",
-  "onTime",
-  "tenMinutes",
-  "oneHour",
-  "oneDay",
-];
-
 const MINUTES = { onTime: 0, tenMinutes: 10, oneHour: 60, oneDay: 24 * 60 };
 
 /** A due date without an hour ends at 23:59, too late to be warned about. */
@@ -28,8 +20,7 @@ export function reminderTime(dueAt: string, choice: ReminderChoice): Date | null
 
 interface PlanInput {
   tasks: Task[];
-  /** What was chosen for single tasks. */
-  chosen: Map<string, ReminderChoice>;
+  /** For the tasks without a choice of their own. */
   usual: ReminderChoice;
   snoozed: Map<string, Snooze>;
   /** Said in place of the title and the details while the app is locked. */
@@ -39,10 +30,10 @@ interface PlanInput {
 }
 
 export function planReminders(input: PlanInput): Notice[] {
-  const { tasks, chosen, usual, snoozed, hidden, now, describe } = input;
+  const { tasks, usual, snoozed, hidden, now, describe } = input;
   return tasks.flatMap((task) => {
     if (!task.due_at || task.status === "done" || task.deleted_at) return [];
-    let at = reminderTime(task.due_at, chosen.get(task.id) ?? usual);
+    let at = reminderTime(task.due_at, task.reminder ?? usual);
     if (!at) return [];
     const snooze = snoozed.get(task.id);
     if (snooze && Date.parse(snooze.due_at) === Date.parse(task.due_at)) {

@@ -1,6 +1,7 @@
+import type { ReminderChoice } from "@web/shared/lib/reminder";
 import type { TaskStatus } from "@web/features/tasks/types";
 
-export type { TaskStatus };
+export type { ReminderChoice, TaskStatus };
 
 export interface Project {
   id: string;
@@ -25,6 +26,8 @@ export interface Task {
   repeat: string | null;
   /** Shared by the tasks of one repetition, from the first completion on. */
   series: string | null;
+  /** Null follows the usual choice of the account. */
+  reminder: ReminderChoice | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
@@ -36,9 +39,6 @@ export interface User {
   email: string;
 }
 
-/** When to warn about a due date. Kept only on this phone. */
-export type ReminderChoice = "off" | "onTime" | "tenMinutes" | "oneHour" | "oneDay";
-
 /** A reminder put off until later, for the due date it was about. Kept only on this phone. */
 export interface Snooze {
   due_at: string;
@@ -47,7 +47,7 @@ export interface Snooze {
 
 /** The answer of GET /sync. */
 export interface Snapshot {
-  user: User;
+  user: User & { reminder: ReminderChoice };
   projects: Project[];
   tasks: Task[];
 }
@@ -61,4 +61,5 @@ export interface TaskFields {
   due_at: string | null;
   tags: string[];
   repeat: string | null;
+  reminder: ReminderChoice | null;
 }

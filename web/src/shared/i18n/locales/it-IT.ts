@@ -284,6 +284,23 @@ export const itIT = {
       title: "Modifica attività",
       submit: "Salva modifiche",
     },
+    reminder: {
+      label: "Promemoria",
+      title: "Promemoria",
+      usual: "Predefinito ({{choice}})",
+      where: "L'avviso arriva sul telefono, dall'app di Chiaro.",
+      explain:
+        "Vale per le attività con scadenza in cui non scegli un altro promemoria. L'avviso arriva sul telefono, dall'app di Chiaro.",
+      choices: {
+        off: "Nessuno",
+        onTime: "All'ora esatta",
+        tenMinutes: "10 min prima",
+        oneHour: "1 ora prima",
+        oneDay: "1 giorno prima",
+      },
+      /** For a due date without an hour. */
+      dayChoices: { onTime: "Quel giorno, alle 9", oneDay: "Il giorno prima, alle 9" },
+    },
     repeat: {
       label: "Ripeti",
       none: "Non si ripete",

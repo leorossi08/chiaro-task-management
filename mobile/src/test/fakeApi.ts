@@ -1,4 +1,4 @@
-import type { Project, Snapshot, Task, TaskStatus } from "@/data/types";
+import type { Project, ReminderChoice, Snapshot, Task, TaskStatus } from "@/data/types";
 import { ApiError, type ApiRequest, type Send } from "@/sync/api";
 
 type Input = Task & Project & { project_id: string };
@@ -9,6 +9,7 @@ export class FakeApi {
   projects: Project[] = [project("p1")];
   tasks: Task[] = [];
   focus = new Map<string, unknown>();
+  reminder: ReminderChoice = "onTime";
   maxTasks = 100;
   received: ApiRequest[] = [];
   /** One entry for each coming request; null lets it through. */
@@ -56,12 +57,16 @@ export class FakeApi {
     const [, resource, id, action] = path.split("/");
     if (resource === "sync") {
       const data: Snapshot = structuredClone({
-        user: { id: "u1", name: "Ana", email: "ana@chiaro.app" },
+        user: { id: "u1", name: "Ana", email: "ana@chiaro.app", reminder: this.reminder },
         projects: this.projects,
         tasks: this.tasks,
       });
       const etag = JSON.stringify(data);
       return headers?.["If-None-Match"] === etag ? { status: 304, etag } : { etag, data };
+    }
+    if (path === "/auth/me") {
+      this.reminder = (body as { reminder: ReminderChoice }).reminder;
+      return {};
     }
     if (resource === "focus-sessions" && id) {
       this.focus.set(id, body);
@@ -122,6 +127,7 @@ export function task(fields: Partial<Task> & { id: string }): Task {
     due_at: null,
     tags: [],
     repeat: null,
+    reminder: null,
     series: null,
     deleted_at: null,
     created_at: "2027-01-01T00:00:00Z",

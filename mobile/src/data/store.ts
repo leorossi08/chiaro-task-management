@@ -1,5 +1,5 @@
 import { migrate, type Db } from "./db";
-import { applyOp, type Op } from "./ops";
+import { applyOp, USUAL_REMINDER, type Op } from "./ops";
 import type { Project, ReminderChoice, Snapshot, Snooze, Task } from "./types";
 
 export interface OutboxItem {
@@ -75,24 +75,9 @@ export class Store {
     });
   }
 
-  /** What was chosen for single tasks, by task id. */
-  reminders(): Promise<Map<string, ReminderChoice>> {
-    return this.exclusive(async () => {
-      const rows = await this.db.getAllAsync<{ task_id: string; choice: ReminderChoice }>(
-        "SELECT * FROM reminders",
-        [],
-      );
-      return new Map(rows.map((row) => [row.task_id, row.choice]));
-    });
-  }
-
-  /** Null goes back to the phone's usual choice. */
-  setReminder(taskId: string, choice: ReminderChoice | null): Promise<void> {
-    return this.local(() =>
-      choice === null
-        ? this.db.runAsync("DELETE FROM reminders WHERE task_id = ?", [taskId])
-        : this.db.runAsync("INSERT OR REPLACE INTO reminders VALUES (?, ?)", [taskId, choice]),
-    );
+  /** The usual reminder of the account, for the tasks without one of their own. */
+  async usualReminder(): Promise<ReminderChoice> {
+    return ((await this.meta(USUAL_REMINDER)) as ReminderChoice | null) ?? "onTime";
   }
 
   /** By task id. */
@@ -243,7 +228,7 @@ export class Store {
         ]);
       }
       for (const t of snapshot.tasks) {
-        await this.db.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        await this.db.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
           t.id,
           t.project_id,
           t.title,
@@ -257,15 +242,12 @@ export class Store {
           t.updated_at,
           t.repeat ?? null,
           t.series ?? null,
+          t.reminder ?? null,
         ]);
       }
+      await this.writeMeta(USUAL_REMINDER, snapshot.user.reminder ?? "onTime");
       for (const { op } of await this.readOutbox()) await applyOp(this.db, op);
-      for (const table of ["reminders", "snoozes"]) {
-        await this.db.runAsync(
-          `DELETE FROM ${table} WHERE task_id NOT IN (SELECT id FROM tasks)`,
-          [],
-        );
-      }
+      await this.db.runAsync("DELETE FROM snoozes WHERE task_id NOT IN (SELECT id FROM tasks)", []);
       await this.writeMeta("etag", etag ?? "");
       await this.writeMeta("synced_at", now);
     });

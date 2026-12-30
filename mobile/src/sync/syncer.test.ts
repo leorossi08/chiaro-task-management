@@ -23,7 +23,7 @@ beforeEach(async () => {
 });
 
 function create(id: string, fields: Partial<TaskFields> = {}, project_id = "p1"): Op {
-  const base = { title: id, description: "", status: "todo", due_at: null, tags: [], repeat: null } as const;
+  const base = { title: id, description: "", status: "todo", due_at: null, tags: [], repeat: null, reminder: null } as const;
   return { type: "task.create", id, at, project_id, fields: { ...base, tags: [], ...fields } };
 }
 
@@ -210,16 +210,24 @@ it("counts a focus finished offline once, at the hour it ended", async () => {
   expect(await store.outbox()).toEqual([]);
 });
 
-it("forgets the reminder of a task that no longer exists", async () => {
-  api.tasks = [task({ id: "a" }), task({ id: "b" })];
+it("takes the reminders of the account, and sends the ones chosen here", async () => {
+  api.reminder = "oneDay";
+  api.tasks = [task({ id: "a", reminder: "off" }), task({ id: "b" })];
   await syncer.sync();
-  await store.setReminder("a", "off");
-  await store.setReminder("b", "oneDay");
-  api.tasks.pop();
+  expect(await store.usualReminder()).toBe("oneDay");
+  expect((await store.tasks()).map(({ reminder }) => reminder)).toEqual(["off", null]);
+
+  await store.write(
+    { type: "user.update", id: "me", at, reminder: "tenMinutes" },
+    { type: "task.update", id: "b", at, changes: { reminder: "oneHour" } },
+  );
+  expect(await store.usualReminder()).toBe("tenMinutes");
+  api.failures = ["offline"];
   await syncer.sync();
-  expect([...(await store.reminders())]).toEqual([["a", "off"]]);
-  await store.setReminder("a", null);
-  expect((await store.reminders()).size).toBe(0);
+  await syncer.sync();
+  expect(api.reminder).toBe("tenMinutes");
+  expect(api.tasks[1]?.reminder).toBe("oneHour");
+  expect(await store.usualReminder()).toBe("tenMinutes");
 });
 
 it("skips the download when nothing changed", async () => {
