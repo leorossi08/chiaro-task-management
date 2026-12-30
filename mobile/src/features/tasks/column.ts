@@ -7,6 +7,19 @@ export const columnOf = (tasks: Task[], projectId: string | undefined, status: T
     (task) => task.project_id === projectId && task.status === status && !task.deleted_at,
   );
 
+/**
+ * The place a finger points at, among the other cards of a column: after every card whose
+ * middle it has passed. Cards far from the screen have no middle, because the list drops them.
+ */
+export function placeAt(middles: (number | null)[], y: number): number {
+  const passed = middles.findLastIndex((middle) => middle !== null && middle < y);
+  if (passed >= 0) return passed + 1;
+  return Math.max(
+    0,
+    middles.findIndex((middle) => middle !== null),
+  );
+}
+
 /** Takes a task to the end of Done. Null when there is nothing left to finish. */
 export function finishOp(tasks: Task[], id: string, at: string): Op | null {
   const task = tasks.find((item) => item.id === id);

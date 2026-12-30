@@ -7,6 +7,19 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export const dayKey = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+/** The opposite of `dayKey`. */
+export function dateOf(key: string): Date {
+  const [year = 0, month = 1, day = 1] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** The same hour on another day of this phone's calendar. */
+export function onDay(iso: string, day: Date): string {
+  const at = new Date(iso);
+  at.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+  return at.toISOString();
+}
+
 /** Italy starts the week on Monday; Brazil and the United States on Sunday. */
 const firstWeekday = (language: AppLanguage) => (language === "it-IT" ? 1 : 0);
 

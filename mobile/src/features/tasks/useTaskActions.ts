@@ -5,6 +5,7 @@ import { nextDueOf } from "@web/shared/lib/repeat";
 import { followingId, type Op } from "@/data/ops";
 import type { Task, TaskFields, TaskStatus } from "@/data/types";
 import { useAccount } from "@/features/account/AccountProvider";
+import { onDay } from "@/features/calendar/month";
 import { useLanguage } from "@/i18n";
 import { formatDue } from "@/i18n/format";
 import { useToast } from "@/ui/Toast";
@@ -64,6 +65,22 @@ export function useTaskActions() {
         const next = nextDueOf({ ...task, ...changes, status: task.status }, status, new Date(at));
         write({ type: "task.update", id: task.id, at, changes, ...next });
         say(next.next_due_at ? saysNext(next.next_due_at) : t("tasks.toast.updated"));
+      },
+      /** The same hour on another day. A repetition keeps its rule: only this time moves. */
+      reschedule(task: Task, day: Date) {
+        if (!task.due_at) return;
+        const { id, due_at } = task;
+        const moved = onDay(due_at, day);
+        write({ type: "task.update", id, at: stamp(), changes: { due_at: moved } });
+        const when = formatDue(
+          moved,
+          language,
+          t("mobile.days", { returnObjects: true }),
+          new Date(),
+        );
+        say(t("mobile.calendar.moved", { when }), () =>
+          write({ type: "task.update", id, at: stamp(), changes: { due_at } }),
+        );
       },
       /** To the end of another column, or by some places inside the same one. */
       move(task: Task, status: TaskStatus, by = 0) {

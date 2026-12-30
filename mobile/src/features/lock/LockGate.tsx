@@ -16,8 +16,11 @@ const GRACE_MS = 60_000;
 
 export const useLockEnabled = () => useSyncExternalStore(lock.subscribe, lock.enabled);
 
-/** Asks for the fingerprint before showing an account, on opening and after a while away. */
-export function LockGate({ children }: { children: ReactNode }) {
+/**
+ * Asks for the fingerprint before showing an account, on opening and after a while away.
+ * While the logo covers the screen, the question waits.
+ */
+export function LockGate({ covered, children }: { covered: boolean; children: ReactNode }) {
   const [locked, setLocked] = useState(lock.enabled);
   const opened = useRef(!locked);
   const unlock = useCallback(() => {
@@ -36,7 +39,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, []);
 
-  if (locked && !opened.current) return <LockScreen onUnlock={unlock} />;
+  if (locked && !opened.current) return <LockScreen covered={covered} onUnlock={unlock} />;
   return (
     <>
       {children}
@@ -48,13 +51,13 @@ export function LockGate({ children }: { children: ReactNode }) {
         navigationBarTranslucent
         onRequestClose={() => BackHandler.exitApp()}
       >
-        <LockScreen onUnlock={unlock} />
+        <LockScreen covered={covered} onUnlock={unlock} />
       </Modal>
     </>
   );
 }
 
-function LockScreen({ onUnlock }: { onUnlock: () => void }) {
+function LockScreen({ covered, onUnlock }: { covered: boolean; onUnlock: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -68,8 +71,8 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   }, [t, onUnlock]);
 
   useEffect(() => {
-    void ask();
-  }, [ask]);
+    if (!covered) void ask();
+  }, [covered, ask]);
 
   return (
     <ScrollView
