@@ -230,6 +230,14 @@ export const ptBR = {
       paper: "Papel",
       mist: "Cinza",
     },
+    scene: "Animação de fundo",
+    scenes: {
+      none: "Nenhuma",
+      snow: "Neve",
+      rain: "Chuva",
+      asteroids: "Asteroides",
+      stars: "Estrelas",
+    },
     fontSize: "Tamanho da fonte",
     fontSizes: {
       small: "Pequena",

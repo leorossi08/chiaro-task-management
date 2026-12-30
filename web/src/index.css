@@ -143,6 +143,12 @@
   }
 }
 
+/* With an animation behind the page, what covers the whole screen lets it through.
+   The colour of the tone stays on <html>. */
+:root[data-scene]:not([data-scene="none"]) :is(body, #root, .scene-page) {
+  background-color: transparent;
+}
+
 /* Safe-area helpers for iPhone Dynamic Island / Home Indicator and Android gesture bar */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);

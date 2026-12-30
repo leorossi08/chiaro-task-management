@@ -1,3 +1,4 @@
+import { SCENES } from "@web/shared/theme/scene";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import LogOut from "lucide-react-native/icons/log-out";
@@ -20,7 +21,7 @@ import { Choice } from "@/ui/Choice";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/Sheet";
 import { Label, Text } from "@/ui/Text";
-import { FONT_SIZES, THEME_CHOICES, useFontSize, useThemeChoice } from "@/ui/theme";
+import { FONT_SIZES, THEME_CHOICES, useFontSize, useScene, useThemeChoice } from "@/ui/theme";
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -31,6 +32,7 @@ export default function ProfileScreen() {
   const { choice, choose } = useThemeChoice();
   const { fontSize, chooseFontSize } = useFontSize();
   const { ask } = useReminders();
+  const { scene, chooseScene } = useScene();
   const [leaving, setLeaving] = useState(false);
   const themeLabels = {
     system: t("mobile.profile.system"),
@@ -53,6 +55,13 @@ export default function ProfileScreen() {
         value={choice}
         options={THEME_CHOICES.map((value) => ({ value, label: themeLabels[value] }))}
         onChange={choose}
+      />
+      <Choice
+        label={t("theme.scene")}
+        value={scene}
+        options={SCENES.map((value) => ({ value, label: t(`theme.scenes.${value}`) }))}
+        onChange={chooseScene}
+        wrap
       />
       <Choice
         label={t("theme.fontSize")}

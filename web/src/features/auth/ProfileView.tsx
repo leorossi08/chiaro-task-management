@@ -5,6 +5,7 @@ import { translateApiError } from "../../shared/i18n/errors";
 import { LanguageToggle } from "../../shared/i18n/LanguageToggle";
 import { setTheme, useTheme } from "../../shared/theme/theme";
 import { FontSizePicker } from "../../shared/theme/FontSizePicker";
+import { ScenePicker } from "../../shared/theme/ScenePicker";
 import { TonePicker } from "../../shared/theme/TonePicker";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -143,6 +144,14 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
           {t("theme.background")}
         </span>
         <TonePicker />
+      </div>
+
+      {/* Background animation */}
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted">
+          {t("theme.scene")}
+        </span>
+        <ScenePicker />
       </div>
 
       {/* Font size */}

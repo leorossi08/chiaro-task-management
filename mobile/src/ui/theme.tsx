@@ -1,3 +1,4 @@
+import { isScene, type Scene } from "@web/shared/theme/scene";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -66,6 +67,7 @@ export const FONT_SCALES: Record<FontSize, number> = {
 
 const KEY = "chiaro.theme";
 const FONT_SIZE_KEY = "chiaro.fontSize";
+const SCENE_KEY = "chiaro.scene";
 
 /** For the widget, which is drawn outside of React's tree. */
 export const savedTheme = (): ThemeChoice =>
@@ -74,6 +76,11 @@ export const savedTheme = (): ThemeChoice =>
 export const savedFontSize = (): FontSize =>
   FONT_SIZES.find((value) => value === prefs.get(FONT_SIZE_KEY)) ?? "medium";
 
+const savedScene = (): Scene => {
+  const value = prefs.get(SCENE_KEY);
+  return isScene(value) ? value : "none";
+};
+
 const Context = createContext({
   colors: dark,
   choice: "system" as ThemeChoice,
@@ -81,6 +88,8 @@ const Context = createContext({
   fontSize: "medium" as FontSize,
   fontScale: 1,
   chooseFontSize: (_size: FontSize) => {},
+  scene: "none" as Scene,
+  chooseScene: (_scene: Scene) => {},
 });
 
 export const useThemeChoice = () => useContext(Context);
@@ -90,10 +99,17 @@ export const useFontSize = () => {
   return { fontSize, fontScale, chooseFontSize };
 };
 
+/** The animation behind the screens. */
+export const useScene = () => {
+  const { scene, chooseScene } = useContext(Context);
+  return { scene, chooseScene };
+};
+
 export function AppTheme({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [choice, setChoice] = useState(savedTheme);
   const [fontSize, setFontSizeState] = useState(savedFontSize);
+  const [scene, setScene] = useState(savedScene);
   const isDark = choice === "system" ? system !== "light" : choice === "dark";
   const colors = isDark ? dark : light;
   const fontScale = FONT_SCALES[fontSize];
@@ -117,8 +133,13 @@ export function AppTheme({ children }: { children: ReactNode }) {
         prefs.set(FONT_SIZE_KEY, next);
         setFontSizeState(next);
       },
+      scene,
+      chooseScene: (next: Scene) => {
+        prefs.set(SCENE_KEY, next);
+        setScene(next);
+      },
     }),
-    [colors, choice, fontSize, fontScale],
+    [colors, choice, fontSize, fontScale, scene],
   );
   const navigation = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;

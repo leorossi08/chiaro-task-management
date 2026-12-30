@@ -232,6 +232,14 @@ export const enUS = {
       paper: "Paper",
       mist: "Gray",
     },
+    scene: "Background animation",
+    scenes: {
+      none: "None",
+      snow: "Snow",
+      rain: "Rain",
+      asteroids: "Asteroids",
+      stars: "Stars",
+    },
     fontSize: "Font size",
     fontSizes: {
       small: "Small",

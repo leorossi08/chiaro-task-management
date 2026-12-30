@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isScene, type Scene } from "./scene";
 
 export type Theme = "light" | "dark";
 
@@ -38,6 +39,11 @@ function currentFontSize(): FontSize {
   return saved === "small" || saved === "large" ? saved : "medium";
 }
 
+function currentScene(): Scene {
+  const saved = document.documentElement.dataset.scene;
+  return isScene(saved) ? saved : "none";
+}
+
 function read(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -65,6 +71,8 @@ export function applySavedTheme() {
   if (fontSize === "small" || fontSize === "medium" || fontSize === "large") {
     document.documentElement.dataset.fontSize = fontSize;
   }
+  const scene = read("chiaro.scene");
+  if (isScene(scene)) document.documentElement.dataset.scene = scene;
   syncThemeColor();
 }
 
@@ -92,6 +100,13 @@ export function setFontSize(size: FontSize) {
   listeners.forEach((listener) => listener());
 }
 
+/** Picks the animation behind the page. It goes with any theme and tone. */
+export function setScene(scene: Scene) {
+  document.documentElement.dataset.scene = scene;
+  save("chiaro.scene", scene);
+  listeners.forEach((listener) => listener());
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -103,6 +118,10 @@ export function useTheme(): { theme: Theme; tone: ToneId } {
   const theme = useSyncExternalStore(subscribe, currentTheme);
   const tone = useSyncExternalStore(subscribe, currentTone);
   return { theme, tone };
+}
+
+export function useScene(): Scene {
+  return useSyncExternalStore(subscribe, currentScene);
 }
 
 export function useFontSize(): FontSize {

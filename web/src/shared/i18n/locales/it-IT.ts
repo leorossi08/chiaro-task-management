@@ -232,6 +232,14 @@ export const itIT = {
       paper: "Carta",
       mist: "Grigio",
     },
+    scene: "Animazione di sfondo",
+    scenes: {
+      none: "Nessuna",
+      snow: "Neve",
+      rain: "Pioggia",
+      asteroids: "Asteroidi",
+      stars: "Stelle",
+    },
     fontSize: "Dimensione del testo",
     fontSizes: {
       small: "Piccolo",

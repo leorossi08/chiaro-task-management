@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MonthView } from "@/features/calendar/MonthView";
 import { TodayView } from "@/features/calendar/TodayView";
+import { SceneBackground } from "@/ui/SceneBackground";
 import { Text } from "@/ui/Text";
 import { useColors } from "@/ui/theme";
 
@@ -17,6 +18,7 @@ export default function CalendarScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <SceneBackground />
       <View
         role="tablist"
         style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: colors.line }}
