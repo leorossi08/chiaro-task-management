@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { linkAddress } from "../../shared/lib/linkAddress";
 
 /** Where the list item being drawn starts in the text. */
 const ItemStart = createContext(0);
@@ -53,15 +54,14 @@ export default function Markdown({ source, onToggle }: MarkdownProps) {
             </a>
           ),
           // Images become links: opening a card must not call other sites.
-          img: ({ src, alt }) => (
-            <a
-              href={typeof src === "string" ? src : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {alt || String(src)}
-            </a>
-          ),
+          img: ({ src, alt }) => {
+            const safeHref = typeof src === "string" ? linkAddress(src) ?? undefined : undefined;
+            return (
+              <a href={safeHref} target="_blank" rel="noopener noreferrer">
+                {alt || String(src)}
+              </a>
+            );
+          },
         }}
       >
         {source}
