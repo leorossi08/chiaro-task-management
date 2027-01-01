@@ -43,13 +43,14 @@ export function reminderTime(due: Date, minutes: number, timed: boolean): Date {
 }
 
 /** As in "qui., 31 de dez., 14:50". */
-export const formatReminderTime = (at: Date, language: string) =>
+export const formatReminderTime = (at: Date, language: string, hour12?: boolean) =>
   new Intl.DateTimeFormat(language, {
     weekday: "short",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    ...(hour12 === undefined ? {} : { hour12 }),
   }).format(at);
 
 export function toggleReminder(shown: number[], minutes: number): number[] {

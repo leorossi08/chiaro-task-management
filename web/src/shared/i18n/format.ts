@@ -1,3 +1,4 @@
+import { getTimeFormat } from "../theme/timeFormat";
 import type { AppLanguage } from "./index";
 
 export function formatNumber(value: number, locale: AppLanguage): string {
@@ -21,6 +22,7 @@ export function formatDueDate(iso: string | null, locale: AppLanguage): string |
     ? ` ${new Intl.DateTimeFormat(locale, {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: getTimeFormat() === "12h",
       }).format(date)}`
     : "";
 
