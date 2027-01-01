@@ -567,6 +567,21 @@ export const ptBR = {
     network_error: "Não foi possível conectar ao servidor.",
     unknown_error: "Não foi possível concluir a solicitação.",
   },
+  timePicker: {
+    choose: "Escolher horário",
+    placeholder: "Sem hora",
+    clear: "Limpar horário",
+    dragHint: "Arraste ou use as setas",
+    format: "Formato do horário",
+    hour: "Hora",
+    minute: "Minuto",
+    period: "Período",
+    increaseHour: "Aumentar hora",
+    decreaseHour: "Diminuir hora",
+    increaseMinute: "Aumentar minuto",
+    decreaseMinute: "Diminuir minuto",
+    done: "OK",
+  },
 } as const;
 
 export type TranslationSchema<T> = {

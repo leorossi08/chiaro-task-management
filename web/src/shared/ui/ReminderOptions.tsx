@@ -16,6 +16,7 @@ import {
   type ReminderUnit,
 } from "../lib/reminder";
 import { Button } from "./Button";
+import { TimePicker } from "./TimePicker";
 
 const FIELD =
   "h-10 sm:h-9 rounded-[8px] border border-line bg-bg px-3 text-base sm:text-sm text-fg focus:border-fg focus:outline-none";
@@ -281,18 +282,22 @@ function DueHour({ text, onChoose }: { text: string; onChoose: (hour: string) =>
         <Clock className="h-4 w-4 shrink-0 text-muted" />
         <span>{text}</span>
       </p>
-      <div className="flex gap-2">
-        <input
-          type="time"
-          aria-label={t("tasks.reminder.hour")}
-          value={hour}
-          onChange={(e) => setHour(e.target.value)}
-          className={`${FIELD} min-w-0 flex-1`}
-        />
-        <Button variant="primary" size="sm" disabled={!hour} onClick={() => onChoose(hour)}>
-          {t("tasks.reminder.useHour")}
-        </Button>
-      </div>
+      <TimePicker
+        ariaLabel={t("tasks.reminder.hour")}
+        value={hour}
+        onChange={setHour}
+        clearable={false}
+        defaultOpen
+      />
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={!hour}
+        onClick={() => onChoose(hour)}
+        className="w-full"
+      >
+        {t("tasks.reminder.useHour")}
+      </Button>
     </div>
   );
 }
