@@ -836,6 +836,9 @@ export function BoardPage() {
             initialStatus={activeColumn}
             onClose={() => setMobileSheet(null)}
             onColorChange={(status, color) => void handleColorChange(status, color)}
+            onLabelChange={(status, label) =>
+              projects.update(project.id, { [`label_${status}`]: label })
+            }
           />
         </>
       ) : null}

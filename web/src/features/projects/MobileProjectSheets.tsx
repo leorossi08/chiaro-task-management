@@ -1,10 +1,10 @@
 import { Check, Folder, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../shared/ui/Button";
 import { Modal } from "../../shared/ui/Modal";
 import { COLUMNS, type TaskStatus } from "../tasks/types";
-import type { Project } from "./api";
+import { columnLabel, type Project } from "./api";
 
 const SWATCHES = [
   "#a855f7",
@@ -108,22 +108,46 @@ interface MobileColumnColorsSheetProps {
   initialStatus: TaskStatus;
   onClose: () => void;
   onColorChange: (status: TaskStatus, color: string | null) => void;
+  onLabelChange: (status: TaskStatus, label: string | null) => Promise<void> | void;
 }
 
-/** Bottom sheet to pick column colors on mobile, triggered by tapping the active column tab. */
+/** Bottom sheet to edit column name and colors on mobile, triggered by tapping the active column tab. */
 export function MobileColumnColorsSheet({
   open,
   project,
   initialStatus,
   onClose,
   onColorChange,
+  onLabelChange,
 }: MobileColumnColorsSheetProps) {
   const { t } = useTranslation();
   const [column, setColumn] = useState<TaskStatus>(initialStatus);
+  const [draftLabel, setDraftLabel] = useState(project[`label_${initialStatus}`] ?? "");
+  const [savingLabel, setSavingLabel] = useState(false);
+
+  const savedLabel = project[`label_${column}`] ?? "";
+  useEffect(() => {
+    setDraftLabel(savedLabel);
+  }, [column, savedLabel, open]);
 
   const currentColor = project[`color_${column}`];
   const activeColTitleKey =
     COLUMNS.find((col) => col.status === column)?.titleKey ?? "tasks.columns.todoTitle";
+  const activeColFallback = t(activeColTitleKey);
+  const activeColDisplay = columnLabel(project, column, activeColFallback);
+  const normalizedDraft = draftLabel.trim();
+  const labelChanged = normalizedDraft !== savedLabel.trim();
+
+  async function handleLabelSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!labelChanged || savingLabel) return;
+    setSavingLabel(true);
+    try {
+      await onLabelChange(column, normalizedDraft || null);
+    } finally {
+      setSavingLabel(false);
+    }
+  }
 
   return (
     <Modal open={open} title={t("projects.colors")} onClose={onClose}>
@@ -145,14 +169,43 @@ export function MobileColumnColorsSheet({
                 }`}
               >
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT_CLASS[status]}`} />
-                <span className="truncate">{t(titleKey)}</span>
+                <span className="truncate">{columnLabel(project, status, t(titleKey))}</span>
               </button>
             );
           })}
         </div>
 
+        <form onSubmit={handleLabelSubmit} className="flex flex-col gap-1.5">
+          <label
+            htmlFor="mobile-column-label"
+            className="font-mono text-xs uppercase tracking-wider text-muted"
+          >
+            {t("projects.columnLabels")}
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="mobile-column-label"
+              type="text"
+              value={draftLabel}
+              onChange={(event) => setDraftLabel(event.target.value)}
+              placeholder={activeColFallback}
+              maxLength={24}
+              className="h-11 min-w-0 flex-1 rounded-[8px] border border-line bg-surface px-3 text-base text-fg placeholder:text-subtle focus:border-fg focus:outline-none"
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={!labelChanged || savingLabel}
+              className="h-11 shrink-0"
+            >
+              {t("common.save")}
+            </Button>
+          </div>
+        </form>
+
         <p className="font-mono text-xs uppercase tracking-wider text-muted">
-          {t("projects.colorOf", { column: t(activeColTitleKey) })}
+          {t("projects.colorOf", { column: activeColDisplay })}
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -164,7 +217,7 @@ export function MobileColumnColorsSheet({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                aria-label={`${t(activeColTitleKey)}: ${swatch}`}
+                aria-label={`${activeColDisplay}: ${swatch}`}
                 onClick={() => onColorChange(column, swatch)}
                 className={`flex h-12 w-12 items-center justify-center rounded-full border-2 cursor-pointer touch-manipulation ${
                   selected ? "border-fg" : "border-transparent"
