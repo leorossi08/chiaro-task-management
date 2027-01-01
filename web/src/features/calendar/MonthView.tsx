@@ -11,10 +11,17 @@ import {
   type CollisionDetection,
 } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
+import {
+  newReach,
+  OPEN_AGAIN_MS,
+  OPEN_MS,
+  sideAsked,
+  type Reach,
+} from "../../shared/lib/columnTurn";
 import { Button } from "../../shared/ui/Button";
 import type { Project } from "../projects/api";
 import type { Task, TaskStatus } from "../tasks/types";
@@ -24,6 +31,9 @@ import { useNow } from "./useNow";
 
 const MAX_SHOWN = 3;
 const DAY = "day:";
+const SWIPE_SLOP = 12;
+const SWIPE_THRESHOLD = 48;
+const SWIPE_FLICK = 0.45;
 
 const DOT: Record<TaskStatus, string> = { todo: "bg-todo", doing: "bg-doing", done: "bg-done" };
 
@@ -51,6 +61,12 @@ export function MonthView({ selected, onSelect, ...props }: MonthViewProps) {
     () => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
   );
   const [dragging, setDragging] = useState<Task | null>(null);
+  const [edgeSide, setEdgeSide] = useState<-1 | 0 | 1>(0);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const swipe = useRef<{ id: number; x: number; y: number; at: number; active: boolean } | null>(
+    null,
+  );
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
@@ -68,7 +84,99 @@ export function MonthView({ selected, onSelect, ...props }: MonthViewProps) {
     setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
   }
   const turn = (months: number) =>
-    setMonth(new Date(month.getFullYear(), month.getMonth() + months, 1));
+    setMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + months, 1));
+
+  // Holding a dragged task near the left/right edge of the calendar turns months, like columns on the board.
+  useEffect(() => {
+    if (!dragging) {
+      setEdgeSide(0);
+      return;
+    }
+    const reach: Reach = newReach();
+    let activeSide: -1 | 0 | 1 = 0;
+    let timer = 0;
+
+    function clearTimer() {
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+    }
+
+    function schedule(side: -1 | 1, delay: number) {
+      clearTimer();
+      timer = window.setTimeout(() => {
+        turn(side);
+        schedule(side, OPEN_AGAIN_MS);
+      }, delay);
+    }
+
+    function onMove(event: globalThis.PointerEvent) {
+      const rect = gridRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const withinVertical = event.clientY >= rect.top - 56 && event.clientY <= rect.bottom + 24;
+      const nextSide = withinVertical
+        ? sideAsked(event.clientX, { left: rect.left, right: rect.right }, reach)
+        : 0;
+      if (nextSide === activeSide) return;
+      activeSide = nextSide;
+      setEdgeSide(nextSide);
+      clearTimer();
+      if (nextSide !== 0) {
+        schedule(nextSide, OPEN_MS);
+      }
+    }
+
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      clearTimer();
+      setEdgeSide(0);
+    };
+  }, [dragging]);
+
+  function onGridPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "touch" || !event.isPrimary || dragging) return;
+    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    swipe.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      at: event.timeStamp,
+      active: false,
+    };
+  }
+
+  function onGridPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || event.pointerId !== start.id || dragging) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.active) {
+      if (Math.hypot(dx, dy) < SWIPE_SLOP) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3) {
+        swipe.current = null;
+        setSwipeDx(0);
+        return;
+      }
+      start.active = true;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    setSwipeDx(Math.max(-96, Math.min(96, dx * 0.45)));
+  }
+
+  function onGridPointerEnd(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || event.pointerId !== start.id) return;
+    swipe.current = null;
+    setSwipeDx(0);
+    if (!start.active || event.type === "pointercancel") return;
+    const dx = event.clientX - start.x;
+    const velocity = Math.abs(dx) / Math.max(1, event.timeStamp - start.at);
+    if (Math.abs(dx) >= SWIPE_THRESHOLD || velocity >= SWIPE_FLICK) {
+      turn(dx < 0 ? 1 : -1);
+    }
+  }
 
   return (
     <DndContext
@@ -95,10 +203,20 @@ export function MonthView({ selected, onSelect, ...props }: MonthViewProps) {
             <Button size="sm" onClick={() => choose(now)}>
               {t("navigation.today")}
             </Button>
-            <Button size="sm" aria-label={t("calendar.previous")} onClick={() => turn(-1)}>
+            <Button
+              size="sm"
+              aria-label={t("calendar.previous")}
+              onClick={() => turn(-1)}
+              className={edgeSide === -1 ? "border-fg ring-1 ring-fg" : undefined}
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button size="sm" aria-label={t("calendar.next")} onClick={() => turn(1)}>
+            <Button
+              size="sm"
+              aria-label={t("calendar.next")}
+              onClick={() => turn(1)}
+              className={edgeSide === 1 ? "border-fg ring-1 ring-fg" : undefined}
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -109,7 +227,26 @@ export function MonthView({ selected, onSelect, ...props }: MonthViewProps) {
               </span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-[8px] border border-line bg-line">
+          <div
+            ref={gridRef}
+            data-month-grid="true"
+            onPointerDown={onGridPointerDown}
+            onPointerMove={onGridPointerMove}
+            onPointerUp={onGridPointerEnd}
+            onPointerCancel={onGridPointerEnd}
+            style={
+              swipeDx
+                ? { transform: `translateX(${swipeDx}px)` }
+                : { transition: "transform 160ms ease-out" }
+            }
+            className={`grid grid-cols-7 gap-px overflow-hidden rounded-[8px] border border-line bg-line max-sm:touch-pan-y ${
+              edgeSide === -1
+                ? "border-l-fg"
+                : edgeSide === 1
+                  ? "border-r-fg"
+                  : ""
+            }`}
+          >
             {weeks.flat().map((date) => {
               const key = dayKey(date);
               const list = days.get(key) ?? [];
