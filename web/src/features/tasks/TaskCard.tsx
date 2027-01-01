@@ -16,6 +16,7 @@ import {
 import type { MouseEvent, PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate } from "../../shared/i18n/format";
+import { useTimeFormat } from "../../shared/theme/timeFormat";
 import { getActiveLanguage } from "../../shared/i18n/index";
 import { describeRepeat } from "../../shared/lib/repeat";
 import { ChecklistProgress } from "./ChecklistProgress";
@@ -64,6 +65,7 @@ function RepeatSign({ rule, locale }: { rule: string; locale: string }) {
 
 export function TaskCardOverlay({ task }: { task: Task }) {
   const { i18n } = useTranslation();
+  useTimeFormat();
   const locale =
     i18n.language === "pt-BR" || i18n.language === "en-US" ? i18n.language : getActiveLanguage();
   const formattedDue = formatDueDate(task.due_at, locale);
@@ -149,6 +151,7 @@ export function TaskCard({
     transition: transition ?? (shift === undefined ? undefined : SHIFT),
   };
 
+  useTimeFormat();
   const formattedDue = formatDueDate(task.due_at, locale);
   const currentColumnDef = COLUMNS.find((col) => col.status === task.status);
   const currentColLabel = currentColumnDef ? t(currentColumnDef.labelKey) : task.status;

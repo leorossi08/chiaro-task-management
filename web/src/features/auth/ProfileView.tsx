@@ -17,6 +17,7 @@ import { setTheme, useScene, useTheme } from "../../shared/theme/theme";
 import { FontSizePicker } from "../../shared/theme/FontSizePicker";
 import { SceneIcon } from "../../shared/theme/SceneIcon";
 import { ScenePicker } from "../../shared/theme/ScenePicker";
+import { TimeFormatPicker } from "../../shared/theme/TimeFormatPicker";
 import { TonePicker } from "../../shared/theme/TonePicker";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -220,6 +221,14 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
           {t("theme.fontSize")}
         </span>
         <FontSizePicker />
+      </div>
+
+      {/* Time format */}
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted">
+          {t("timePicker.format")}
+        </span>
+        <TimeFormatPicker />
       </div>
 
       {/* Reminders */}

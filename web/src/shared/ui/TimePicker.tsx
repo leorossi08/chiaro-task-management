@@ -8,30 +8,11 @@ import {
   type WheelEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { getActiveLanguage } from "../i18n";
+import { setTimeFormat, useTimeFormat, type TimeFormat } from "../theme/timeFormat";
 
-export type TimeFormat = "24h" | "12h";
+export type { TimeFormat };
 
-const FORMAT_KEY = "chiaro.timeFormat";
 const DRAG_STEP_PX = 26;
-
-function readSavedFormat(): TimeFormat {
-  try {
-    const saved = window.localStorage.getItem(FORMAT_KEY);
-    if (saved === "24h" || saved === "12h") return saved;
-  } catch {
-    // Ignore storage failures and fall back to locale default.
-  }
-  return getActiveLanguage() === "en-US" ? "12h" : "24h";
-}
-
-function saveFormat(format: TimeFormat) {
-  try {
-    window.localStorage.setItem(FORMAT_KEY, format);
-  } catch {
-    // Format still updates in memory.
-  }
-}
 
 export function parseTime(value: string): { hour: number; minute: number } | null {
   const match = /^(\d{2}):(\d{2})$/.exec(value.trim());
@@ -227,7 +208,7 @@ export function TimePicker({
 }: TimePickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
-  const [format, setFormat] = useState<TimeFormat>(readSavedFormat);
+  const format = useTimeFormat();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const parsed = parseTime(value);
@@ -252,8 +233,7 @@ export function TimePicker({
   }, [open, defaultOpen]);
 
   function selectFormat(next: TimeFormat) {
-    setFormat(next);
-    saveFormat(next);
+    setTimeFormat(next);
   }
 
   function updateHour24(nextHour: number) {

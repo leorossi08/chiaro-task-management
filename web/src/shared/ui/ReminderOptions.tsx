@@ -15,6 +15,7 @@ import {
   toggleReminder,
   type ReminderUnit,
 } from "../lib/reminder";
+import { useTimeFormat } from "../theme/timeFormat";
 import { Button } from "./Button";
 import { TimePicker } from "./TimePicker";
 
@@ -50,6 +51,7 @@ export function ReminderOptions(props: ReminderOptionsProps) {
   const full = shown.length >= MAX_REMINDERS;
   const now = new Date();
   const language = getActiveLanguage();
+  const timeFormat = useTimeFormat();
 
   const nameOf = (minutes: number) => {
     const { key, count } = reminderText(minutes, timed || needsHour(minutes));
@@ -114,7 +116,7 @@ export function ReminderOptions(props: ReminderOptionsProps) {
                   </span>
                   {at ? (
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                      <span>{formatReminderTime(at, language)}</span>
+                      <span>{formatReminderTime(at, language, timeFormat === "12h")}</span>
                       {past ? (
                         <span className="rounded bg-danger-bg px-1.5 py-0.5 font-mono text-[10px] text-danger">
                           {t("tasks.reminder.past")}
@@ -314,6 +316,7 @@ interface OtherTimeProps {
 
 function OtherTime({ defaultUnit, due, timed, disabled, nameOf, onCancel, onAdd }: OtherTimeProps) {
   const { t } = useTranslation();
+  const timeFormat = useTimeFormat();
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<ReminderUnit>(defaultUnit);
   const [wrong, setWrong] = useState(false);
@@ -378,7 +381,7 @@ function OtherTime({ defaultUnit, due, timed, disabled, nameOf, onCancel, onAdd 
           <span className="font-medium text-fg">{nameOf(parsed)}</span>
           {previewAt ? (
             <span className={`ml-auto ${previewPast ? "text-danger" : "text-muted"}`}>
-              {formatReminderTime(previewAt, getActiveLanguage())}
+              {formatReminderTime(previewAt, getActiveLanguage(), timeFormat === "12h")}
               {previewPast ? ` · ${t("tasks.reminder.past")}` : ""}
             </span>
           ) : null}
