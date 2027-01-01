@@ -1,9 +1,10 @@
-import { CalendarPlus, X } from "lucide-react";
+import { CalendarPlus, Download, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { formatDueDate } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
+import { downloadCalendarIcs } from "../../shared/lib/calendarIcs";
 import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
 import { parseTask } from "../../shared/lib/parseTask";
@@ -12,7 +13,7 @@ import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
 import { TimePicker } from "../../shared/ui/TimePicker";
-import type { Project } from "../projects/api";
+import { columnLabel, type Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { ReminderField } from "./ReminderField";
 import { RepeatField } from "./RepeatField";
@@ -238,11 +239,16 @@ export function TaskModal({
               onChange={(e) => setStatus(e.target.value as TaskStatus)}
               className="h-11 sm:h-9 rounded-[8px] border border-line bg-surface px-3 text-base sm:text-sm text-fg focus:border-fg focus:outline-none"
             >
-              {COLUMNS.map((col) => (
-                <option key={col.status} value={col.status}>
-                  {t(col.labelKey)}
-                </option>
-              ))}
+              {COLUMNS.map((col) => {
+                const activeProject = projects.find(
+                  (p) => p.id === (task?.project_id ?? projectId),
+                );
+                return (
+                  <option key={col.status} value={col.status}>
+                    {columnLabel(activeProject, col.status, t(col.labelKey))}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -307,15 +313,33 @@ export function TaskModal({
         ) : null}
 
         {dueIso && finalTitle ? (
-          <a
-            href={googleCalendarUrl(finalTitle, dueIso)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="-mt-1 inline-flex min-h-9 items-center gap-1.5 self-start text-sm text-muted underline hover:text-fg"
-          >
-            <CalendarPlus className="h-4 w-4" />
-            {t("tasks.form.addToGoogleCalendar")}
-          </a>
+          <div className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a
+              href={googleCalendarUrl(finalTitle, dueIso)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted underline hover:text-fg"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              {t("tasks.form.addToGoogleCalendar")}
+            </a>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCalendarIcs({
+                  title: finalTitle,
+                  description,
+                  dueAt: dueIso,
+                  reminders: reminders ?? usualReminders,
+                  repeat: writeRepeat(repeat, dueIso, task?.repeat),
+                })
+              }
+              className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted underline hover:text-fg cursor-pointer touch-manipulation"
+            >
+              <Download className="h-4 w-4" />
+              {t("tasks.form.downloadCalendarIcs")}
+            </button>
+          </div>
         ) : null}
 
         <div className="flex flex-col gap-1.5">

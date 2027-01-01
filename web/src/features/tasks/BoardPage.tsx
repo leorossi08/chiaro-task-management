@@ -50,6 +50,7 @@ import {
   MobileProjectListSheet,
 } from "../projects/MobileProjectSheets";
 import { ProjectBar } from "../projects/ProjectBar";
+import { columnLabel } from "../projects/api";
 import { ProjectModal } from "../projects/ProjectModal";
 import { useProjects } from "../projects/useProjects";
 import { StatsView } from "../stats/StatsView";
@@ -595,7 +596,9 @@ export function BoardPage() {
                         selected ? "h-2.5 w-2.5" : "h-2 w-2"
                       }`}
                     />
-                    <span className="truncate">{t(col.labelKey)}</span>
+                    <span className="truncate">
+                      {columnLabel(projects.current, col.status, t(col.labelKey))}
+                    </span>
                     <span className={selected ? "text-bg/70" : "text-faint"}>
                       {formatNumber(columns[col.status].total, locale)}
                     </span>
@@ -685,7 +688,7 @@ export function BoardPage() {
                   <TaskColumn
                     key={col.status}
                     status={col.status}
-                    label={t(col.labelKey)}
+                    label={columnLabel(projects.current, col.status, t(col.labelKey))}
                     column={columns[col.status]}
                     color={project?.[`color_${col.status}`] ?? null}
                     onColorChange={(status, color) => void handleColorChange(status, color)}
