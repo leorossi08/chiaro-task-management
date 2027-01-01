@@ -294,6 +294,9 @@ class UpdateProjectRequest(BaseModel):
     color_todo: str | None = Field(default=None, max_length=7)
     color_doing: str | None = Field(default=None, max_length=7)
     color_done: str | None = Field(default=None, max_length=7)
+    label_todo: str | None = Field(default=None, max_length=24)
+    label_doing: str | None = Field(default=None, max_length=24)
+    label_done: str | None = Field(default=None, max_length=24)
 
 
 class ProjectResponse(BaseModel):
@@ -302,6 +305,9 @@ class ProjectResponse(BaseModel):
     color_todo: str | None
     color_doing: str | None
     color_done: str | None
+    label_todo: str | None = None
+    label_doing: str | None = None
+    label_done: str | None = None
     created_at: datetime
 
     @classmethod
@@ -312,6 +318,9 @@ class ProjectResponse(BaseModel):
             color_todo=project.color_todo,
             color_doing=project.color_doing,
             color_done=project.color_done,
+            label_todo=project.label_todo,
+            label_doing=project.label_doing,
+            label_done=project.label_done,
             created_at=project.created_at,
         )
 

@@ -718,6 +718,9 @@ def _to_project(model: ProjectModel) -> Project:
         color_todo=model.color_todo,
         color_doing=model.color_doing,
         color_done=model.color_done,
+        label_todo=model.label_todo,
+        label_doing=model.label_doing,
+        label_done=model.label_done,
         created_at=model.created_at.astimezone(UTC),
     )
 
@@ -756,6 +759,9 @@ class SqlAlchemyProjectRepository:
                 color_todo=project.color_todo,
                 color_doing=project.color_doing,
                 color_done=project.color_done,
+                label_todo=project.label_todo,
+                label_doing=project.label_doing,
+                label_done=project.label_done,
                 created_at=project.created_at,
             )
         )
@@ -775,6 +781,9 @@ class SqlAlchemyProjectRepository:
                 color_todo=project.color_todo,
                 color_doing=project.color_doing,
                 color_done=project.color_done,
+                label_todo=project.label_todo,
+                label_doing=project.label_doing,
+                label_done=project.label_done,
             )
         )
         self._session.commit()

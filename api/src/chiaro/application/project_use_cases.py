@@ -4,7 +4,12 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from chiaro.application.ports import ProjectRepository
-from chiaro.domain.entities import Project, normalize_color, normalize_project_name
+from chiaro.domain.entities import (
+    Project,
+    normalize_color,
+    normalize_column_label,
+    normalize_project_name,
+)
 from chiaro.domain.errors import ConflictError, NotFoundError
 
 DEFAULT_MAX_PROJECTS = 10
@@ -72,6 +77,9 @@ class UpdateProject:
         for key in ("color_todo", "color_doing", "color_done"):
             if key in changes:
                 setattr(project, key, normalize_color(changes[key]))
+        for key in ("label_todo", "label_doing", "label_done"):
+            if key in changes:
+                setattr(project, key, normalize_column_label(changes[key]))
         return self._projects.save(project)
 
 

@@ -8,10 +8,24 @@ export interface Project {
   color_todo: string | null;
   color_doing: string | null;
   color_done: string | null;
+  label_todo?: string | null;
+  label_doing?: string | null;
+  label_done?: string | null;
   created_at: string;
 }
 
-export type ProjectChanges = Partial<Pick<Project, "name" | `color_${TaskStatus}`>>;
+export type ProjectChanges = Partial<
+  Pick<Project, "name" | `color_${TaskStatus}` | `label_${TaskStatus}`>
+>;
+
+export function columnLabel(
+  project: Project | null | undefined,
+  status: TaskStatus,
+  fallback: string,
+): string {
+  const custom = project?.[`label_${status}`]?.trim();
+  return custom || fallback;
+}
 
 export function listProjects(): Promise<Project[]> {
   return apiRequest<Project[]>("/projects");

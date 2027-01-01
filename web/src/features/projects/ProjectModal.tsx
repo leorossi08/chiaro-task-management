@@ -6,6 +6,7 @@ import { PROJECT_TEMPLATES, type ProjectTemplate } from "../../shared/lib/projec
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
+import { COLUMNS } from "../tasks/types";
 import type { Project, ProjectChanges } from "./api";
 
 interface ProjectModalProps {
@@ -22,6 +23,9 @@ export function ProjectModal(props: ProjectModalProps) {
   const { mode, project, canDelete, onClose, onCreate, onUpdate, onDelete } = props;
   const { t } = useTranslation();
   const [name, setName] = useState("");
+  const [labelTodo, setLabelTodo] = useState("");
+  const [labelDoing, setLabelDoing] = useState("");
+  const [labelDone, setLabelDone] = useState("");
   const [template, setTemplate] = useState<ProjectTemplate | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,6 +34,9 @@ export function ProjectModal(props: ProjectModalProps) {
   useEffect(() => {
     if (!mode) return;
     setName(mode === "edit" ? project.name || t("projects.defaultName") : "");
+    setLabelTodo(mode === "edit" ? project.label_todo ?? "" : "");
+    setLabelDoing(mode === "edit" ? project.label_doing ?? "" : "");
+    setLabelDone(mode === "edit" ? project.label_done ?? "" : "");
     setTemplate(null);
     setConfirming(false);
     setError(null);
@@ -58,11 +65,25 @@ export function ProjectModal(props: ProjectModalProps) {
     event.preventDefault();
     void run(() => {
       if (mode === "new") return onCreate(name, template?.tasks ?? []);
+      const changes: ProjectChanges = {};
       // The automatic first project keeps its translated name until it is renamed.
-      const unchanged = !project.name && name === t("projects.defaultName");
-      return unchanged ? Promise.resolve() : onUpdate(project.id, { name });
+      const nameUnchanged = !project.name && name === t("projects.defaultName");
+      if (!nameUnchanged && name !== project.name) changes.name = name;
+      const nextTodo = labelTodo.trim() || null;
+      const nextDoing = labelDoing.trim() || null;
+      const nextDone = labelDone.trim() || null;
+      if (nextTodo !== (project.label_todo ?? null)) changes.label_todo = nextTodo;
+      if (nextDoing !== (project.label_doing ?? null)) changes.label_doing = nextDoing;
+      if (nextDone !== (project.label_done ?? null)) changes.label_done = nextDone;
+      return Object.keys(changes).length === 0 ? Promise.resolve() : onUpdate(project.id, changes);
     });
   }
+
+  const labelFields = [
+    { status: "todo" as const, value: labelTodo, set: setLabelTodo },
+    { status: "doing" as const, value: labelDoing, set: setLabelDoing },
+    { status: "done" as const, value: labelDone, set: setLabelDone },
+  ];
 
   return (
     <Modal
@@ -80,6 +101,33 @@ export function ProjectModal(props: ProjectModalProps) {
           maxLength={60}
           autoFocus
         />
+
+        {mode === "edit" ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 font-mono text-xs uppercase tracking-wider text-muted">
+              {t("projects.columnLabels")}
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {labelFields.map(({ status, value, set }) => {
+                const col = COLUMNS.find((c) => c.status === status)!;
+                const fallback = t(col.labelKey);
+                return (
+                  <input
+                    key={status}
+                    id={`project-label-${status}`}
+                    type="text"
+                    aria-label={fallback}
+                    value={value}
+                    onChange={(event) => set(event.target.value)}
+                    placeholder={fallback}
+                    maxLength={24}
+                    className="h-11 sm:h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-base sm:text-sm text-fg placeholder:text-subtle focus:border-fg focus:outline-none"
+                  />
+                );
+              })}
+            </div>
+          </fieldset>
+        ) : null}
 
         {mode === "new" ? (
           <fieldset className="flex flex-col gap-1.5">

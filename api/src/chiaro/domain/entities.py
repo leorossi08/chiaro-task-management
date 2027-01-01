@@ -89,6 +89,20 @@ def normalize_color(raw: str | None) -> str | None:
     return color
 
 
+def normalize_column_label(raw: str | None) -> str | None:
+    """None or blank means "use the translated default label of the column"."""
+    if raw is None:
+        return None
+    label = raw.strip()
+    if not label:
+        return None
+    if len(label) > 24:
+        raise ValidationError(
+            "Column label must be at most 24 characters.", code="invalid_column_label"
+        )
+    return label
+
+
 def normalize_reminders(raw: list[int] | tuple[int, ...]) -> tuple[int, ...]:
     """Minutes before the due date at which the phone warns. Empty means no warning."""
     reminders = tuple(sorted(set(raw)))
@@ -199,6 +213,9 @@ class Project:
     color_todo: str | None = None
     color_doing: str | None = None
     color_done: str | None = None
+    label_todo: str | None = None
+    label_doing: str | None = None
+    label_done: str | None = None
     created_at: datetime = field(default_factory=utc_now)
 
     @classmethod

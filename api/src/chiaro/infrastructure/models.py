@@ -86,6 +86,9 @@ class ProjectModel(Base):
     color_todo: Mapped[str | None] = mapped_column(String(7), nullable=True)
     color_doing: Mapped[str | None] = mapped_column(String(7), nullable=True)
     color_done: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    label_todo: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    label_doing: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    label_done: Mapped[str | None] = mapped_column(String(24), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
