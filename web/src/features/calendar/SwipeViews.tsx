@@ -43,6 +43,8 @@ export function SwipeViews<View extends string>(props: SwipeViewsProps<View>) {
   function down(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "touch" || !event.isPrimary || swipe || !oneColumn()) return;
     const target = event.target as Element;
+    // Swiping horizontally over the month grid turns months instead of switching tabs.
+    if (target.closest("[data-month-grid]") !== null) return;
     sideways.current = false;
     finger.current = {
       id: event.pointerId,
