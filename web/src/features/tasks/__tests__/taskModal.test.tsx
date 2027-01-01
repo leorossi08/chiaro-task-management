@@ -72,7 +72,10 @@ describe("TaskModal", () => {
     await user.click(screen.getByRole("button", { name: /Adicionar lembrete/ }));
     await user.click(button("30 min antes"));
     expect(screen.getByText("Para avisar 30 min antes, escolha a hora do prazo.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Hora do prazo"), { target: { value: "15:00" } });
+    const hourPicker = screen.getByRole("group", { name: "Hora do prazo" });
+    for (let i = 0; i < 6; i += 1) {
+      await user.click(within(hourPicker).getByRole("button", { name: "Aumentar hora" }));
+    }
     await user.click(button("Usar esta hora"));
     expect(chosen()).toEqual([
       expect.stringMatching(/^Na hora.*15:00$/),

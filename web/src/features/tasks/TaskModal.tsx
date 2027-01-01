@@ -11,6 +11,7 @@ import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/rep
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { Modal } from "../../shared/ui/Modal";
+import { TimePicker } from "../../shared/ui/TimePicker";
 import type { Project } from "../projects/api";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { ReminderField } from "./ReminderField";
@@ -280,14 +281,12 @@ export function TaskModal({
               if (!e.target.value) setDueTime("");
             }}
           />
-          <Input
+          <TimePicker
             id="task-due-time"
             label={t("tasks.form.dueTimeLabel")}
-            type="time"
             value={dueTime}
             disabled={!dueDate}
-            onChange={(e) => setDueTime(e.target.value)}
-            className="disabled:opacity-50"
+            onChange={setDueTime}
           />
         </div>
 
