@@ -281,6 +281,7 @@ def update_me(
 
 @router.get("/me/export", response_model=ExportResponse)
 def export_me(
+    request: Request,
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     tasks: Annotated[SqlAlchemyTaskRepository, Depends(get_task_repository)],
@@ -291,6 +292,7 @@ def export_me(
     devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
     factors: Annotated[SqlAlchemyTwoFactorRepository, Depends(get_two_factor_repository)],
 ) -> ExportResponse:
+    request.app.state.export_limiter.hit(str(user_id))
     user = GetProfile(users=users).execute(user_id=user_id)
     factor = factors.get(user_id)
     return ExportResponse(

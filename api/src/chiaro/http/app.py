@@ -63,7 +63,15 @@ def create_app(
     resolved_engine = engine or create_db_engine(resolved_settings.database_url)
     session_factory = create_session_factory(resolved_engine)
 
-    app = FastAPI(title="Chiaro API", version="0.1.0", dependencies=[Depends(check_app_version)])
+    expose_docs = not resolved_settings.vercel
+    app = FastAPI(
+        title="Chiaro API",
+        version="0.1.0",
+        dependencies=[Depends(check_app_version)],
+        docs_url="/docs" if expose_docs else None,
+        redoc_url="/redoc" if expose_docs else None,
+        openapi_url="/openapi.json" if expose_docs else None,
+    )
     app.state.settings = resolved_settings
     app.state.engine = resolved_engine
     app.state.session_factory = session_factory
@@ -104,13 +112,26 @@ def create_app(
     app.state.reset_limiter = RateLimiter(
         session_factory, name="reset", limit=10, window_seconds=15 * 60
     )
+    # Limits bursts against device renewal and full-account data exports.
+    app.state.device_renew_limiter = RateLimiter(
+        session_factory, name="device-renew", limit=20, window_seconds=15 * 60
+    )
+    app.state.export_limiter = RateLimiter(
+        session_factory, name="export", limit=5, window_seconds=60 * 60
+    )
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "If-None-Match",
+            "X-App-Version",
+            "X-Request-ID",
+        ],
         expose_headers=["X-Request-ID", "ETag"],
     )
     app.add_middleware(RequestContextMiddleware)

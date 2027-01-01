@@ -16,7 +16,7 @@ from chiaro.http.dependencies import (
     get_token_service,
     get_user_repository,
 )
-from chiaro.http.routes.auth import limited_code, limited_login
+from chiaro.http.routes.auth import client_ip, limited_code, limited_login
 from chiaro.http.schemas import (
     DeviceSessionResponse,
     LoginRequest,
@@ -77,10 +77,13 @@ def verify_device(
 @router.post("/renew", response_model=DeviceSessionResponse)
 def renew_device(
     body: RenewDeviceRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
     devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
 ) -> DeviceSessionResponse:
+    request.app.state.device_renew_limiter.hit(client_ip(request, settings))
     return _response(RenewDevice(users=users, tokens=tokens, devices=devices).execute(key=body.key))
 
 
