@@ -396,7 +396,6 @@ export const itIT = {
       doneTitle: "Fatto",
       addInColumn: "Nuova attività in {{column}}",
       empty: "Nessuna attività",
-      loadMore: "Carica altre",
       count_one: "{{formattedCount}} attività",
       count_other: "{{formattedCount}} attività",
     },

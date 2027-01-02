@@ -396,7 +396,6 @@ export const enUS = {
       doneTitle: "Done",
       addInColumn: "New task in {{column}}",
       empty: "No tasks",
-      loadMore: "Load more",
       count_one: "{{formattedCount}} task",
       count_other: "{{formattedCount}} tasks",
     },

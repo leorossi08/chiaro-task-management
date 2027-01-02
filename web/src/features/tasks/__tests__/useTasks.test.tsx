@@ -166,36 +166,27 @@ describe("useTasks", () => {
     expect(result.current.columns.done.items).toHaveLength(0);
   });
 
-  it("loads the next page in loadMoreColumn and clears loadingMore on failure", async () => {
-    const t1 = { ...task("doing"), id: "t1", title: "Page 1" };
-    const t2 = { ...task("doing"), id: "t2", title: "Page 2", position: 1 };
-    vi.mocked(api.listTasks).mockImplementation(async ({ status, page } = {}) => {
-      if (status !== "doing") {
-        return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
-      }
-      if (page === 1) {
-        return { items: [t1], total: 3, page: 1, page_size: 20, has_more: true };
-      }
-      if (page === 2) {
-        return { items: [t2], total: 3, page: 2, page_size: 20, has_more: true };
-      }
-      throw new Error("network");
-    });
+  it("reads each column and the trash whole, so no card repeats or goes missing", async () => {
+    const { rerender } = await openBoard();
+    rerender({ filters: { ...board, view: "trash" } });
+    await waitFor(() => expect(api.listTasks).toHaveBeenCalledWith(expect.objectContaining({ deleted: true })));
+    // An account holds at most 100 tasks: one page of 100 is everything.
+    for (const [params] of vi.mocked(api.listTasks).mock.calls) {
+      expect(params).toMatchObject({ page: 1, page_size: 100 });
+    }
+  });
 
+  it("leaves a task edited elsewhere off the board until it reads the board again", async () => {
+    const other = { ...task("todo"), id: "t9", title: "Só no calendário" };
+    vi.mocked(api.updateTask).mockResolvedValue({ ...other, title: "Editada" });
     const { result } = await openBoard();
-    expect(result.current.columns.doing.hasMore).toBe(true);
 
     await act(async () => {
-      await result.current.loadMoreColumn("doing");
+      await result.current.updateTask("t9", { title: "Editada" });
     });
-    expect(result.current.columns.doing.items.map((item) => item.id)).toEqual(["t1", "t2"]);
-    expect(result.current.columns.doing.page).toBe(2);
 
-    await act(async () => {
-      await result.current.loadMoreColumn("doing");
-    });
-    expect(result.current.columns.doing.loadingMore).toBe(false);
-    expect(result.current.toast?.tone).toBe("error");
+    expect(result.current.columns.todo.items).toHaveLength(0);
+    expect(result.current.columns.todo.total).toBe(0);
   });
 
   it("removes a task optimistically on delete and restores it via the undo toast action", async () => {

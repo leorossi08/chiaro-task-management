@@ -10,20 +10,19 @@ import type { CreateTaskPayload, UpdateTaskPayload } from "./api";
 import { useWrites } from "./useWrites";
 import type { Task, TaskFilters, TaskStatus } from "./types";
 
-const COLUMN_PAGE_SIZE = 20;
+// An account holds at most 100 tasks and the API sends up to 100 a page: one page is the whole
+// column. Reading it in parts went wrong as soon as the board changed between them.
+const WHOLE_COLUMN = 100;
 
 export interface ColumnState {
   items: Task[];
   total: number;
-  page: number;
-  hasMore: boolean;
-  loadingMore: boolean;
 }
 
 type ColumnsMap = Record<TaskStatus, ColumnState>;
 
 function emptyColumn(): ColumnState {
-  return { items: [], total: 0, page: 1, hasMore: false, loadingMore: false };
+  return { items: [], total: 0 };
 }
 
 function emptyBoard(): ColumnsMap {
@@ -92,17 +91,11 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
               tag: filters.tag,
               sort: filters.sort,
               page: 1,
-              page_size: COLUMN_PAGE_SIZE,
+              page_size: WHOLE_COLUMN,
             }),
           );
           if (request !== latestRequest.current) return;
-          setTrash({
-            items: res.items,
-            total: res.total,
-            page: res.page,
-            hasMore: res.has_more,
-            loadingMore: false,
-          });
+          setTrash({ items: res.items, total: res.total });
         } else {
           const [todoRes, doingRes, doneRes, tagsRes] = await readSettled(() =>
             Promise.all([
@@ -114,7 +107,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
                 overdue: filters.overdue,
                 sort: filters.sort,
                 page: 1,
-                page_size: COLUMN_PAGE_SIZE,
+                page_size: WHOLE_COLUMN,
               }),
               tasksApi.listTasks({
                 project_id: projectId,
@@ -124,7 +117,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
                 overdue: filters.overdue,
                 sort: filters.sort,
                 page: 1,
-                page_size: COLUMN_PAGE_SIZE,
+                page_size: WHOLE_COLUMN,
               }),
               tasksApi.listTasks({
                 project_id: projectId,
@@ -134,7 +127,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
                 overdue: filters.overdue,
                 sort: filters.sort,
                 page: 1,
-                page_size: COLUMN_PAGE_SIZE,
+                page_size: WHOLE_COLUMN,
               }),
               tasksApi.listTags(projectId),
             ]),
@@ -142,27 +135,9 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
           if (request !== latestRequest.current) return;
 
           setColumns({
-            todo: {
-              items: todoRes.items,
-              total: todoRes.total,
-              page: todoRes.page,
-              hasMore: todoRes.has_more,
-              loadingMore: false,
-            },
-            doing: {
-              items: doingRes.items,
-              total: doingRes.total,
-              page: doingRes.page,
-              hasMore: doingRes.has_more,
-              loadingMore: false,
-            },
-            done: {
-              items: doneRes.items,
-              total: doneRes.total,
-              page: doneRes.page,
-              hasMore: doneRes.has_more,
-              loadingMore: false,
-            },
+            todo: { items: todoRes.items, total: todoRes.total },
+            doing: { items: doingRes.items, total: doingRes.total },
+            done: { items: doneRes.items, total: doneRes.total },
           });
           setTags(tagsRes.tags);
         }
@@ -202,50 +177,6 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     void fetchAll();
   }, [fetchAll, queryKey]);
 
-  const loadMoreColumn = useCallback(
-    async (status: TaskStatus) => {
-      const col = columnsRef.current[status];
-      if (!col.hasMore || col.loadingMore) return;
-      const nextPage = col.page + 1;
-      setColumns((prev) => ({
-        ...prev,
-        [status]: { ...prev[status], loadingMore: true },
-      }));
-      try {
-        const res = await tasksApi.listTasks({
-          project_id: projectId ?? undefined,
-          status,
-          search: filters.search,
-          tag: filters.tag,
-          overdue: filters.overdue,
-          sort: filters.sort,
-          page: nextPage,
-          page_size: COLUMN_PAGE_SIZE,
-        });
-        setColumns((prev) => ({
-          ...prev,
-          [status]: {
-            items: [...prev[status].items, ...res.items],
-            total: res.total,
-            page: res.page,
-            hasMore: res.has_more,
-            loadingMore: false,
-          },
-        }));
-      } catch (err) {
-        setColumns((prev) => ({
-          ...prev,
-          [status]: { ...prev[status], loadingMore: false },
-        }));
-        showToast({
-          text: translateApiError(err, t),
-          tone: "error",
-        });
-      }
-    },
-    [filters.overdue, filters.search, filters.sort, filters.tag, projectId, showToast, t],
-  );
-
   /** The API made the next task of a repetition and may have removed an old one. */
   const showNext = useCallback(
     (nextDueAt: string) => {
@@ -284,9 +215,16 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
   const updateTask = useCallback(
     async (taskId: string, payload: UpdateTaskPayload, quiet = false) => {
       const updated = await write(() => tasksApi.updateTask(taskId, payload));
+      // The calendar also edits tasks of other projects, and of this one not on the board.
+      const onBoard = (["todo", "doing", "done"] as const).some((key) =>
+        columnsRef.current[key].items.some((item) => item.id === taskId),
+      );
+      if (!onBoard && updated.project_id === projectId) {
+        if (taskViewRef.current) void fetchAll(true);
+        else dirtyRef.current = true;
+      }
       setColumns((prev) => {
-        // The calendar also edits tasks of other projects.
-        if (updated.project_id !== projectId) return prev;
+        if (updated.project_id !== projectId || !onBoard) return prev;
         const next: ColumnsMap = {
           todo: { ...prev.todo, items: prev.todo.items.filter((item) => item.id !== taskId) },
           doing: { ...prev.doing, items: prev.doing.items.filter((item) => item.id !== taskId) },
@@ -309,7 +247,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       else if (!quiet) showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
-    [projectId, refreshTags, showNext, showToast, t, write],
+    [fetchAll, projectId, refreshTags, showNext, showToast, t, write],
   );
 
   const moveTaskOptimistic = useCallback(
@@ -504,7 +442,6 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     showToast,
     refresh: () => fetchAll(),
     refreshQuietly,
-    loadMoreColumn,
     createTask,
     updateTask,
     moveTaskOptimistic,

@@ -70,7 +70,6 @@ export function BoardPage() {
     showToast,
     refresh,
     refreshQuietly,
-    loadMoreColumn,
     createTask,
     updateTask,
     moveTaskOptimistic,
@@ -460,7 +459,6 @@ export function BoardPage() {
               onDetails={setDetailsTask}
               onDuplicate={(id) => void duplicateTask(id)}
               onDelete={(task) => void deleteTaskOptimistic(task)}
-              onLoadMore={(status) => void loadMoreColumn(status)}
             />
           )}
         </main>

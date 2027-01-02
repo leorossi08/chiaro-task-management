@@ -70,7 +70,6 @@ interface KanbanBoardProps {
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onLoadMore: (status: TaskStatus) => void;
 }
 
 export function KanbanBoard({
@@ -87,7 +86,6 @@ export function KanbanBoard({
   onDetails,
   onDuplicate,
   onDelete,
-  onLoadMore,
 }: KanbanBoardProps) {
   const { t, i18n } = useTranslation();
   const locale =
@@ -327,7 +325,6 @@ export function KanbanBoard({
               onDetails={onDetails}
               onDuplicate={onDuplicate}
               onDelete={onDelete}
-              onLoadMore={onLoadMore}
               onDismissHint={
                 col.status === hintStatus && !draggingTask ? dragHint.dismiss : undefined
               }
