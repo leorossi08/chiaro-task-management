@@ -4,8 +4,10 @@ import io
 import logging
 import time
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
@@ -137,3 +139,23 @@ def test_the_answer_waits_the_minimum_with_or_without_an_account(
         started = time.monotonic()
         assert ask(api_client, email) == 202
         assert time.monotonic() - started >= 0.3
+
+
+def test_the_wait_holds_no_thread_other_requests_need(
+    api_client: TestClient, outbox: Outbox
+) -> None:
+    """Sync routes share a small pool of threads: a sleeping one would keep them waiting."""
+    api_client.app.state.settings.password_reset_min_seconds = 1.5  # type: ignore[attr-defined]
+    limiter = api_client.portal.call(anyio.to_thread.current_default_thread_limiter)  # type: ignore[union-attr]
+    tokens = limiter.total_tokens
+    limiter.total_tokens = 1
+    try:
+        with ThreadPoolExecutor(1) as pool:
+            asked = pool.submit(ask, api_client)
+            time.sleep(0.3)  # the request for a link is now waiting
+            started = time.monotonic()
+            assert api_client.get("/health").status_code == 200
+            assert time.monotonic() - started < 0.8
+            assert asked.result() == 202
+    finally:
+        limiter.total_tokens = tokens

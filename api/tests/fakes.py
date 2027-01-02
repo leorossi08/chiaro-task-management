@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from chiaro.domain.entities import Task, TaskSort, TaskStatus, User
+from chiaro.domain.entities import LoginSession, Task, TaskSort, TaskStatus, User
 from chiaro.domain.filters import TaskPage, TaskQuery
 
 _MAX_DATETIME = datetime(9999, 12, 31, tzinfo=UTC)
@@ -215,3 +215,30 @@ class InMemoryTaskRepository:
         if sort == TaskSort.TITLE_ASC:
             return sorted(tasks, key=lambda t: (t.title.lower(), t.created_at))
         return sorted(tasks, key=lambda t: (t.position, t.created_at))
+
+
+class FakeHasher:
+    def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    def verify(self, password: str, password_hash: str) -> bool:
+        return password_hash == f"hashed:{password}"
+
+
+class FakeSessions:
+    def __init__(self) -> None:
+        self.active: dict[UUID, UUID] = {}
+
+    def start(self, user_id: UUID) -> UUID:
+        session_id = uuid4()
+        self.active[session_id] = user_id
+        return session_id
+
+    def find_user(self, session_id: UUID) -> UUID | None:
+        return self.active.get(session_id)
+
+    def end(self, session_id: UUID) -> None:
+        self.active.pop(session_id, None)
+
+    def list_active(self, user_id: UUID) -> list[LoginSession]:
+        raise NotImplementedError

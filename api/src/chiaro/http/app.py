@@ -108,12 +108,12 @@ def create_app(
     app.state.register_limiter = RateLimiter(
         session_factory, name="register", limit=10, window_seconds=60 * 60
     )
-    # Sign-up e-mails to one address. Apart from the password ones, so that asking for sign-ups
-    # on someone's address does not keep them from recovering their password.
     # Opening sign-up links, per IP: each one that passes costs a password hash.
     app.state.signup_confirm_limiter = RateLimiter(
         session_factory, name="signup-confirm", limit=20, window_seconds=15 * 60
     )
+    # Sign-up e-mails to one address. Apart from the password ones, so that asking for sign-ups
+    # on someone's address does not keep them from recovering their password.
     app.state.signup_email_limiter = RateLimiter(
         session_factory, name="signup-email", limit=3, window_seconds=60 * 60
     )

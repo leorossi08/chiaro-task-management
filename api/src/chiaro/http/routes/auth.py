@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
-from time import monotonic, sleep
+from time import monotonic
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from chiaro.application.auth_use_cases import (
@@ -235,7 +237,7 @@ def verify_login(
 
 
 @router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)
-def forgot_password(
+async def forgot_password(
     body: ForgotPasswordRequest,
     request: Request,
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -245,15 +247,20 @@ def forgot_password(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> None:
     started = monotonic()
-    # Counted before looking the account up, so the limit is the same for any address.
-    request.app.state.forgot_ip_limiter.hit(client_ip(request, settings))
-    request.app.state.forgot_account_limiter.hit(str(body.email).strip().lower())
-    use_case = RequestPasswordReset(users, resets, email, app_url=settings.app_url)
-    use_case.execute(email=str(body.email), language=body.language)
-    # The wait holds no database connection: without an account the lookup left one open.
-    session.rollback()
+
+    def ask() -> None:
+        # Counted before looking the account up, so the limit is the same for any address.
+        request.app.state.forgot_ip_limiter.hit(client_ip(request, settings))
+        request.app.state.forgot_account_limiter.hit(str(body.email).strip().lower())
+        use_case = RequestPasswordReset(users, resets, email, app_url=settings.app_url)
+        use_case.execute(email=str(body.email), language=body.language)
+        # The wait holds no database connection: without an account the lookup left one open.
+        session.rollback()
+
+    # The database and the e-mail block, so they run on a thread; the wait holds none.
+    await run_in_threadpool(ask)
     # Sending is slow; without this the response time would reveal who has an account.
-    sleep(max(0.0, settings.password_reset_min_seconds - (monotonic() - started)))
+    await asyncio.sleep(max(0.0, settings.password_reset_min_seconds - (monotonic() - started)))
 
 
 @router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)

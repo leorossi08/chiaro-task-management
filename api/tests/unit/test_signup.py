@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from tests.fakes import InMemoryUserRepository
-from tests.unit.test_use_cases import FakeHasher, FakeSessions
+from tests.fakes import FakeHasher, FakeSessions, InMemoryUserRepository
 
 from chiaro.application.signup import ConfirmSignup, Message, RequestSignup
 from chiaro.domain.entities import User
