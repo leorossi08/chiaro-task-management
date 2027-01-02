@@ -165,4 +165,56 @@ describe("useTasks", () => {
     );
     expect(result.current.columns.done.items).toHaveLength(0);
   });
+
+  it("loads the next page in loadMoreColumn and clears loadingMore on failure", async () => {
+    const t1 = { ...task("doing"), id: "t1", title: "Page 1" };
+    const t2 = { ...task("doing"), id: "t2", title: "Page 2", position: 1 };
+    vi.mocked(api.listTasks).mockImplementation(async ({ status, page } = {}) => {
+      if (status !== "doing") {
+        return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
+      }
+      if (page === 1) {
+        return { items: [t1], total: 3, page: 1, page_size: 20, has_more: true };
+      }
+      if (page === 2) {
+        return { items: [t2], total: 3, page: 2, page_size: 20, has_more: true };
+      }
+      throw new Error("network");
+    });
+
+    const { result } = await openBoard();
+    expect(result.current.columns.doing.hasMore).toBe(true);
+
+    await act(async () => {
+      await result.current.loadMoreColumn("doing");
+    });
+    expect(result.current.columns.doing.items.map((item) => item.id)).toEqual(["t1", "t2"]);
+    expect(result.current.columns.doing.page).toBe(2);
+
+    await act(async () => {
+      await result.current.loadMoreColumn("doing");
+    });
+    expect(result.current.columns.doing.loadingMore).toBe(false);
+    expect(result.current.toast?.tone).toBe("error");
+  });
+
+  it("removes a task optimistically on delete and restores it via the undo toast action", async () => {
+    const current = task("doing");
+    vi.mocked(api.deleteTask).mockResolvedValueOnce(current);
+    vi.mocked(api.restoreTask).mockResolvedValueOnce(current);
+
+    const { result } = await openBoard();
+    await act(async () => {
+      await result.current.deleteTaskOptimistic(current);
+    });
+
+    expect(result.current.columns.doing.items).toHaveLength(0);
+    expect(result.current.toast?.onAction).toBeTypeOf("function");
+
+    await act(async () => {
+      result.current.toast?.onAction?.();
+    });
+    expect(api.restoreTask).toHaveBeenCalledWith("t1");
+    await waitFor(() => expect(result.current.columns.doing.items).toHaveLength(1));
+  });
 });
