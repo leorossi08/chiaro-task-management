@@ -10,9 +10,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from chiaro.domain.errors import TooManyAttemptsError
 from chiaro.infrastructure.models import AuthAttemptModel
 
-# No window is longer than this, so older rows can always be removed.
-_RETENTION = timedelta(hours=1)
-
 
 def _digest(key: str) -> str:
     # Keys contain e-mails and IPs: store only their hash.
@@ -43,9 +40,6 @@ class RateLimiter:
         with self._sessions.begin() as session:
             # Serializes parallel attempts on the same key until the transaction ends.
             session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": digest})
-            session.execute(
-                delete(AuthAttemptModel).where(AuthAttemptModel.created_at < now - _RETENTION)
-            )
             recent = session.scalar(
                 select(func.count()).where(
                     AuthAttemptModel.key_hash == digest,
