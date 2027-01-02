@@ -28,8 +28,13 @@ export function Footer({
           <span className="text-muted">{t("app.brand")}</span>
           <span className="text-faint">·</span>
           <span>{t("app.version")}</span>
-          <span className="hidden text-faint md:inline">·</span>
-          <span className="hidden font-sans text-subtle md:inline">{t("app.tagline")}</span>
+          {/* The minimal footer goes with a page that already says it. */}
+          {minimal ? null : (
+            <>
+              <span className="hidden text-faint md:inline">·</span>
+              <span className="hidden font-sans text-subtle md:inline">{t("app.tagline")}</span>
+            </>
+          )}
         </div>
 
         {!minimal ? (

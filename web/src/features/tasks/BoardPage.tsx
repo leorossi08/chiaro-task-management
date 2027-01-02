@@ -583,7 +583,7 @@ export function BoardPage() {
                         selectMobileColumn(col.status);
                       }
                     }}
-                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[7px] px-1.5 font-mono text-[11.5px] uppercase tracking-wider transition-colors cursor-pointer touch-manipulation ${
+                    className={`flex min-h-11 items-center justify-center gap-1 rounded-[7px] px-1 py-1 font-mono text-[11px] uppercase leading-tight tracking-normal transition-colors cursor-pointer touch-manipulation ${
                       selected
                         ? "bg-fg font-medium text-bg"
                         : opening?.status === col.status
@@ -596,7 +596,8 @@ export function BoardPage() {
                         selected ? "h-2.5 w-2.5" : "h-2 w-2"
                       }`}
                     />
-                    <span className="truncate">
+                    {/* Names typed by the person wrap onto a second line instead of being cut. */}
+                    <span className="line-clamp-2 min-w-0 break-words">
                       {columnLabel(projects.current, col.status, t(col.labelKey))}
                     </span>
                     <span className={selected ? "text-bg/70" : "text-faint"}>

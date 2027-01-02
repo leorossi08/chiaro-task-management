@@ -23,7 +23,7 @@ test("verificação em duas etapas: ativar, entrar com código, confiar no naveg
 
   async function signIn() {
     await page.getByLabel("E-mail").fill(email);
-    await page.getByLabel("Senha").fill(password);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar no quadro" }).click();
   }
   async function signOut() {
@@ -32,17 +32,17 @@ test("verificação em duas etapas: ativar, entrar com código, confiar no naveg
   }
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("tab", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Duas Etapas");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Criar conta" }).last().click();
+  await page.getByLabel("Senha", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(board).toBeVisible();
 
   // Turn it on
   await page.getByRole("button", { name: "Abrir perfil" }).first().click();
   await page.getByRole("button", { name: "Ativar", exact: true }).click();
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("img", { name: "Leia esta imagem" })).toBeVisible();
   const secret = (await page.getByRole("dialog").locator("code").innerText()).replaceAll(" ", "");
@@ -87,7 +87,7 @@ test("verificação em duas etapas: ativar, entrar com código, confiar no naveg
   await page.getByRole("button", { name: "Remover" }).click();
   await expect(page.getByText("Navegadores de confiança")).toHaveCount(0);
   await page.getByRole("button", { name: "Excluir conta" }).click();
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Excluir definitivamente" }).click();
   await expect(page.getByRole("alert")).toContainText("Digite também o código");
   await page.getByRole("button", { name: "Usar um código de recuperação" }).click();

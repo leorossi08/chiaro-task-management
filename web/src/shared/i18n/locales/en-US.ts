@@ -13,15 +13,15 @@ export const enUS = {
     groupLabel: "Select language",
     ptBR: {
       short: "PT",
-      label: "Portuguese (Brazil)",
+      label: "Português (Brasil)",
     },
     enUS: {
       short: "EN",
-      label: "English (United States)",
+      label: "English (US)",
     },
     itIT: {
       short: "IT",
-      label: "Italian (Italy)",
+      label: "Italiano (Italia)",
     },
   },
   common: {
@@ -64,6 +64,7 @@ export const enUS = {
     shortcutsHint: "Shortcuts (?)",
   },
   auth: {
+    tablistLabel: "Sign in or create an account",
     login: {
       tab: "Sign in",
       submit: "Sign in to board",
@@ -88,6 +89,8 @@ export const enUS = {
       done: "Password changed. Sign in with the new one.",
     },
     fields: {
+      showPassword: "Show password",
+      hidePassword: "Hide password",
       name: "Name",
       namePlaceholder: "Your name",
       email: "Email",
@@ -143,6 +146,8 @@ export const enUS = {
     title: "Privacy notice",
     signupNotice:
       "Demo project: do not enter sensitive data. Accounts unused for 90 days are deleted. By creating an account you state that you read the privacy notice.",
+    /** The part of signupNotice that opens the notice on the site. */
+    signupNoticeLink: "privacy notice",
     yourData: "Your data",
     export: "Download my data",
     deleteAccount: "Delete account",

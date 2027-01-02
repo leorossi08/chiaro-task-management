@@ -15,11 +15,11 @@ export const ptBR = {
     },
     enUS: {
       short: "EN",
-      label: "Inglês (Estados Unidos)",
+      label: "English (US)",
     },
     itIT: {
       short: "IT",
-      label: "Italiano (Itália)",
+      label: "Italiano (Italia)",
     },
   },
   common: {
@@ -62,6 +62,7 @@ export const ptBR = {
     shortcutsHint: "Atalhos (?)",
   },
   auth: {
+    tablistLabel: "Entrar ou criar conta",
     login: {
       tab: "Entrar",
       submit: "Entrar no quadro",
@@ -86,6 +87,8 @@ export const ptBR = {
       done: "Senha alterada. Entre com a nova.",
     },
     fields: {
+      showPassword: "Mostrar senha",
+      hidePassword: "Ocultar senha",
       name: "Nome",
       namePlaceholder: "Seu nome",
       email: "E-mail",
@@ -141,6 +144,8 @@ export const ptBR = {
     title: "Aviso de privacidade",
     signupNotice:
       "Projeto de demonstração: não coloque dados sensíveis. Contas sem uso por 90 dias são apagadas. Ao criar a conta, você declara ter lido o aviso de privacidade.",
+    /** The part of signupNotice that opens the notice on the site. */
+    signupNoticeLink: "aviso de privacidade",
     yourData: "Seus dados",
     export: "Baixar meus dados",
     deleteAccount: "Excluir conta",
