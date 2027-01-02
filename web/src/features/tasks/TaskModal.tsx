@@ -11,6 +11,7 @@ import { parseTask } from "../../shared/lib/parseTask";
 import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
+import { isTouchPrimary } from "../../shared/lib/pointer";
 import { Modal } from "../../shared/ui/Modal";
 import { TimePicker } from "../../shared/ui/TimePicker";
 import { columnLabel, type Project } from "../projects/api";
@@ -193,7 +194,8 @@ export function TaskModal({
           placeholder={t(task ? "tasks.form.titlePlaceholder" : "tasks.form.titleExample")}
           required
           maxLength={160}
-          autoFocus
+          // Who opens a task to change its column or date must not get the keyboard.
+          autoFocus={!task || !isTouchPrimary()}
         />
 
         {read ? (

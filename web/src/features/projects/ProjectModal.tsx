@@ -5,6 +5,7 @@ import { getActiveLanguage } from "../../shared/i18n/index";
 import { PROJECT_TEMPLATES, type ProjectTemplate } from "../../shared/lib/projectTemplates";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
+import { isTouchPrimary } from "../../shared/lib/pointer";
 import { Modal } from "../../shared/ui/Modal";
 import { COLUMNS } from "../tasks/types";
 import type { Project, ProjectChanges } from "./api";
@@ -99,7 +100,7 @@ export function ProjectModal(props: ProjectModalProps) {
           onChange={(event) => setName(event.target.value)}
           required
           maxLength={60}
-          autoFocus
+          autoFocus={mode === "new" || !isTouchPrimary()}
         />
 
         {mode === "edit" ? (

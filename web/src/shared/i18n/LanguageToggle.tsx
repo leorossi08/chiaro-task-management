@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { changeAppLanguage, getActiveLanguage, isSupportedLanguage, type AppLanguage } from "./index";
@@ -130,7 +131,10 @@ export function LanguageToggle({ fullLabels = false }: LanguageToggleProps) {
           >
             <option.Flag />
             {fullLabels ? (
-              <span>{t(option.labelKey)}</span>
+              <>
+                <span>{t(option.labelKey)}</span>
+                {isActive ? <Check className="ml-auto h-4 w-4" aria-hidden="true" /> : null}
+              </>
             ) : (
               <span className="hidden sm:inline">{t(option.shortKey)}</span>
             )}

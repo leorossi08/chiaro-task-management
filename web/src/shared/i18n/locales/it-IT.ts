@@ -13,11 +13,11 @@ export const itIT = {
     groupLabel: "Seleziona la lingua",
     ptBR: {
       short: "PT",
-      label: "Portoghese (Brasile)",
+      label: "Português (Brasil)",
     },
     enUS: {
       short: "EN",
-      label: "Inglese (Stati Uniti)",
+      label: "English (US)",
     },
     itIT: {
       short: "IT",
@@ -64,6 +64,7 @@ export const itIT = {
     shortcutsHint: "Scorciatoie (?)",
   },
   auth: {
+    tablistLabel: "Accedi o crea un account",
     login: {
       tab: "Accedi",
       submit: "Accedi alla bacheca",
@@ -88,6 +89,8 @@ export const itIT = {
       done: "Password cambiata. Accedi con quella nuova.",
     },
     fields: {
+      showPassword: "Mostra password",
+      hidePassword: "Nascondi password",
       name: "Nome",
       namePlaceholder: "Il tuo nome",
       email: "E-mail",
@@ -143,6 +146,8 @@ export const itIT = {
     title: "Informativa sulla privacy",
     signupNotice:
       "Progetto dimostrativo: non inserire dati sensibili. Gli account inutilizzati per 90 giorni vengono eliminati. Creando un account dichiari di aver letto l'informativa sulla privacy.",
+    /** The part of signupNotice that opens the notice on the site. */
+    signupNoticeLink: "informativa sulla privacy",
     yourData: "I tuoi dati",
     export: "Scarica i miei dati",
     deleteAccount: "Elimina account",

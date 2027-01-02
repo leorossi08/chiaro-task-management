@@ -215,8 +215,8 @@ export function TaskCard({
 
       <ChecklistProgress description={task.description} />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
+      {projectName || task.tags.length > 0 || formattedDue || task.repeat ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
           {projectName ? (
             <span className="inline-flex items-center gap-1">
               <Folder className="h-3 w-3 text-subtle" />
@@ -248,9 +248,12 @@ export function TaskCard({
           ) : null}
           {task.repeat ? <RepeatSign rule={task.repeat} locale={locale} /> : null}
         </div>
+      ) : null}
 
+      {/* Always a row of its own, with deleting apart from the rest. */}
+      <div className="hover-actions mt-2 -mb-1.5 transition-opacity">
         <div
-          className="hover-actions flex items-center gap-1 transition-opacity"
+          className="flex items-center gap-1"
           onPointerDown={stopDragPropagation}
           onMouseDown={stopDragPropagation}
         >
@@ -288,7 +291,7 @@ export function TaskCard({
             onClick={() => onDelete(task)}
             aria-label={t("tasks.card.deleteLabel", { title: task.title })}
             title={t("tasks.card.deleteTitle")}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-muted hover:bg-danger-bg hover:text-danger cursor-pointer touch-manipulation"
+            className="ml-auto inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[6px] text-muted hover:bg-danger-bg hover:text-danger cursor-pointer touch-manipulation"
           >
             <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>

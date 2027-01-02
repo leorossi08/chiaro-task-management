@@ -1,5 +1,7 @@
-import { ReminderPicker } from "../../features/auth/ReminderPicker";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../features/auth/AuthContext";
+import { ReminderPicker } from "../../features/auth/ReminderPicker";
 import { LanguageToggle } from "../i18n/LanguageToggle";
 import { FontSizePicker } from "../theme/FontSizePicker";
 import { ScenePicker } from "../theme/ScenePicker";
@@ -12,23 +14,42 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <h3 className="mb-2 text-sm font-medium text-fg">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
 
   return (
     <Modal open={open} title={t("navigation.settings")} onClose={onClose}>
-      <h3 className="mb-2 text-sm font-medium text-fg">{t("language.title")}</h3>
-      <LanguageToggle fullLabels />
-      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.background")}</h3>
-      <TonePicker />
-      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.scene")}</h3>
-      <ScenePicker />
-      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.fontSize")}</h3>
-      <FontSizePicker />
-      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("timePicker.format")}</h3>
-      <TimeFormatPicker />
-      <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("tasks.reminder.title")}</h3>
-      <ReminderPicker />
+      <Section title={t("language.title")}>
+        <LanguageToggle fullLabels />
+      </Section>
+      <Section title={t("theme.title")}>
+        <TonePicker />
+      </Section>
+      <Section title={t("theme.scene")}>
+        <ScenePicker />
+      </Section>
+      <Section title={t("theme.fontSize")}>
+        <FontSizePicker />
+      </Section>
+      <Section title={t("timePicker.format")}>
+        <TimeFormatPicker />
+      </Section>
+      {/* Reminders belong to the account. Without one, the title would stand alone. */}
+      {user !== null ? (
+        <Section title={t("tasks.reminder.title")}>
+          <ReminderPicker />
+        </Section>
+      ) : null}
     </Modal>
   );
 }

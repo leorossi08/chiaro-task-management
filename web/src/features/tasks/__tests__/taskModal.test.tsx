@@ -194,4 +194,30 @@ describe("TaskModal", () => {
     expect(link()?.getAttribute("href")).toContain("dates=20261231%2F20270101");
     expect(link()?.getAttribute("rel")).toBe("noopener noreferrer");
   });
+
+  it("does not call the keyboard when editing on a touch screen", () => {
+    const existing = {
+      id: "t1",
+      title: "Antiga",
+      description: "",
+      status: "todo",
+      due_at: null,
+      tags: [],
+      repeat: null,
+      reminders: null,
+    } as unknown as Task;
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(pointer: coarse)",
+    })) as typeof window.matchMedia;
+    try {
+      renderModal(existing);
+      expect(document.querySelector("#task-title")).not.toHaveFocus();
+      cleanup();
+      renderModal();
+      expect(document.querySelector("#task-title")).toHaveFocus();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
 });

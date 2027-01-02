@@ -3,13 +3,14 @@ import { LanguageToggle } from "../../shared/i18n/LanguageToggle";
 import { ThemeToggle } from "../../shared/theme/ThemeToggle";
 import { Modal } from "../../shared/ui/Modal";
 import { Logo } from "../../shared/ui/Logo";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../../shared/i18n/errors";
 import { ApiError } from "../../shared/lib/api";
 import { Footer } from "../../shared/layout/Footer";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
+import { PasswordInput } from "../../shared/ui/PasswordInput";
 import { forgotPassword } from "./api";
 import { useAuth } from "./AuthContext";
 import { CodeStep } from "./CodeStep";
@@ -42,6 +43,15 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
     setNotice(null);
   }
 
+  /** Arrows move between the two tabs, as in any tab list. */
+  function handleTabKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = mode === "login" ? "register" : "login";
+    show(next);
+    document.getElementById(`auth-tab-${next}`)?.focus();
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -64,30 +74,29 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
     }
   }
 
+  const [noticeBefore, noticeAfter] = t("privacy.signupNotice").split(t("privacy.signupNoticeLink"));
+
   return (
     <div className="scene-page flex min-h-[100dvh] flex-col bg-bg text-fg">
-      <header className="shrink-0 border-b border-line bg-bg/95 pt-safe">
-        <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <div className="flex items-center gap-1.5">
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label={t("navigation.settings")}
-              title={t("navigation.settings")}
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-[8px] border border-line text-muted hover:border-faint hover:text-fg sm:h-8 sm:w-8"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
-          </div>
+      <header className="shrink-0 pt-safe">
+        <div className="flex h-14 w-full items-center justify-end gap-1.5 px-4 sm:px-6">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label={t("navigation.settings")}
+            title={t("navigation.settings")}
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-[8px] border border-line text-muted hover:border-faint hover:text-fg sm:h-8 sm:w-8"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 pt-1 pb-6 sm:py-4">
         <div className="w-full max-w-sm">
-          <div className="mb-6 text-center sm:mb-8">
-            <h1>
+          <div className="mb-5 text-center sm:mb-6">
+            <h1 aria-label={t("app.brand")}>
               <Logo variant="stacked" className="text-4xl" animated />
             </h1>
             <p className="mt-1.5 text-sm text-muted">{t("app.tagline")}</p>
@@ -98,26 +107,39 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
               <CodeStep challenge={challenge} onLeave={leaveCode} />
             ) : (
               <>
-                <div className="mb-5 sm:mb-6 flex gap-2 border-b border-line pb-4">
-                  <Button
-                    variant={mode === "login" ? "primary" : "secondary"}
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => show("login")}
+                {mode === "forgot" ? null : (
+                  <div
+                    role="tablist"
+                    aria-label={t("auth.tablistLabel")}
+                    onKeyDown={handleTabKey}
+                    className="mb-5 flex gap-2 border-b border-line pb-4"
                   >
-                    {t("auth.login.tab")}
-                  </Button>
-                  <Button
-                    variant={mode === "register" ? "primary" : "secondary"}
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => show("register")}
-                  >
-                    {t("auth.register.tab")}
-                  </Button>
-                </div>
+                    {(["login", "register"] as const).map((tab) => (
+                      <Button
+                        key={tab}
+                        id={`auth-tab-${tab}`}
+                        role="tab"
+                        aria-selected={mode === tab}
+                        aria-controls="auth-panel"
+                        tabIndex={mode === tab ? 0 : -1}
+                        variant={mode === tab ? "primary" : "secondary"}
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => show(tab)}
+                      >
+                        {t(`auth.${tab}.tab`)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
 
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex flex-col gap-4"
+                  {...(mode === "forgot"
+                    ? {}
+                    : { id: "auth-panel", role: "tabpanel", "aria-labelledby": `auth-tab-${mode}` })}
+                >
                   {mode === "register" ? (
                     <Input
                       id="auth-name"
@@ -146,10 +168,11 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
                   {mode === "forgot" ? (
                     <p className="text-xs text-muted">{t("auth.forgot.hint")}</p>
                   ) : (
-                    <Input
+                    <PasswordInput
+                      // Each tab starts with the password hidden again.
+                      key={mode}
                       id="auth-password"
                       label={t("auth.fields.password")}
-                      type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={
@@ -164,7 +187,21 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
                   )}
 
                   {mode === "register" ? (
-                    <p className="text-xs text-muted">{t("privacy.signupNotice")}</p>
+                    <p className="text-xs text-muted">
+                      {noticeBefore}
+                      {noticeAfter === undefined ? null : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPrivacyOpen(true)}
+                            className="cursor-pointer underline underline-offset-2 hover:text-fg"
+                          >
+                            {t("privacy.signupNoticeLink")}
+                          </button>
+                          {noticeAfter}
+                        </>
+                      )}
+                    </p>
                   ) : null}
 
                   {notice ? (
@@ -197,7 +234,7 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
                   <button
                     type="button"
                     onClick={() => show(mode === "login" ? "forgot" : "login")}
-                    className="mt-4 w-full cursor-pointer text-center text-xs text-muted underline hover:text-fg"
+                    className="mt-2 min-h-11 w-full cursor-pointer touch-manipulation text-center text-xs text-muted underline hover:text-fg sm:mt-4 sm:min-h-0"
                   >
                     {mode === "login" ? t("auth.forgot.link") : t("auth.forgot.back")}
                   </button>
@@ -208,7 +245,7 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
-              className="mt-4 w-full cursor-pointer text-center text-xs text-muted underline hover:text-fg"
+              className="mt-1 min-h-11 w-full cursor-pointer touch-manipulation text-center text-xs text-muted underline hover:text-fg sm:mt-4 sm:min-h-0"
             >
               {t("privacy.title")}
             </button>

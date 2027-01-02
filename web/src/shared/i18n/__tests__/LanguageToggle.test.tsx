@@ -44,7 +44,7 @@ describe("LanguageToggle", () => {
       </I18nextProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Italiano (Itália)" }));
+    await user.click(screen.getByRole("button", { name: "Italiano (Italia)" }));
 
     expect(screen.getByRole("group", { name: "Seleziona la lingua" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Italiano (Italia)" })).toHaveAttribute(
@@ -54,6 +54,21 @@ describe("LanguageToggle", () => {
     expect(readSavedLanguage()).toBe("it-IT");
     expect(document.documentElement.lang).toBe("it-IT");
   });
+
+  it.each(["pt-BR", "en-US", "it-IT"] as const)(
+    "writes each language in its own words when the site is in %s",
+    async (language) => {
+      await changeAppLanguage(language);
+      render(
+        <I18nextProvider i18n={i18n}>
+          <LanguageToggle fullLabels />
+        </I18nextProvider>,
+      );
+      for (const name of ["Português (Brasil)", "English (US)", "Italiano (Italia)"]) {
+        expect(screen.getByRole("button", { name })).toHaveTextContent(name);
+      }
+    },
+  );
 
   it("supports keyboard-only navigation and activation", async () => {
     const user = userEvent.setup();

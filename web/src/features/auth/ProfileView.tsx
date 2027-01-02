@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { getActiveLanguage, isSupportedLanguage } from "../../shared/i18n";
 import { translateApiError } from "../../shared/i18n/errors";
 import { LanguageFlag, LanguageToggle } from "../../shared/i18n/LanguageToggle";
-import { setTheme, useScene, useTheme } from "../../shared/theme/theme";
+import { useScene, useTheme } from "../../shared/theme/theme";
 import { FontSizePicker } from "../../shared/theme/FontSizePicker";
 import { SceneIcon } from "../../shared/theme/SceneIcon";
 import { ScenePicker } from "../../shared/theme/ScenePicker";
@@ -64,7 +64,7 @@ interface ProfileViewProps {
 export function ProfileView({ onUpdated }: ProfileViewProps) {
   const { user, updateName, logout } = useAuth();
   const { t, i18n } = useTranslation();
-  const { theme, tone } = useTheme();
+  const { tone } = useTheme();
   const scene = useScene();
   const language = isSupportedLanguage(i18n.language) ? i18n.language : getActiveLanguage();
   const [picking, setPicking] = useState<"appearance" | "language" | null>(null);
@@ -187,28 +187,8 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
         onClose={closePicker}
       >
         <h3 className="mb-2 text-sm font-medium text-fg">{t("theme.title")}</h3>
-        <div
-          role="group"
-          aria-label={t("theme.title")}
-          className="grid grid-cols-2 gap-1 rounded-[8px] border border-line bg-surface p-1"
-        >
-          {(["light", "dark"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={theme === value}
-              onClick={() => setTheme(value)}
-              className={`h-10 rounded-[6px] text-sm font-medium transition-colors cursor-pointer touch-manipulation ${
-                theme === value ? "bg-fg text-bg" : "text-muted hover:text-fg"
-              }`}
-            >
-              {t(`theme.${value}`)}
-            </button>
-          ))}
-        </div>
-        <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.background")}</h3>
         <TonePicker />
-        <h3 className="mt-5 mb-2 text-sm font-medium text-fg">{t("theme.scene")}</h3>
+        <h3 className="mt-4 mb-2 border-t border-line pt-4 text-sm font-medium text-fg">{t("theme.scene")}</h3>
         <ScenePicker />
       </Modal>
       <Modal open={picking === "language"} title={t("language.title")} onClose={closePicker}>
@@ -216,7 +196,7 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
       </Modal>
 
       {/* Font size */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
         <span className="font-mono text-xs uppercase tracking-wider text-muted">
           {t("theme.fontSize")}
         </span>
@@ -224,7 +204,7 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
       </div>
 
       {/* Time format */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
         <span className="font-mono text-xs uppercase tracking-wider text-muted">
           {t("timePicker.format")}
         </span>
@@ -232,7 +212,7 @@ export function ProfileView({ onUpdated }: ProfileViewProps) {
       </div>
 
       {/* Reminders */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
         <span className="font-mono text-xs uppercase tracking-wider text-muted">
           {t("tasks.reminder.title")}
         </span>
