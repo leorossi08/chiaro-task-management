@@ -3,7 +3,12 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
-from tests.fakes import InMemoryTaskRepository, InMemoryUserRepository
+from tests.fakes import (
+    FakeHasher,
+    FakeSessions,
+    InMemoryTaskRepository,
+    InMemoryUserRepository,
+)
 
 from chiaro.application.auth_use_cases import (
     GetProfile,
@@ -23,16 +28,8 @@ from chiaro.application.task_use_cases import (
     RestoreTask,
     UpdateTask,
 )
-from chiaro.domain.entities import LoginSession, TaskStatus
+from chiaro.domain.entities import TaskStatus
 from chiaro.domain.errors import ConflictError, NotFoundError, UnauthorizedError
-
-
-class FakeHasher:
-    def hash(self, password: str) -> str:
-        return f"hashed:{password}"
-
-    def verify(self, password: str, password_hash: str) -> bool:
-        return password_hash == f"hashed:{password}"
 
 
 class FakeTokens:
@@ -42,25 +39,6 @@ class FakeTokens:
 
     def read_session_id(self, token: str) -> UUID:
         return UUID(token)
-
-
-class FakeSessions:
-    def __init__(self) -> None:
-        self.active: dict[UUID, UUID] = {}
-
-    def start(self, user_id: UUID) -> UUID:
-        session_id = uuid4()
-        self.active[session_id] = user_id
-        return session_id
-
-    def find_user(self, session_id: UUID) -> UUID | None:
-        return self.active.get(session_id)
-
-    def end(self, session_id: UUID) -> None:
-        self.active.pop(session_id, None)
-
-    def list_active(self, user_id: UUID) -> list[LoginSession]:
-        raise NotImplementedError
 
 
 class NoSecondStep:
