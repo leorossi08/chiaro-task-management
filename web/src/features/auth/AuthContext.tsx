@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { setSessionExpiredHandler } from "../../shared/lib/api";
 import * as authApi from "./api";
 import type { User } from "./api";
 import { forgetAccount } from "./localData";
@@ -13,6 +14,7 @@ import { forgetAccount } from "./localData";
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  sessionExpired: boolean;
   /** Rejects with `mfa_required` and a challenge when a code is also needed. */
   login: (email: string, password: string) => Promise<void>;
   verifyLogin: (challenge: string, code: string, trustBrowser: boolean) => Promise<void>;
@@ -28,6 +30,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,25 +50,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      setUser((current) => {
+        if (!current) return current;
+        setSessionExpired(true);
+        return null;
+      });
+    });
+    return () => setSessionExpiredHandler(null);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const logged = await authApi.login({ email, password });
+    setSessionExpired(false);
     setUser(logged);
   }, []);
 
   const verifyLogin = useCallback(
     async (challenge: string, code: string, trustBrowser: boolean) => {
-      setUser(await authApi.verifyLogin({ challenge, code, trust_browser: trustBrowser }));
+      const logged = await authApi.verifyLogin({ challenge, code, trust_browser: trustBrowser });
+      setSessionExpired(false);
+      setUser(logged);
     },
     [],
   );
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const created = await authApi.register({ name, email, password });
+    setSessionExpired(false);
     setUser(created);
   }, []);
 
   const logout = useCallback(async () => {
     await authApi.logout();
+    setSessionExpired(false);
     setUser(null);
   }, []);
 
@@ -83,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (password: string, code?: string) => {
       await authApi.deleteAccount({ password, code });
       if (userId) forgetAccount(userId);
+      setSessionExpired(false);
       setUser(null);
     },
     [userId],
@@ -93,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         loading,
+        sessionExpired,
         login,
         verifyLogin,
         register,

@@ -41,6 +41,14 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
 
   // Ignores answers that arrive after the user already switched project or filter.
   const latestRequest = useRef(0);
+  const columnsRef = useRef(columns);
+  columnsRef.current = columns;
+  const taskView =
+    filters.view === "trash" ? "trash" : filters.view === "board" ? "board" : null;
+  const taskViewRef = useRef(taskView);
+  taskViewRef.current = taskView;
+  const lastLoadedKeyRef = useRef<string | null>(null);
+  const dirtyRef = useRef(false);
   const { write, readSettled } = useWrites();
 
   const showToast = useCallback((next: Omit<ToastMessage, "id">) => {
@@ -63,109 +71,140 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
     }
   }, [projectId]);
 
-  const fetchAll = useCallback(async (quiet = false) => {
-    if (!projectId) return;
-    const request = ++latestRequest.current;
-    if (!quiet) setLoading(true);
-    setError(null);
-    try {
-      if (filters.view === "trash") {
-        const res = await readSettled(() =>
-          tasksApi.listTasks({
-            project_id: projectId,
-            deleted: true,
-            search: filters.search,
-            tag: filters.tag,
-            sort: filters.sort,
-            page: 1,
-            page_size: COLUMN_PAGE_SIZE,
-          }),
-        );
-        if (request !== latestRequest.current) return;
-        setTrash({
-          items: res.items,
-          total: res.total,
-          page: res.page,
-          hasMore: res.has_more,
-          loadingMore: false,
-        });
-      } else {
-        const [todoRes, doingRes, doneRes, tagsRes] = await readSettled(() =>
-          Promise.all([
-            tasksApi.listTasks({
-              project_id: projectId,
-              status: "todo",
-              search: filters.search,
-              tag: filters.tag,
-              overdue: filters.overdue,
-              sort: filters.sort,
-              page: 1,
-              page_size: COLUMN_PAGE_SIZE,
-            }),
-            tasksApi.listTasks({
-              project_id: projectId,
-              status: "doing",
-              search: filters.search,
-              tag: filters.tag,
-              overdue: filters.overdue,
-              sort: filters.sort,
-              page: 1,
-              page_size: COLUMN_PAGE_SIZE,
-            }),
-            tasksApi.listTasks({
-              project_id: projectId,
-              status: "done",
-              search: filters.search,
-              tag: filters.tag,
-              overdue: filters.overdue,
-              sort: filters.sort,
-              page: 1,
-              page_size: COLUMN_PAGE_SIZE,
-            }),
-            tasksApi.listTags(projectId),
-          ]),
-        );
-        if (request !== latestRequest.current) return;
+  const queryKey =
+    taskView && projectId
+      ? `${taskView}|${projectId}|${filters.search}|${filters.tag}|${filters.overdue}|${filters.sort}`
+      : null;
 
-        setColumns({
-          todo: {
-            items: todoRes.items,
-            total: todoRes.total,
-            page: todoRes.page,
-            hasMore: todoRes.has_more,
+  const fetchAll = useCallback(
+    async (quiet = false) => {
+      if (!projectId || !taskView) return;
+      const request = ++latestRequest.current;
+      if (!quiet) setLoading(true);
+      setError(null);
+      try {
+        if (taskView === "trash") {
+          const res = await readSettled(() =>
+            tasksApi.listTasks({
+              project_id: projectId,
+              deleted: true,
+              search: filters.search,
+              tag: filters.tag,
+              sort: filters.sort,
+              page: 1,
+              page_size: COLUMN_PAGE_SIZE,
+            }),
+          );
+          if (request !== latestRequest.current) return;
+          setTrash({
+            items: res.items,
+            total: res.total,
+            page: res.page,
+            hasMore: res.has_more,
             loadingMore: false,
-          },
-          doing: {
-            items: doingRes.items,
-            total: doingRes.total,
-            page: doingRes.page,
-            hasMore: doingRes.has_more,
-            loadingMore: false,
-          },
-          done: {
-            items: doneRes.items,
-            total: doneRes.total,
-            page: doneRes.page,
-            hasMore: doneRes.has_more,
-            loadingMore: false,
-          },
-        });
-        setTags(tagsRes.tags);
+          });
+        } else {
+          const [todoRes, doingRes, doneRes, tagsRes] = await readSettled(() =>
+            Promise.all([
+              tasksApi.listTasks({
+                project_id: projectId,
+                status: "todo",
+                search: filters.search,
+                tag: filters.tag,
+                overdue: filters.overdue,
+                sort: filters.sort,
+                page: 1,
+                page_size: COLUMN_PAGE_SIZE,
+              }),
+              tasksApi.listTasks({
+                project_id: projectId,
+                status: "doing",
+                search: filters.search,
+                tag: filters.tag,
+                overdue: filters.overdue,
+                sort: filters.sort,
+                page: 1,
+                page_size: COLUMN_PAGE_SIZE,
+              }),
+              tasksApi.listTasks({
+                project_id: projectId,
+                status: "done",
+                search: filters.search,
+                tag: filters.tag,
+                overdue: filters.overdue,
+                sort: filters.sort,
+                page: 1,
+                page_size: COLUMN_PAGE_SIZE,
+              }),
+              tasksApi.listTags(projectId),
+            ]),
+          );
+          if (request !== latestRequest.current) return;
+
+          setColumns({
+            todo: {
+              items: todoRes.items,
+              total: todoRes.total,
+              page: todoRes.page,
+              hasMore: todoRes.has_more,
+              loadingMore: false,
+            },
+            doing: {
+              items: doingRes.items,
+              total: doingRes.total,
+              page: doingRes.page,
+              hasMore: doingRes.has_more,
+              loadingMore: false,
+            },
+            done: {
+              items: doneRes.items,
+              total: doneRes.total,
+              page: doneRes.page,
+              hasMore: doneRes.has_more,
+              loadingMore: false,
+            },
+          });
+          setTags(tagsRes.tags);
+        }
+        lastLoadedKeyRef.current = queryKey;
+        dirtyRef.current = false;
+      } catch (err) {
+        if (request === latestRequest.current) setError(translateApiError(err, t));
+      } finally {
+        if (request === latestRequest.current) setLoading(false);
       }
-    } catch (err) {
-      if (request === latestRequest.current) setError(translateApiError(err, t));
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
-  }, [filters.overdue, filters.search, filters.sort, filters.tag, filters.view, projectId, readSettled, t]);
+    },
+    [
+      filters.overdue,
+      filters.search,
+      filters.sort,
+      filters.tag,
+      projectId,
+      queryKey,
+      readSettled,
+      t,
+      taskView,
+    ],
+  );
 
   useEffect(() => {
+    if (!queryKey) {
+      setLoading(false);
+      return;
+    }
+    if (queryKey === lastLoadedKeyRef.current) {
+      if (dirtyRef.current) {
+        dirtyRef.current = false;
+        void fetchAll(true);
+      }
+      return;
+    }
     void fetchAll();
-  }, [fetchAll]);
+  }, [fetchAll, queryKey]);
 
   const loadMoreColumn = useCallback(
     async (status: TaskStatus) => {
-      const col = columns[status];
+      const col = columnsRef.current[status];
       if (!col.hasMore || col.loadingMore) return;
       const nextPage = col.page + 1;
       setColumns((prev) => ({
@@ -204,13 +243,14 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         });
       }
     },
-    [columns, filters.overdue, filters.search, filters.sort, filters.tag, projectId, showToast, t],
+    [filters.overdue, filters.search, filters.sort, filters.tag, projectId, showToast, t],
   );
 
   /** The API made the next task of a repetition and may have removed an old one. */
   const showNext = useCallback(
     (nextDueAt: string) => {
-      void fetchAll(true);
+      if (taskViewRef.current) void fetchAll(true);
+      else dirtyRef.current = true;
       const when = formatDueDate(nextDueAt, getActiveLanguage()) ?? "";
       showToast({ text: t("tasks.repeat.next", { when }) });
     },
@@ -238,7 +278,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       showToast({ text: t("tasks.toast.created") });
       return created;
     },
-    [projectId, refreshTags, showToast, t],
+    [projectId, refreshTags, showToast, t, write],
   );
 
   const updateTask = useCallback(
@@ -269,17 +309,17 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
       else if (!quiet) showToast({ text: t("tasks.toast.updated") });
       return updated;
     },
-    [projectId, refreshTags, showNext, showToast, t],
+    [projectId, refreshTags, showNext, showToast, t, write],
   );
 
   const moveTaskOptimistic = useCallback(
     async (taskId: string, targetStatus: TaskStatus, targetPosition: number) => {
-      const snapshot = columns;
+      const currentColumns = columnsRef.current;
       let moving: Task | undefined;
       let sourceStatus: TaskStatus | undefined;
 
       for (const status of ["todo", "doing", "done"] as const) {
-        const found = columns[status].items.find((item) => item.id === taskId);
+        const found = currentColumns[status].items.find((item) => item.id === taskId);
         if (found) {
           moving = found;
           sourceStatus = status;
@@ -335,14 +375,15 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         );
         if (next.next_due_at) showNext(next.next_due_at);
       } catch (err) {
-        setColumns(snapshot);
+        // Reconcile with the server after any concurrent writes settle, rather than restoring a stale snapshot.
+        void fetchAll(true);
         showToast({
           text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [columns, showNext, showToast, t],
+    [fetchAll, showNext, showToast, t, write],
   );
 
   const duplicateTask = useCallback(
@@ -365,7 +406,7 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         });
       }
     },
-    [showToast, t],
+    [showToast, t, write],
   );
 
   const restoreTask = useCallback(
@@ -377,8 +418,10 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
           items: prev.items.filter((item) => item.id !== taskId),
           total: Math.max(0, prev.total - 1),
         }));
-        if (filters.view === "board") {
-          void fetchAll();
+        if (taskViewRef.current === "board") {
+          void fetchAll(true);
+        } else {
+          dirtyRef.current = true;
         }
         void refreshTags();
         showToast({ text: t("tasks.toast.restored") });
@@ -389,12 +432,11 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         });
       }
     },
-    [fetchAll, filters.view, refreshTags, showToast, t],
+    [fetchAll, refreshTags, showToast, t, write],
   );
 
   const deleteTaskOptimistic = useCallback(
     async (task: Task) => {
-      const snapshot = columns;
       setColumns((prev) => ({
         ...prev,
         [task.status]: {
@@ -415,19 +457,18 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
           },
         });
       } catch (err) {
-        setColumns(snapshot);
+        void fetchAll(true);
         showToast({
           text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [columns, refreshTags, restoreTask, showToast, t],
+    [fetchAll, refreshTags, restoreTask, showToast, t, write],
   );
 
   const purgeTask = useCallback(
     async (taskId: string) => {
-      const snapshot = trash;
       setTrash((prev) => ({
         ...prev,
         items: prev.items.filter((item) => item.id !== taskId),
@@ -437,17 +478,20 @@ export function useTasks(filters: TaskFilters, projectId: string | null) {
         await write(() => tasksApi.purgeTask(taskId));
         showToast({ text: t("tasks.toast.purged") });
       } catch (err) {
-        setTrash(snapshot);
+        void fetchAll(true);
         showToast({
           text: translateApiError(err, t),
           tone: "error",
         });
       }
     },
-    [showToast, t, trash],
+    [fetchAll, showToast, t, write],
   );
 
-  const refreshQuietly = useCallback(() => void fetchAll(true), [fetchAll]);
+  const refreshQuietly = useCallback(() => {
+    if (taskViewRef.current) void fetchAll(true);
+    else dirtyRef.current = true;
+  }, [fetchAll]);
 
   return {
     columns,

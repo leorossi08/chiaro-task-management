@@ -559,7 +559,7 @@ export const enUS = {
     mfa_not_started: "This setup is no longer valid. Start again.",
     user_not_found: "User not found.",
     auth_required: "Authentication required.",
-    session_invalid: "Your session has expired. Reload the page to sign in again.",
+    session_invalid: "Your session has expired. Sign in again to continue.",
     invalid_title: "Task title must be between 1 and 160 characters.",
     invalid_description: "Description must be at most 10000 characters.",
     invalid_tag: "Each tag must be at most 32 characters.",
