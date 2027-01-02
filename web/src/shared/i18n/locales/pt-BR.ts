@@ -394,7 +394,6 @@ export const ptBR = {
       doneTitle: "Feito",
       addInColumn: "Nova tarefa em {{column}}",
       empty: "Sem tarefas",
-      loadMore: "Carregar mais",
       count_one: "{{formattedCount}} tarefa",
       count_other: "{{formattedCount}} tarefas",
     },

@@ -5,7 +5,6 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../shared/i18n/format";
 import { getActiveLanguage } from "../../shared/i18n/index";
-import { Button } from "../../shared/ui/Button";
 import { ColumnColorPicker } from "../projects/ColumnColorPicker";
 import { DragHint } from "./DragHint";
 import { TaskCard } from "./TaskCard";
@@ -26,7 +25,6 @@ interface TaskColumnProps {
   onDetails: (task: Task) => void;
   onDuplicate: (taskId: string) => void;
   onDelete: (task: Task) => void;
-  onLoadMore: (status: TaskStatus) => void;
   /** Teaches dragging beside the first card. */
   onDismissHint?: () => void;
 }
@@ -59,7 +57,6 @@ export function TaskColumn({
   onDetails,
   onDuplicate,
   onDelete,
-  onLoadMore,
   onDismissHint,
 }: TaskColumnProps) {
   const { t, i18n } = useTranslation();
@@ -157,19 +154,6 @@ export function TaskColumn({
           </div>
         </SortableContext>
 
-        {column.hasMore ? (
-          <div className="pt-1 pb-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full font-mono text-xs"
-              disabled={column.loadingMore}
-              onClick={() => onLoadMore(status)}
-            >
-              {column.loadingMore ? t("common.loading") : t("tasks.columns.loadMore")}
-            </Button>
-          </div>
-        ) : null}
       </div>
     </section>
   );
