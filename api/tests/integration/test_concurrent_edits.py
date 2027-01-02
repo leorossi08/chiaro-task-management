@@ -7,14 +7,15 @@ from datetime import datetime
 from uuid import UUID
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 from tests.conftest import seed_pg_user
 
-from chiaro.application.task_use_cases import DeleteTask, RestoreTask, UpdateTask
-from chiaro.domain.entities import Task
+from chiaro.application.task_use_cases import DeleteTask, MoveTask, RestoreTask, UpdateTask
+from chiaro.domain.entities import Task, TaskStatus
 from chiaro.domain.errors import NotFoundError
 from chiaro.infrastructure.db import create_session_factory
+from chiaro.infrastructure.models import TaskModel
 from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository
 
 Edit = Callable[[SqlAlchemyTaskRepository, UUID, UUID], Task]
@@ -141,3 +142,99 @@ def test_edit_waiting_for_a_restore_is_applied(race: _Race, pg_session: Session)
     stored = _reload(pg_session, task)
     assert not stored.is_deleted
     assert stored.description == "Nova descrição"
+
+
+class _InterruptedMove(SqlAlchemyTaskRepository):
+    """Runs a callback after the move has read the columns, before it writes them."""
+
+    def __init__(self, session: Session, on_write: Callable[[], None]) -> None:
+        super().__init__(session)
+        self._on_write = on_write
+
+    def _track_completion(
+        self, model: TaskModel, *, previous: str | None, completed_at: datetime | None = None
+    ) -> None:
+        self._on_write()
+        super()._track_completion(model, previous=previous, completed_at=completed_at)
+
+
+def _move(task_id: UUID, status: TaskStatus, position: int) -> Edit:
+    def edit(repo: SqlAlchemyTaskRepository, owner_id: UUID, _task_id: UUID) -> Task:
+        return MoveTask(repo).execute(
+            owner_id=owner_id, task_id=task_id, target_status=status, target_position=position
+        )
+
+    return edit
+
+
+def _race_move(race: _Race, first: Edit, second: Edit, owner_id: UUID) -> Future[Task]:
+    """Start `second` while the move `first` holds a stale read of the board."""
+    started: list[Future[Task]] = []
+
+    def interrupt() -> None:
+        if started:
+            return
+        future = race._pool.submit(race._run_alone, second, owner_id, owner_id)
+        started.append(future)
+        race._wait_until_done_or_blocked(future)
+
+    with race._sessions() as session:
+        first(_InterruptedMove(session, interrupt), owner_id, owner_id)
+    started[0].exception(timeout=10)
+    return started[0]
+
+
+def _board(session: Session, owner_id: UUID, status: TaskStatus) -> list[tuple[str, int]]:
+    session.expire_all()
+    rows = session.scalars(
+        select(TaskModel)
+        .where(TaskModel.owner_id == owner_id, TaskModel.status == status.value)
+        .order_by(TaskModel.position, TaskModel.created_at)
+    ).all()
+    return [(row.title, row.position) for row in rows]
+
+
+def _seed_column(session: Session, titles: str) -> tuple[UUID, dict[str, Task]]:
+    owner_id = seed_pg_user(session)
+    repo = SqlAlchemyTaskRepository(session)
+    tasks = {}
+    for position, title in enumerate(titles):
+        tasks[title] = repo.add(Task.create(owner_id=owner_id, title=title, position=position))
+    return owner_id, tasks
+
+
+def test_two_simultaneous_moves_in_a_column_are_both_kept(race: _Race, pg_session: Session) -> None:
+    owner_id, tasks = _seed_column(pg_session, "ABCD")
+
+    second = _race_move(
+        race,
+        _move(tasks["D"].id, TaskStatus.TODO, 0),
+        _move(tasks["A"].id, TaskStatus.TODO, 3),
+        owner_id,
+    )
+    second.result()
+
+    # One after the other: D goes to the top, then A to the end.
+    assert _board(pg_session, owner_id, TaskStatus.TODO) == [
+        ("D", 0),
+        ("B", 1),
+        ("C", 2),
+        ("A", 3),
+    ]
+
+
+def test_a_status_change_and_a_move_into_the_same_column_get_different_places(
+    race: _Race, pg_session: Session
+) -> None:
+    owner_id, _ = _seed_column(pg_session, "AB")
+    repo = SqlAlchemyTaskRepository(pg_session)
+    x = repo.add(Task.create(owner_id=owner_id, title="X", status=TaskStatus.DOING))
+    y = repo.add(Task.create(owner_id=owner_id, title="Y", status=TaskStatus.DOING, position=1))
+
+    def to_todo(repo: SqlAlchemyTaskRepository, owner: UUID, _task_id: UUID) -> Task:
+        return UpdateTask(repo, repo).execute(owner_id=owner, task_id=x.id, status=TaskStatus.TODO)
+
+    race.run(to_todo, _move(y.id, TaskStatus.TODO, 99), owner_id, x.id).result()
+
+    positions = [position for _, position in _board(pg_session, owner_id, TaskStatus.TODO)]
+    assert sorted(positions) == [0, 1, 2, 3]

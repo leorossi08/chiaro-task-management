@@ -84,12 +84,19 @@ def create_app(
     app.state.totp_service = TotpService(resolved_settings.mfa_encryption_key)
 
     app.state.email_sender = BrevoEmailSender(
-        api_key=resolved_settings.brevo_key, sender=resolved_settings.email_from
+        api_key=resolved_settings.brevo_key,
+        sender=resolved_settings.email_from,
+        log_unsent=not resolved_settings.vercel,
     )
 
     # 5 wrong passwords per account and IP, 20 per IP, 10 sign-ups per IP.
     app.state.login_account_limiter = RateLimiter(
         session_factory, name="login-account", limit=5, window_seconds=15 * 60
+    )
+    # A ceiling per account that changing IP does not escape. Whoever has many IPs can lock the
+    # owner out for up to 15 minutes, never for good: open sessions and password recovery stay.
+    app.state.login_email_limiter = RateLimiter(
+        session_factory, name="login-email", limit=50, window_seconds=15 * 60
     )
     app.state.login_ip_limiter = RateLimiter(
         session_factory, name="login-ip", limit=20, window_seconds=15 * 60
@@ -100,6 +107,15 @@ def create_app(
     )
     app.state.register_limiter = RateLimiter(
         session_factory, name="register", limit=10, window_seconds=60 * 60
+    )
+    # Sign-up e-mails to one address. Apart from the password ones, so that asking for sign-ups
+    # on someone's address does not keep them from recovering their password.
+    # Opening sign-up links, per IP: each one that passes costs a password hash.
+    app.state.signup_confirm_limiter = RateLimiter(
+        session_factory, name="signup-confirm", limit=20, window_seconds=15 * 60
+    )
+    app.state.signup_email_limiter = RateLimiter(
+        session_factory, name="signup-email", limit=3, window_seconds=60 * 60
     )
 
     # Each request for a link may send an e-mail: 3 per address, 10 per IP.
@@ -120,6 +136,9 @@ def create_app(
         session_factory, name="export", limit=5, window_seconds=60 * 60
     )
 
+    # The last one added runs first. CORS goes outside, so that the 500 made by the request
+    # context below also reaches a site on another origin.
+    app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origin_list,
@@ -134,7 +153,6 @@ def create_app(
         ],
         expose_headers=["X-Request-ID", "ETag"],
     )
-    app.add_middleware(RequestContextMiddleware)
 
     @app.exception_handler(DomainError)
     async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse:

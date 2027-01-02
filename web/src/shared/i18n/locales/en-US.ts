@@ -72,8 +72,14 @@ export const enUS = {
     },
     register: {
       tab: "Create account",
-      submit: "Create account",
+      submit: "Send link",
+      hint: "We will send a link to this e-mail. There you choose your name and password.",
+      sent: "We sent a link to this e-mail. Open it to finish signing up. Check spam too.",
       passwordPlaceholder: "At least 8 characters",
+    },
+    confirm: {
+      title: "Finish signing up",
+      submit: "Create account",
     },
     forgot: {
       link: "I forgot my password",
@@ -153,7 +159,7 @@ export const enUS = {
     deleteAccount: "Delete account",
     deleteWarning: "This deletes your account and all tasks. It cannot be undone. To keep your data, download it first. Encrypted backups at the database provider may last up to 30 days.",
     deleteConfirm: "Delete permanently",
-    updatedAt: "Updated in December 2026.",
+    updatedAt: "Updated in January 2027.",
     sections: {
       who: {
         title: "Who is responsible",
@@ -169,7 +175,7 @@ export const enUS = {
       },
       where: {
         title: "Where it is kept",
-        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database. The password recovery e-mail is sent by Brevo, a French company, which receives your e-mail address and the message. If you click “Add to Google Calendar”, the task title and deadline go to Google.",
+        body: "At Vercel (hosting) and Neon (database), with servers set to São Paulo. Both are United States companies that process the data on our behalf, so international data transfer may happen. Data is encrypted in transit and in the database. The sign-up confirmation and password recovery e-mails are sent by Brevo, a French company, which receives your e-mail address and the message. If you click “Add to Google Calendar”, the task title and deadline go to Google.",
       },
       retention: {
         title: "For how long",
@@ -547,6 +553,7 @@ export const enUS = {
     invalid_project_name: "The project name must have 1 to 60 characters.",
     invalid_color: "Invalid color.",
     reset_link_invalid: "This link is no longer valid. Ask for a new one under “I forgot my password”.",
+    signup_link_invalid: "This link is no longer valid. Ask for a new one under “Create account”.",
     wrong_password: "Wrong password.",
     mfa_required: "The authenticator app code is missing.",
     mfa_code_required: "Type the authenticator app code too.",

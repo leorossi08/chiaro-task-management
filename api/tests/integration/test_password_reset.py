@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+import time
 import urllib.error
 from datetime import timedelta
 
@@ -9,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 
 from chiaro.domain.entities import utc_now
 from chiaro.infrastructure.email import BrevoEmailSender
@@ -35,7 +37,8 @@ def outbox(api_client: TestClient) -> Outbox:
     state = api_client.app.state  # type: ignore[attr-defined]
     state.email_sender = box
     state.settings.password_reset_min_seconds = 0
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
+    box.sent.clear()  # the sign-up link
     return box
 
 
@@ -124,3 +127,13 @@ def test_provider_failure_is_logged_without_personal_data(
     assert "e-mail not sent" in written.getvalue()
     assert "ana@" not in written.getvalue()
     assert "test-key" not in written.getvalue()
+
+
+def test_the_answer_waits_the_minimum_with_or_without_an_account(
+    api_client: TestClient, outbox: Outbox
+) -> None:
+    api_client.app.state.settings.password_reset_min_seconds = 0.3  # type: ignore[attr-defined]
+    for email in ("ana@chiaro.app", "ninguem@chiaro.app"):
+        started = time.monotonic()
+        assert ask(api_client, email) == 202
+        assert time.monotonic() - started >= 0.3

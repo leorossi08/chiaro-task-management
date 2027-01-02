@@ -15,6 +15,11 @@ export async function exportData({ store, syncer, send }: Needs): Promise<Export
   await syncer.sync();
   const { problem } = syncer.state;
   if (problem === "offline" || problem === "server") throw new ApiError(0, "network_error");
-  const { data } = await send<unknown>({ path: "/auth/me/export" });
-  return { text: JSON.stringify(data, null, 2), leftOut: (await store.outbox()).length };
+  // The notes come one at a time: all their strokes in one answer can pass the largest answer
+  // the host sends.
+  const { data } = await send<{ notes: { id: string }[] }>({ path: "/auth/me/export?notes=heads" });
+  const notes: unknown[] = [];
+  for (const { id } of data.notes) notes.push((await send<unknown>({ path: `/notes/${id}` })).data);
+  const text = JSON.stringify({ ...data, notes }, null, 2);
+  return { text, leftOut: (await store.outbox()).length };
 }

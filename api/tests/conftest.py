@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, delete
+from sqlalchemy import Engine, delete, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from chiaro.domain.entities import User
@@ -17,8 +17,19 @@ from chiaro.infrastructure.models import AuthAttemptModel, TaskModel, UserModel
 from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
 
+def check_test_database(url: str) -> str:
+    """The tests empty the tables: refuse any database not named as a test one."""
+    name = make_url(url).database or ""
+    if not name.endswith("_test"):
+        raise pytest.UsageError(
+            f"DATABASE_URL points to {name!r}. The tests erase its data, so its name must end "
+            "in '_test' (for example chiaro_test)."
+        )
+    return url
+
+
 def _test_database_url() -> str:
-    return os.environ["DATABASE_URL"]
+    return check_test_database(os.environ["DATABASE_URL"])
 
 
 @pytest.fixture(scope="session")
@@ -54,6 +65,8 @@ def api_client(pg_engine: Engine, pg_session: Session) -> Generator[TestClient, 
         cookie_secure=False,
         mfa_encryption_key="ab" * 32,
         cors_origins="http://localhost:5173",
+        # Tests of the wait set their own; nine seconds for each link would slow the suite.
+        password_reset_min_seconds=0,
     )
     app = create_app(settings=settings, engine=pg_engine)
     with TestClient(app) as client:

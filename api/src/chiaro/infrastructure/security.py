@@ -7,7 +7,9 @@ import jwt
 from argon2 import PasswordHasher as Argon2Hasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
-from chiaro.domain.errors import UnauthorizedError
+from chiaro.domain.errors import UnauthorizedError, ValidationError
+
+_SIGNUP = "signup"
 
 
 class Argon2PasswordHasher:
@@ -38,6 +40,30 @@ class JwtTokenService:
             "exp": now + timedelta(minutes=self._expires_minutes),
         }
         return str(jwt.encode(payload, self._secret, algorithm="HS256"))
+
+    def create_signup_token(self, *, email: str, minutes: int = 30) -> str:
+        """For the link that confirms an address. Only its `aud` tells it from a session."""
+        payload = {
+            "email": email,
+            "aud": _SIGNUP,
+            "exp": datetime.now(UTC) + timedelta(minutes=minutes),
+        }
+        return str(jwt.encode(payload, self._secret, algorithm="HS256"))
+
+    def read_signup_email(self, token: str) -> str:
+        try:
+            payload = jwt.decode(
+                token,
+                self._secret,
+                algorithms=["HS256"],
+                audience=_SIGNUP,
+                options={"require": ["aud", "exp", "email"]},
+            )
+        except jwt.PyJWTError as exc:
+            raise ValidationError(
+                "This link is no longer valid.", code="signup_link_invalid"
+            ) from exc
+        return str(payload["email"])
 
     def read_session_id(self, token: str) -> UUID:
         try:

@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 
 from chiaro.domain.entities import utc_now
 from chiaro.infrastructure.models import DeviceSessionModel, SessionModel, UserModel
@@ -22,7 +23,7 @@ LOGIN = {"email": ANA["email"], "password": PASSWORD}
 @pytest.fixture()
 def phone(api_client: TestClient) -> dict[str, Any]:
     """An account with one phone connected and no site cookie."""
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     api_client.cookies.clear()
     res = api_client.post("/auth/device-sessions", json=LOGIN)
     assert res.status_code == 201
@@ -55,7 +56,7 @@ def test_phone_uses_the_api_without_a_cookie(
 
 
 def test_wrong_password_and_the_login_limit(api_client: TestClient) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     wrong = {**LOGIN, "password": "errada-123"}
     codes = [api_client.post("/auth/device-sessions", json=wrong).status_code for _ in range(6)]
     assert codes == [401] * 5 + [429]

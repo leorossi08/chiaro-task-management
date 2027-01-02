@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { criarConta } from "./signup";
 
 /** What an authenticator app shows (RFC 6238), `ahead` steps of 30 seconds from now. */
 function appCode(secret: string, ahead = 0): string {
@@ -32,11 +33,7 @@ test("verificação em duas etapas: ativar, entrar com código, confiar no naveg
   }
 
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Duas Etapas");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Duas Etapas", email: email, password: password });
   await expect(board).toBeVisible();
 
   // Turn it on

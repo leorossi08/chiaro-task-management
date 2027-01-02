@@ -1,0 +1,32 @@
+# Atualizações pelos mesmos gerenciadores do projeto: npm (web e mobile), uv (api) e Actions.
+# Os alertas e as correções de segurança se ligam em Settings → Code security.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+    # O Expo fixa as versões de cada SDK (`npx expo install --fix`): aqui só entram as
+    # correções de segurança, que não dependem deste limite.
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: uv
+    directory: /api
+    schedule:
+      interval: weekly
+    groups:
+      api-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

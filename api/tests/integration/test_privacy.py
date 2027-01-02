@@ -11,10 +11,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 from tests.integration.two_step import Clock, turn_on
 
 from chiaro.application import two_factor
-from chiaro.application.auth_use_cases import RegisterUser
+from chiaro.application.signup import ConfirmSignup
 from chiaro.domain.entities import utc_now
 from chiaro.infrastructure.db import Base
 from chiaro.infrastructure.models import SessionModel
@@ -22,6 +23,10 @@ from chiaro.infrastructure.repositories import SqlAlchemyUserRepository
 
 PASSWORD = "senha-secreta-1"
 ANA = {"name": "Ana", "email": "ana@chiaro.app", "password": PASSWORD}
+
+
+# A link that need not be real: these fail before it is read, or without reading it.
+LINK = {"token": "link", "name": ANA["name"], "password": PASSWORD}
 
 
 @pytest.fixture()
@@ -37,7 +42,7 @@ def logs(api_client: TestClient) -> Generator[io.StringIO, None, None]:
 
 
 def test_logout_ends_the_session_everywhere(api_client: TestClient) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     copied = api_client.cookies["chiaro_session"]
     api_client.post("/auth/logout")
 
@@ -48,7 +53,7 @@ def test_logout_ends_the_session_everywhere(api_client: TestClient) -> None:
 
 
 def test_logout_keeps_other_devices_signed_in(api_client: TestClient) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     first_device = api_client.cookies["chiaro_session"]
     api_client.cookies.clear()
     api_client.post("/auth/login", json={"email": ANA["email"], "password": PASSWORD})
@@ -60,7 +65,7 @@ def test_logout_keeps_other_devices_signed_in(api_client: TestClient) -> None:
 
 
 def test_session_lasts_one_day(api_client: TestClient, pg_session: Session) -> None:
-    res = api_client.post("/auth/register", json=ANA)
+    res = sign_up(api_client, ANA)
     assert "Max-Age=86400" in res.headers["set-cookie"]
     stored = pg_session.scalars(select(SessionModel)).one()
     assert stored.expires_at - stored.created_at == timedelta(days=1)
@@ -75,9 +80,15 @@ def test_simultaneous_sign_ups_with_one_email(
 ) -> None:
     # Every request passes the first check, as when they arrive at the same moment.
     monkeypatch.setattr(SqlAlchemyUserRepository, "get_by_email", lambda self, email: None)
+    tokens = api_client.app.state.token_service  # type: ignore[attr-defined]
+    body = {"token": tokens.create_signup_token(email=ANA["email"]), **ANA}
+    del body["email"]
     with ThreadPoolExecutor(4) as pool:
         found = list(
-            pool.map(lambda _: api_client.post("/auth/register", json=ANA).status_code, range(4))
+            pool.map(
+                lambda _: api_client.post("/auth/register/confirm", json=body).status_code,
+                range(4),
+            )
         )
     assert sorted(found) == [201, 409, 409, 409]
     assert "ana@" not in logs.getvalue()
@@ -86,7 +97,7 @@ def test_simultaneous_sign_ups_with_one_email(
 def test_text_the_database_refuses_is_a_validation_error(
     api_client: TestClient, logs: io.StringIO
 ) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     res = api_client.post("/tasks", json={"title": "Consulta", "description": "privado\x00"})
     assert res.status_code == 422
     assert res.json()["error"] == "validation_error"
@@ -99,8 +110,8 @@ def test_unexpected_errors_are_logged_without_their_message(
     def fail(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("ana@chiaro.app") from ValueError(PASSWORD)
 
-    monkeypatch.setattr(RegisterUser, "execute", fail)
-    res = api_client.post("/auth/register", json=ANA, headers={"X-Request-ID": "req-500"})
+    monkeypatch.setattr(ConfirmSignup, "execute", fail)
+    res = api_client.post("/auth/register/confirm", json=LINK, headers={"X-Request-ID": "req-500"})
     assert res.status_code == 500
     assert res.json()["error"] == "internal_error"
     assert res.headers["X-Request-ID"] == "req-500"
@@ -111,8 +122,24 @@ def test_unexpected_errors_are_logged_without_their_message(
     assert PASSWORD not in written
 
 
+def test_unexpected_errors_reach_the_site_on_another_origin(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without CORS headers the browser hides the 500, and the site shows "offline"."""
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(ConfirmSignup, "execute", fail)
+    origin = "http://localhost:5173"
+    res = api_client.post("/auth/register/confirm", json=LINK, headers={"Origin": origin})
+    assert res.status_code == 500
+    assert res.headers.get("access-control-allow-origin") == origin
+    assert res.headers.get("access-control-allow-credentials") == "true"
+
+
 def test_refused_password_is_not_sent_back(api_client: TestClient) -> None:
-    res = api_client.post("/auth/register", json={**ANA, "password": "curta1"})
+    res = api_client.post("/auth/register/confirm", json={**LINK, "password": "curta1"})
     assert res.status_code == 422
     assert res.json()["detail"][0]["loc"] == ["body", "password"]
     assert "curta1" not in res.text
@@ -149,7 +176,7 @@ LEFT_OUT = {
 def test_download_has_every_stored_field(
     api_client: TestClient, pg_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     clock = Clock()
     monkeypatch.setattr(two_factor, "utc_now", clock)
     app = turn_on(api_client, PASSWORD, clock)
@@ -185,3 +212,34 @@ def test_download_has_every_stored_field(
             if points_to_owner or (name, column.name) in LEFT_OUT:
                 continue
             assert column.name in fields, f"{name}.{column.name} is missing from the download"
+
+
+VERCEL_RESPONSE_LIMIT = 4_500_000
+
+
+def test_export_without_strokes_fits_and_rebuilds_the_full_file(api_client: TestClient) -> None:
+    sign_up(api_client, ANA)
+    task = api_client.post("/tasks", json={"title": "Caderno"}).json()
+    # Full pages of handwriting: together they pass the largest answer the host sends.
+    points = [[10_000 + i / 7, 20_000 + i / 3, 0.5] for i in range(30_000)]
+    for n in range(10):
+        note = {
+            "task_id": task["id"],
+            "version": str(UUID(int=100 + n)),
+            "strokes": [{"id": "s", "ink": 0, "width": 2, "points": points}],
+        }
+        assert api_client.put(f"/notes/{UUID(int=n + 1)}", json=note).status_code == 204
+
+    full = api_client.get("/auth/me/export")
+    light = api_client.get("/auth/me/export", params={"notes": "heads"})
+
+    assert len(full.content) > VERCEL_RESPONSE_LIMIT
+    assert light.status_code == 200
+    assert len(light.content) < VERCEL_RESPONSE_LIMIT
+    heads = light.json()["notes"]
+    assert all("strokes" not in head for head in heads)
+    rebuilt = {
+        **light.json(),
+        "notes": [api_client.get(f"/notes/{head['id']}").json() for head in heads],
+    }
+    assert rebuilt == full.json()

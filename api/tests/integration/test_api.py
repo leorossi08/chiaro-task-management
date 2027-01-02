@@ -3,12 +3,13 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
+from tests.accounts import sign_up
 
 
 def _register(client: TestClient, name: str, email: str, password: str = "secret1234") -> None:
-    res = client.post(
-        "/auth/register",
-        json={"name": name, "email": email, "password": password},
+    res = sign_up(
+        client,
+        {"name": name, "email": email, "password": password},
     )
     assert res.status_code == 201, res.text
 
@@ -29,9 +30,9 @@ def test_auth_cookie_lifecycle_and_profile(api_client: TestClient) -> None:
     unauth = api_client.get("/auth/me")
     assert unauth.status_code == 401
 
-    res = api_client.post(
-        "/auth/register",
-        json={"name": "Léo Rossi", "email": "leo@chiaro.app", "password": "strongpassword"},
+    res = sign_up(
+        api_client,
+        {"name": "Léo Rossi", "email": "leo@chiaro.app", "password": "strongpassword"},
     )
     assert res.status_code == 201
     assert "chiaro_session=" in res.headers.get("set-cookie", "")
@@ -174,3 +175,20 @@ def test_export_and_delete_account(api_client: TestClient) -> None:
     assert api_client.get("/tasks").status_code == 401
     login = api_client.post("/auth/login", json={"email": "a@chiaro.app", "password": "secret1234"})
     assert login.status_code == 401
+
+
+def test_a_move_past_the_end_puts_the_task_last(api_client: TestClient) -> None:
+    """The site sends this when a filter hides part of the column."""
+    _register(api_client, "Fim", "fim@chiaro.app")
+    ids = [
+        api_client.post("/tasks", json={"title": title, "status": "todo"}).json()["id"]
+        for title in ("A", "B", "C")
+    ]
+    moving = api_client.post("/tasks", json={"title": "X", "status": "doing"}).json()["id"]
+
+    moved = api_client.post(f"/tasks/{moving}/move", json={"status": "todo", "position": 2**53 - 1})
+
+    assert moved.status_code == 200
+    column = api_client.get("/tasks", params={"status": "todo"}).json()["items"]
+    assert [task["id"] for task in column] == [*ids, moving]
+    assert moved.json()["position"] == 3

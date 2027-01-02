@@ -29,7 +29,6 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
   const router = useRouter();
   const language = useLanguage();
   const [mode, setMode] = useState<Mode>("login");
-  const [name, setName] = useState("");
   const [email, setEmail] = useState(lockedEmail ?? "");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
@@ -55,12 +54,12 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
           setChallenge(err.challenge);
         }
       }
-      else if (mode === "register") await session.register(name, email, password);
+      else if (mode === "register") await session.register(email, language);
       else await session.forgotPassword(email, language);
     });
     if (!done || missingCode) return;
-    if (mode === "forgot") setSent(true);
-    else onDone?.();
+    if (mode === "login") onDone?.();
+    else setSent(true);
   }
 
   if (challenge) {
@@ -103,16 +102,6 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
         </View>
       )}
 
-      {mode === "register" ? (
-        <Field
-          label={t("auth.fields.name")}
-          placeholder={t("auth.fields.namePlaceholder")}
-          value={name}
-          onChangeText={setName}
-          autoComplete="name"
-          maxLength={80}
-        />
-      ) : null}
       <Field
         label={t("auth.fields.email")}
         placeholder={t("auth.fields.emailPlaceholder")}
@@ -124,20 +113,25 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
         autoComplete="email"
         autoCorrect={false}
       />
-      {mode === "forgot" ? null : (
+      {mode === "register" ? (
+        <Text size={14} color="muted">
+          {t("auth.register.hint")}
+        </Text>
+      ) : null}
+      {mode === "login" ? (
         <PasswordField
-          placeholder={t(`auth.${mode}.passwordPlaceholder`)}
+          placeholder={t("auth.login.passwordPlaceholder")}
           value={password}
           onChangeText={setPassword}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          autoComplete="current-password"
           onSubmitEditing={() => void submit()}
         />
-      )}
+      ) : null}
 
       <ErrorText>{error}</ErrorText>
       {sent ? (
         <Text size={14} role="status">
-          {t("auth.forgot.sent")}
+          {t(mode === "register" ? "auth.register.sent" : "auth.forgot.sent")}
         </Text>
       ) : null}
       {mode === "register" ? (
@@ -150,7 +144,7 @@ export function AuthForm({ lockedEmail, onDone }: AuthFormProps) {
         variant="primary"
         label={t(`auth.${mode}.submit`)}
         loading={busy}
-        disabled={!email.trim() || (mode !== "forgot" && !password)}
+        disabled={!email.trim() || (mode === "login" && !password)}
         onPress={() => void submit()}
       />
       {mode === "register" ? null : (

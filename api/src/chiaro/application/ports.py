@@ -84,6 +84,10 @@ class UserRepository(Protocol):
 
     def save(self, user: User) -> User: ...
 
+    def count(self) -> int:
+        """Count accounts without holding anyone up."""
+        ...
+
     def lock_and_count(self) -> int:
         """Count accounts, blocking concurrent counts until the next write."""
         ...

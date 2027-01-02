@@ -82,9 +82,12 @@ class SqlAlchemyUserRepository:
         self._session.commit()
         return _to_user(model)
 
+    def count(self) -> int:
+        return self._session.scalar(select(func.count()).select_from(UserModel)) or 0
+
     def lock_and_count(self) -> int:
         self._session.execute(text("SELECT pg_advisory_xact_lock(hashtext('signup'))"))
-        return self._session.scalar(select(func.count()).select_from(UserModel)) or 0
+        return self.count()
 
     def mark_seen(self, user_id: UUID, now: datetime) -> None:
         # At most one write per day.

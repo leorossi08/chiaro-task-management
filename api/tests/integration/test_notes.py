@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up as both_steps
 
 from chiaro.domain.entities import following_id
 from chiaro.domain.notes import MAX_NOTE_POINTS
@@ -16,7 +17,7 @@ from chiaro.infrastructure.models import NoteModel
 def sign_up(client: TestClient, email: str) -> None:
     client.cookies.clear()
     body = {"name": "Ana", "email": email, "password": "senha-secreta-1"}
-    assert client.post("/auth/register", json=body).status_code == 201
+    assert both_steps(client, body).status_code == 201
 
 
 @pytest.fixture(autouse=True)

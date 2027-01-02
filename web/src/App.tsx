@@ -3,24 +3,24 @@ import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { AuthPage } from "./features/auth/AuthPage";
 import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
-import { clearResetToken, readResetToken } from "./features/auth/resetLink";
+import { clearEmailLink, readEmailLink } from "./features/auth/resetLink";
 import { BoardPage } from "./features/tasks/BoardPage";
 
 function AppShell() {
-  const { user, loading, sessionExpired, logout } = useAuth();
+  const { user, loading, sessionExpired, logout, confirmSignup } = useAuth();
   const { t } = useTranslation();
-  const [resetToken, setResetToken] = useState(readResetToken);
+  const [link, setLink] = useState(readEmailLink);
   const [passwordChanged, setPasswordChanged] = useState(false);
 
   useEffect(() => {
     // A link pasted into a tab that is already open only changes the "#": nothing reloads.
     function openLink() {
-      const token = readResetToken();
-      if (!token) return;
-      setResetToken(token);
-      clearResetToken();
+      const opened = readEmailLink();
+      if (!opened) return;
+      setLink(opened);
+      clearEmailLink();
     }
-    clearResetToken();
+    clearEmailLink();
     window.addEventListener("hashchange", openLink);
     return () => window.removeEventListener("hashchange", openLink);
   }, []);
@@ -29,7 +29,7 @@ function AppShell() {
     // The new password ended every session: leave the one this screen still shows.
     if (changed && user) await logout().catch(() => undefined);
     setPasswordChanged(changed);
-    setResetToken(null);
+    setLink(null);
   }
 
   if (loading) {
@@ -40,8 +40,19 @@ function AppShell() {
     );
   }
 
-  if (resetToken) {
-    return <ResetPasswordPage token={resetToken} onDone={(changed) => void finishReset(changed)} />;
+  if (link?.kind === "confirm") {
+    const token = link.token;
+    return (
+      <ResetPasswordPage
+        token={token}
+        signup={(name, password) => confirmSignup(token, name, password)}
+        onDone={() => setLink(null)}
+      />
+    );
+  }
+
+  if (link) {
+    return <ResetPasswordPage token={link.token} onDone={(changed) => void finishReset(changed)} />;
   }
 
   const authNotice = passwordChanged

@@ -24,10 +24,19 @@ from chiaro.domain.entities import (
 from chiaro.domain.notes import MAX_NOTE_POINTS, MAX_NOTE_STROKES, Note, NoteHead
 from chiaro.domain.two_factor import TrustedBrowser, TwoFactor
 
+Language = Literal["pt-BR", "en-US", "it-IT"]
+
 
 class RegisterRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=80)
+    """Only the address: the name and password come with the link."""
+
     email: EmailStr
+    language: Language = "pt-BR"
+
+
+class ConfirmSignupRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=1024)
+    name: str = Field(min_length=2, max_length=80)
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -51,7 +60,7 @@ class VerifyLoginRequest(VerifyDeviceRequest):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
-    language: Literal["pt-BR", "en-US", "it-IT"] = "pt-BR"
+    language: Language = "pt-BR"
 
 
 class ResetPasswordRequest(BaseModel):
@@ -449,6 +458,6 @@ class ExportResponse(BaseModel):
     trusted_browsers: list[ExportedTrustedBrowser]
     projects: list[ProjectResponse]
     tasks: list[TaskResponse]
-    notes: list[NoteResponse]
+    notes: list[NoteResponse] | list[NoteHeadResponse]
     focus_sessions: list[FocusSessionResponse]
     task_completions: list[TaskCompletionResponse]

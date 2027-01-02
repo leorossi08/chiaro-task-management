@@ -70,8 +70,14 @@ export const ptBR = {
     },
     register: {
       tab: "Criar conta",
-      submit: "Criar conta",
+      submit: "Enviar link",
+      hint: "Vamos enviar um link para esse e-mail. Nele você escolhe seu nome e sua senha.",
+      sent: "Enviamos um link para esse e-mail. Abra-o para terminar o cadastro. Olhe também o spam.",
       passwordPlaceholder: "Mínimo 8 caracteres",
+    },
+    confirm: {
+      title: "Terminar cadastro",
+      submit: "Criar conta",
     },
     forgot: {
       link: "Esqueci minha senha",
@@ -151,7 +157,7 @@ export const ptBR = {
     deleteAccount: "Excluir conta",
     deleteWarning: "Isto apaga sua conta e todas as tarefas. Não dá para desfazer. Se quiser guardar seus dados, baixe-os antes. Cópias de segurança criptografadas do provedor do banco podem durar até 30 dias.",
     deleteConfirm: "Excluir definitivamente",
-    updatedAt: "Atualizado em dezembro de 2026.",
+    updatedAt: "Atualizado em janeiro de 2027.",
     sections: {
       who: {
         title: "Quem cuida dos dados",
@@ -167,7 +173,7 @@ export const ptBR = {
       },
       where: {
         title: "Onde ficam",
-        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco. O e-mail de recuperação de senha é enviado pela Brevo, empresa francesa, que recebe seu endereço de e-mail e o conteúdo da mensagem. Se você clica em “Adicionar ao Google Agenda”, o título e o prazo da tarefa vão para o Google.",
+        body: "Na Vercel (hospedagem) e na Neon (banco de dados), com servidores configurados em São Paulo. São empresas dos Estados Unidos que tratam os dados em nosso nome, então pode haver transferência internacional. Os dados são criptografados na conexão e no banco. Os e-mails de confirmação do cadastro e de recuperação de senha são enviados pela Brevo, empresa francesa, que recebe seu endereço de e-mail e o conteúdo da mensagem. Se você clica em “Adicionar ao Google Agenda”, o título e o prazo da tarefa vão para o Google.",
       },
       retention: {
         title: "Por quanto tempo",
@@ -545,6 +551,7 @@ export const ptBR = {
     invalid_project_name: "O nome do projeto deve ter entre 1 e 60 caracteres.",
     invalid_color: "Cor inválida.",
     reset_link_invalid: "Este link não vale mais. Peça um novo em “Esqueci minha senha”.",
+    signup_link_invalid: "Este link não vale mais. Peça um novo em “Criar conta”.",
     wrong_password: "Senha incorreta.",
     mfa_required: "Falta o código do app autenticador.",
     mfa_code_required: "Digite também o código do app autenticador.",

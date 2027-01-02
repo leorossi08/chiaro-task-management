@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import "../../../shared/i18n";
 import * as authApi from "../api";
 import { ResetPasswordPage } from "../ResetPasswordPage";
-import { clearResetToken, readResetToken } from "../resetLink";
+import { clearEmailLink, readEmailLink } from "../resetLink";
 
 afterEach(() => {
   cleanup();
@@ -13,10 +13,32 @@ afterEach(() => {
 
 test("reads the token of the link and removes it from the address", () => {
   window.location.hash = "#reset=abc_123-X";
-  expect(readResetToken()).toBe("abc_123-X");
-  clearResetToken();
+  expect(readEmailLink()).toEqual({ kind: "reset", token: "abc_123-X" });
+  clearEmailLink();
   expect(window.location.hash).toBe("");
-  expect(readResetToken()).toBeNull();
+  expect(readEmailLink()).toBeNull();
+});
+
+test("reads the link that finishes signing up, with the dots of its token", () => {
+  window.location.hash = "#confirm=eyJ.abc_1.X-2"; // gitleaks:allow (made-up token)
+  const token = "eyJ.abc_1.X-2"; // gitleaks:allow (made-up token)
+  expect(readEmailLink()).toEqual({ kind: "confirm", token });
+  clearEmailLink();
+});
+
+test("the sign-up link asks for the name and the password", async () => {
+  const signup = vi.fn(() => Promise.resolve());
+  const reset = vi.spyOn(authApi, "resetPassword");
+  const done = vi.fn();
+  const user = userEvent.setup();
+  render(<ResetPasswordPage token="abc" signup={signup} onDone={done} />);
+
+  await user.type(document.querySelector("#confirm-name")!, "Ana");
+  await user.type(document.querySelector("#reset-password")!, "senha-nova-22{Enter}");
+
+  expect(signup).toHaveBeenCalledWith("Ana", "senha-nova-22");
+  expect(reset).not.toHaveBeenCalled();
+  expect(done).toHaveBeenCalledWith(true);
 });
 
 test("sends the token with the new password", async () => {

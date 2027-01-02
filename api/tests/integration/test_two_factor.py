@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 from tests.integration.two_step import Authenticator, Clock, turn_on
 
 from chiaro.application import two_factor
@@ -44,7 +45,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
 @pytest.fixture()
 def app(api_client: TestClient, clock: Clock) -> Authenticator:
     """An account with two-step verification on, and nobody signed in."""
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     app = turn_on(api_client, PASSWORD, clock)
     api_client.post("/auth/logout")
     api_client.cookies.clear()
@@ -252,7 +253,7 @@ def test_trust_of_one_account_does_not_serve_another(
     (browser,) = api_client.get("/auth/mfa").json()["trusted_browsers"]
     api_client.cookies.clear()
     bia = {**ANA, "email": "bia@chiaro.app"}
-    api_client.post("/auth/register", json=bia)
+    sign_up(api_client, bia)
     turn_on(api_client, PASSWORD, clock)
     assert api_client.delete(f"/auth/mfa/trusted-browsers/{browser['id']}").status_code == 404
     api_client.cookies.clear()
@@ -264,7 +265,7 @@ def test_trust_of_one_account_does_not_serve_another(
 def test_turning_on_needs_the_password_and_a_right_code(
     api_client: TestClient, clock: Clock
 ) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     assert api_client.get("/auth/mfa").json() == {
         "available": True,
         "enabled_at": None,
@@ -295,7 +296,7 @@ def test_turning_on_needs_the_password_and_a_right_code(
 def test_turning_on_ends_every_other_session(
     api_client: TestClient, clock: Clock, pg_session: Session
 ) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     other = api_client.cookies["chiaro_session"]
     phone = api_client.post("/auth/device-sessions", json=LOGIN).json()
     api_client.post("/auth/login", json=LOGIN)
@@ -311,7 +312,7 @@ def test_turning_on_ends_every_other_session(
 
 
 def test_turning_on_from_the_phone_keeps_the_phone(api_client: TestClient, clock: Clock) -> None:
-    api_client.post("/auth/register", json=ANA)
+    sign_up(api_client, ANA)
     api_client.cookies.clear()
     phone = api_client.post("/auth/device-sessions", json=LOGIN).json()
     api_client.headers["Authorization"] = f"Bearer {phone['access_token']}"
@@ -447,7 +448,7 @@ def test_without_a_key_only_the_authenticator_stops(
     sign_in(api_client, app.recovery[0])
     assert api_client.get("/auth/mfa").json()["available"] is False
     bia = {**ANA, "email": "bia@chiaro.app"}
-    assert api_client.post("/auth/register", json=bia).status_code == 201
+    assert sign_up(api_client, bia).status_code == 201
     setup = api_client.post("/auth/mfa/setup", json={"password": PASSWORD})
     assert error(setup) == unavailable
 
@@ -466,9 +467,9 @@ def test_purge_clears_what_expired(
     sign_in(api_client, app.next_code(), trust=True)
     api_client.cookies.clear()
     ask(api_client)
-    api_client.post("/auth/register", json={**ANA, "email": "bia@chiaro.app"})
+    sign_up(api_client, {**ANA, "email": "bia@chiaro.app"})
     api_client.post("/auth/mfa/setup", json={"password": PASSWORD})
-    api_client.post("/auth/register", json={**ANA, "email": "caio@chiaro.app"})
+    sign_up(api_client, {**ANA, "email": "caio@chiaro.app"})
     api_client.post("/auth/mfa/setup", json={"password": PASSWORD})
     old = utc_now() - timedelta(days=2)
     bia = select(UserModel.id).where(UserModel.email == "bia@chiaro.app").scalar_subquery()

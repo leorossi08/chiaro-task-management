@@ -10,10 +10,14 @@ interface Props {
   token: string;
   /** `changed` is false when the person gave up. */
   onDone: (changed: boolean) => void;
+  /** Given for the link that finishes signing up: it also asks for the name. */
+  signup?: (name: string, password: string) => Promise<void>;
 }
 
-export function ResetPasswordPage({ token, onDone }: Props) {
+/** The page a link from an e-mail opens: a new password, or the end of signing up. */
+export function ResetPasswordPage({ token, onDone, signup }: Props) {
   const { t } = useTranslation();
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -23,7 +27,8 @@ export function ResetPasswordPage({ token, onDone }: Props) {
     setError(null);
     setSubmitting(true);
     try {
-      await resetPassword({ token, password });
+      if (signup) await signup(name, password);
+      else await resetPassword({ token, password });
       onDone(true);
     } catch (err) {
       setError(translateApiError(err, t));
@@ -41,10 +46,25 @@ export function ResetPasswordPage({ token, onDone }: Props) {
           onSubmit={handleSubmit}
           className="flex flex-col gap-4 rounded-[8px] border border-line bg-surface p-5 sm:p-6"
         >
-          <h2 className="text-sm font-medium">{t("auth.reset.title")}</h2>
+          <h2 className="text-sm font-medium">
+            {signup ? t("auth.confirm.title") : t("auth.reset.title")}
+          </h2>
+          {signup ? (
+            <Input
+              id="confirm-name"
+              label={t("auth.fields.name")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("auth.fields.namePlaceholder")}
+              required
+              minLength={2}
+              maxLength={80}
+              autoComplete="name"
+            />
+          ) : null}
           <Input
             id="reset-password"
-            label={t("auth.reset.password")}
+            label={signup ? t("auth.fields.password") : t("auth.reset.password")}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -63,7 +83,11 @@ export function ResetPasswordPage({ token, onDone }: Props) {
             </p>
           ) : null}
           <Button type="submit" variant="primary" disabled={submitting} className="w-full">
-            {submitting ? t("common.wait") : t("auth.reset.submit")}
+            {submitting
+              ? t("common.wait")
+              : signup
+                ? t("auth.confirm.submit")
+                : t("auth.reset.submit")}
           </Button>
           <button
             type="button"

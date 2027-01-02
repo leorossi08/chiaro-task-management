@@ -7,6 +7,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up as both_steps
 
 from chiaro.domain.entities import utc_now
 from chiaro.infrastructure.models import TaskCompletionModel, UserModel
@@ -15,7 +16,7 @@ from chiaro.infrastructure.models import TaskCompletionModel, UserModel
 def sign_up(client: TestClient, email: str = "ana@chiaro.app") -> None:
     client.cookies.clear()
     body = {"name": "Ana", "email": email, "password": "senha-secreta-1"}
-    assert client.post("/auth/register", json=body).status_code == 201
+    assert both_steps(client, body).status_code == 201
 
 
 def sync(client: TestClient, etag: str | None = None) -> Any:

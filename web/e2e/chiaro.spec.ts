@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { criarConta, SENHA_PADRAO } from "./signup";
 
 test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), filtrar, lixeira e restaurar", async ({
   page,
@@ -15,11 +16,7 @@ test("fluxo completo: idioma, cadastro, sidebar sanfona, criar, duplicar (2), fi
   await page.keyboard.press("Escape");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Léo Rossi");
-  await page.getByLabel("E-mail").fill(uniqueEmail);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Léo Rossi", email: uniqueEmail });
 
   await expect(page.getByRole("button", { name: "Nova tarefa", exact: true })).toBeVisible();
 
@@ -118,11 +115,7 @@ test("responsividade: Desktop grande, Notebook, iPad, S26 Ultra e iPhone sem ove
   const uniqueEmail = `resp.${Date.now()}@chiaro.app`;
 
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Léo Rossi");
-  await page.getByLabel("E-mail").fill(uniqueEmail);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Léo Rossi", email: uniqueEmail });
 
   await expect(page.getByRole("button", { name: "Nova tarefa", exact: true })).toBeVisible();
 
@@ -183,10 +176,7 @@ test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page })
   await expect(page.getByRole("dialog", { name: "Aviso de privacidade" })).toBeVisible();
   await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
-  await page.getByLabel("Nome").fill("Pessoa Teste");
-  await page.getByLabel("E-mail").fill(uniqueEmail);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Pessoa Teste", email: uniqueEmail });
 
   await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Perfil" }).click();
   const download = page.waitForEvent("download");
@@ -194,12 +184,12 @@ test("LGPD: aviso no cadastro, baixar dados e excluir a conta", async ({ page })
   expect((await download).suggestedFilename()).toBe("chiaro-data.json");
 
   await page.getByRole("button", { name: "Excluir conta" }).click();
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
+  await page.getByLabel("Senha", { exact: true }).fill(SENHA_PADRAO);
   await page.getByRole("button", { name: "Excluir definitivamente" }).click();
   await expect(page.getByRole("button", { name: "Entrar no quadro" })).toBeVisible();
 
   await page.getByLabel("E-mail").fill(uniqueEmail);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
+  await page.getByLabel("Senha", { exact: true }).fill(SENHA_PADRAO);
   await page.getByRole("button", { name: "Entrar no quadro" }).click();
   await expect(page.getByRole("alert")).toHaveText("E-mail ou senha inválidos.");
 });
@@ -209,11 +199,7 @@ test("pomodoro: inicia, continua fechado e sobrevive ao recarregar", async ({ pa
   // The floating button only animates when motion is allowed; tests need it still.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Pessoa Foco");
-  await page.getByLabel("E-mail").fill(`pomo.${Date.now()}@chiaro.app`);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Pessoa Foco", email: `pomo.${Date.now()}@chiaro.app` });
 
   const tabBar = page.getByTestId("mobile-tab-bar");
   await tabBar.getByRole("button", { name: "Pomodoro" }).click();
@@ -249,11 +235,7 @@ test("tema: alterna entre claro e escuro e lembra a escolha", async ({ page }) =
 
 test("projetos, cores e detalhes em markdown", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Pessoa Projeto");
-  await page.getByLabel("E-mail").fill(`proj.${Date.now()}@chiaro.app`);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Pessoa Projeto", email: `proj.${Date.now()}@chiaro.app` });
 
   const picker = page.getByLabel("Projeto", { exact: true });
   await expect(picker).toContainText("Meu quadro");
@@ -306,6 +288,42 @@ test("projetos, cores e detalhes em markdown", async ({ page }) => {
     "aria-pressed",
     "true",
   );
+  await page.keyboard.press("Escape");
+
+  // With a filter on, a card dragged to another column goes to its real end.
+  async function create(title: string, column: "doing" | "done") {
+    await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+    await page.getByLabel("Título").fill(title);
+    await page.getByLabel("Coluna", { exact: true }).selectOption(column);
+    await page.getByRole("button", { name: "Criar tarefa" }).click();
+    await expect(page.getByTestId(`column-${column}`).getByText(title, { exact: true })).toBeVisible();
+  }
+  await create("Alfa relatório", "done");
+  await create("Beta", "done");
+  await create("Gama relatório", "doing");
+
+  // The filter hides Beta: on screen, Alfa looks like the whole column.
+  await page.getByRole("searchbox", { name: "Buscar tarefas" }).fill("relatório");
+  const doneColumn = page.getByTestId("column-done");
+  await expect(doneColumn.getByTestId("task-card")).toHaveCount(1);
+
+  const gama = page.getByTestId("column-doing").getByTestId("task-card").first();
+  const alfa = doneColumn.getByTestId("task-card").first();
+  const gamaBox = await gama.boundingBox();
+  const alfaBox = await alfa.boundingBox();
+  expect(gamaBox && alfaBox).toBeTruthy();
+  if (gamaBox && alfaBox) {
+    const moved = page.waitForResponse((res) => res.url().includes("/move") && res.ok());
+    await page.mouse.move(gamaBox.x + gamaBox.width / 2, gamaBox.y + gamaBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(alfaBox.x + alfaBox.width / 2, alfaBox.y + 4, { steps: 12 });
+    await page.mouse.up();
+    await moved;
+  }
+
+  await page.getByRole("button", { name: "Limpar" }).first().click();
+  await page.reload();
+  await expect(doneColumn.getByTestId("task-card")).toHaveText([/Alfa/, /Beta/, /Gama/]);
 });
 
 test("desempenho: conta o foco terminado e a tarefa concluída", async ({ page }) => {
@@ -313,11 +331,7 @@ test("desempenho: conta o foco terminado e a tarefa concluída", async ({ page }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Pessoa Dados");
-  await page.getByLabel("E-mail").fill(`stats.${Date.now()}@chiaro.app`);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Pessoa Dados", email: `stats.${Date.now()}@chiaro.app` });
 
   await page.getByTestId("desktop-sidebar").getByRole("button", { name: "Desempenho" }).click();
   await expect(page).toHaveURL(/view=stats/);
@@ -363,11 +377,7 @@ test("calendário: modelo de projeto, prazo no título, arrastar para outro dia 
   await page.clock.setFixedTime(new Date("2026-12-16T09:00:00"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Pessoa Agenda");
-  await page.getByLabel("E-mail").fill(`cal.${process.hrtime.bigint()}@chiaro.app`);
-  await page.getByLabel("Senha", { exact: true }).fill("senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await criarConta(page, { name: "Pessoa Agenda", email: `cal.${process.hrtime.bigint()}@chiaro.app` });
 
   await page.getByRole("button", { name: "Novo projeto" }).click();
   await page.getByRole("radio", { name: /Viagem/ }).check();

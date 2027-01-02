@@ -10,9 +10,10 @@ Site e API ficam no mesmo projeto e endereço: o site em `/` e a API em `/api`.
 
 ## 2. Criar as tabelas
 
-1. No GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
-2. Nome `MIGRATION_DATABASE_URL`, valor: a string copiada (usuário dono).
-3. Em **Actions → Migrar banco de produção → Run workflow**.
+1. No GitHub: **Settings → Environments → New environment**, com o nome `production`.
+2. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só `main`. Em **Required reviewers**, marque quem aprova as migrações.
+3. Ainda no environment, em **Environment secrets**, crie `MIGRATION_DATABASE_URL` com a string copiada (usuário dono). Não crie esse secret no repositório: assim ele só existe para a `main` aprovada.
+4. Em **Actions → Migrar banco de produção → Run workflow**, escolha a branch `main`.
 
 ## 3. Criar o projeto na Vercel
 
@@ -26,6 +27,8 @@ Site e API ficam no mesmo projeto e endereço: o site em `/` e a API em `/api`.
 | `JWT_SECRET` | valor aleatório com 32+ caracteres (um gerador de senhas serve) |
 | `CRON_SECRET` | outro valor aleatório; protege a limpeza diária |
 | `MFA_ENCRYPTION_KEY` | resultado de `openssl rand -hex 32` (64 letras e números); sem ela, ninguém ativa a verificação em duas etapas |
+| `BREVO_KEY` | chave da API do Brevo; **sem ela, ninguém cria conta nem recupera a senha**, porque os dois pedem um link por e-mail |
+| `APP_URL` | o endereço do site (por exemplo `https://chiaro-task-management.vercel.app`); os links dos e-mails apontam para ele |
 
 Marque a `MFA_ENCRYPTION_KEY` como **Sensitive** e guarde uma cópia em um gerenciador de senhas. Se ela for perdida ou trocada, quem já ativou a verificação só entra com código de recuperação.
 
