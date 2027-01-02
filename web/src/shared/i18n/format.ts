@@ -1,3 +1,4 @@
+import { hasTime } from "../lib/dueTime";
 import { getTimeFormat } from "../theme/timeFormat";
 import type { AppLanguage } from "./index";
 
@@ -17,8 +18,7 @@ export function formatDueDate(iso: string | null, locale: AppLanguage): string |
     (startOfTarget.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24),
   );
 
-  const hasTime = date.getHours() !== 0 || date.getMinutes() !== 0;
-  const timePart = hasTime
+  const timePart = hasTime(date)
     ? ` ${new Intl.DateTimeFormat(locale, {
         hour: "2-digit",
         minute: "2-digit",

@@ -1,3 +1,5 @@
+import { hasTime } from "./dueTime";
+
 const HALF_HOUR = 30 * 60 * 1000;
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -15,8 +17,8 @@ const localDay = (date: Date) =>
  */
 export function googleCalendarUrl(title: string, dueAt: string): string {
   const start = new Date(dueAt);
-  // 23:59 is what a deadline without a time gets, so it becomes an all-day event.
-  const allDay = start.getHours() === 23 && start.getMinutes() === 59;
+  // A deadline without a time becomes an all-day event.
+  const allDay = !hasTime(start);
   const next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
   const dates = allDay
     ? `${localDay(start)}/${localDay(next)}`

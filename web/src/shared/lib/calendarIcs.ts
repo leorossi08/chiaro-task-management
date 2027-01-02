@@ -1,3 +1,4 @@
+import { hasTime } from "./dueTime";
 import { shownReminders } from "./reminder";
 
 const HALF_HOUR = 30 * 60 * 1000;
@@ -64,7 +65,7 @@ export interface CalendarIcsInput {
  */
 export function buildCalendarIcs(input: CalendarIcsInput): string {
   const start = new Date(input.dueAt);
-  const allDay = start.getHours() === 23 && start.getMinutes() === 59;
+  const allDay = !hasTime(start);
   const end = allDay
     ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
     : new Date(start.getTime() + HALF_HOUR);

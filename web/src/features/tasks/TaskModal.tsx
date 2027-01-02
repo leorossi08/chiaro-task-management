@@ -7,6 +7,7 @@ import { getActiveLanguage } from "../../shared/i18n/index";
 import { downloadCalendarIcs } from "../../shared/lib/calendarIcs";
 import { googleCalendarUrl } from "../../shared/lib/googleCalendar";
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../../shared/lib/dates";
+import { hasTime } from "../../shared/lib/dueTime";
 import { parseTask } from "../../shared/lib/parseTask";
 import { readRepeat, writeRepeat, type RepeatChoice } from "../../shared/lib/repeat";
 import { Button } from "../../shared/ui/Button";
@@ -308,7 +309,7 @@ export function TaskModal({
             value={reminders}
             usual={usualReminders}
             due={new Date(dueIso)}
-            timed={!toDateTimeLocalValue(dueIso).endsWith(END_OF_DAY)}
+            timed={hasTime(new Date(dueIso))}
             onChange={setReminders}
             onHour={chooseHour}
           />

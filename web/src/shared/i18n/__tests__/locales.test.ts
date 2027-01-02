@@ -78,10 +78,14 @@ describe("locale parity and formatting", () => {
     expect(formatNumber(12000, "it-IT")).toBe("12.000");
 
     const now = new Date();
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    // A due date without a time is kept as 23:59 of its day, and shows no hour.
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59);
     expect(formatDueDate(tomorrow.toISOString(), "pt-BR")).toBe("amanhã");
     expect(formatDueDate(tomorrow.toISOString(), "en-US")).toBe("tomorrow");
     expect(formatDueDate(tomorrow.toISOString(), "it-IT")).toBe("domani");
+    // Midnight is an hour someone chose.
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0);
+    expect(formatDueDate(midnight.toISOString(), "pt-BR")).toMatch(/^amanhã .*00/);
     expect(formatDueDate(null, "en-US")).toBeNull();
   });
 });
