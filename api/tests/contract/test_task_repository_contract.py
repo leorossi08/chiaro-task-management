@@ -139,3 +139,31 @@ def test_liskov_crud_filtering_sorting_and_pagination(
         ),
     )
     assert [t.id for t in done_tasks.items] == [t2.id, t3.id]
+
+
+def test_search_treats_like_wildcards_literally(
+    repo_and_owners: tuple[TaskRepo, UUID, UUID],
+) -> None:
+    repo, owner_a, _ = repo_and_owners
+
+    pct = repo.add(Task.create(owner_id=owner_a, title="Desconto de 50% na fatura", position=0))
+    under = repo.add(
+        Task.create(owner_id=owner_a, title="Revisar foo_bar", description="snake_case", position=1)
+    )
+    slash = repo.add(Task.create(owner_id=owner_a, title="Caminho C:\\temp\\log", position=2))
+    plain = repo.add(Task.create(owner_id=owner_a, title="Comprar cafe", position=3))
+
+    def search_ids(query: str) -> list[UUID]:
+        page = repo.list_tasks(
+            owner_id=owner_a,
+            query=TaskQuery(rules=(DeletedStateRule(False), SearchTextRule(query))),
+        )
+        return [t.id for t in page.items]
+
+    assert search_ids("%") == [pct.id]
+    assert search_ids("50%") == [pct.id]
+    assert search_ids("_") == [under.id]
+    assert search_ids("foo_bar") == [under.id]
+    assert search_ids("\\") == [slash.id]
+    assert search_ids("C:\\temp") == [slash.id]
+    assert search_ids("cafe") == [plain.id]
