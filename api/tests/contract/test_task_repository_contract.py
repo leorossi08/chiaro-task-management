@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.orm import Session
 from tests.conftest import seed_pg_user
+from tests.fakes import InMemoryTaskRepository
 
 from chiaro.application.ports import TaskReader, TaskWriter
 from chiaro.domain.entities import Task, TaskSort, TaskStatus
@@ -18,7 +19,6 @@ from chiaro.domain.filters import (
     TagRule,
     TaskQuery,
 )
-from chiaro.infrastructure.in_memory import InMemoryTaskRepository
 from chiaro.infrastructure.repositories import SqlAlchemyTaskRepository
 
 
