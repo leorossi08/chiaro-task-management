@@ -72,8 +72,14 @@ export const itIT = {
     },
     register: {
       tab: "Crea account",
-      submit: "Crea account",
+      submit: "Invia link",
+      hint: "Invieremo un link a questa e-mail. Lì scegli il tuo nome e la tua password.",
+      sent: "Abbiamo inviato un link a questa e-mail. Aprilo per completare la registrazione. Controlla anche lo spam.",
       passwordPlaceholder: "Almeno 8 caratteri",
+    },
+    confirm: {
+      title: "Completa la registrazione",
+      submit: "Crea account",
     },
     forgot: {
       link: "Ho dimenticato la password",
@@ -153,7 +159,7 @@ export const itIT = {
     deleteAccount: "Elimina account",
     deleteWarning: "Questa operazione elimina il tuo account e tutte le attività. Non si può annullare. Se vuoi conservare i tuoi dati, scaricali prima. I backup crittografati del fornitore del database possono durare fino a 30 giorni.",
     deleteConfirm: "Elimina definitivamente",
-    updatedAt: "Aggiornato a dicembre 2026.",
+    updatedAt: "Aggiornato a gennaio 2027.",
     sections: {
       who: {
         title: "Chi è il responsabile",
@@ -169,7 +175,7 @@ export const itIT = {
       },
       where: {
         title: "Dove si trovano",
-        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database. L’e-mail di recupero della password è inviata da Brevo, azienda francese, che riceve il tuo indirizzo e-mail e il messaggio. Se clicchi su “Aggiungi a Google Calendar”, il titolo e la scadenza dell’attività vanno a Google.",
+        body: "Su Vercel (hosting) e Neon (database), con server configurati a San Paolo. Sono aziende degli Stati Uniti che trattano i dati per nostro conto, quindi può avvenire un trasferimento internazionale. I dati sono crittografati durante la connessione e nel database. Le e-mail di conferma della registrazione e di recupero della password sono inviate da Brevo, azienda francese, che riceve il tuo indirizzo e-mail e il messaggio. Se clicchi su “Aggiungi a Google Calendar”, il titolo e la scadenza dell’attività vanno a Google.",
       },
       retention: {
         title: "Per quanto tempo",
@@ -547,6 +553,7 @@ export const itIT = {
     invalid_project_name: "Il nome del progetto deve avere tra 1 e 60 caratteri.",
     invalid_color: "Colore non valido.",
     reset_link_invalid: "Questo link non è più valido. Chiedine uno nuovo in “Ho dimenticato la password”.",
+    signup_link_invalid: "Questo link non è più valido. Chiedine uno nuovo in “Crea account”.",
     wrong_password: "Password errata.",
     mfa_required: "Manca il codice dell'app di autenticazione.",
     mfa_code_required: "Digita anche il codice dell'app di autenticazione.",

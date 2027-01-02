@@ -6,7 +6,8 @@ from time import monotonic, sleep
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
 from chiaro.application.auth_use_cases import (
     DeleteAccount,
@@ -14,10 +15,10 @@ from chiaro.application.auth_use_cases import (
     LoginUser,
     LogoutUser,
     PurgeInactiveAccounts,
-    RegisterUser,
     UpdateProfile,
 )
 from chiaro.application.password_reset import RequestPasswordReset, ResetPassword
+from chiaro.application.signup import ConfirmSignup, RequestSignup
 from chiaro.application.two_factor import TRUST_DAYS, SecondStep
 from chiaro.domain.entities import utc_now
 from chiaro.domain.errors import MfaRequiredError
@@ -26,6 +27,7 @@ from chiaro.http.dependencies import (
     get_activity_repository,
     get_app_settings,
     get_current_user_id,
+    get_db_session,
     get_device_repository,
     get_email_sender,
     get_note_repository,
@@ -40,6 +42,7 @@ from chiaro.http.dependencies import (
     get_user_repository,
 )
 from chiaro.http.schemas import (
+    ConfirmSignupRequest,
     DeleteAccountRequest,
     DeviceResponse,
     ExportedProfile,
@@ -49,6 +52,7 @@ from chiaro.http.schemas import (
     FocusSessionResponse,
     ForgotPasswordRequest,
     LoginRequest,
+    NoteHeadResponse,
     NoteResponse,
     ProjectResponse,
     RegisterRequest,
@@ -91,10 +95,13 @@ def client_ip(request: Request, settings: Settings) -> str:
 def limited_login(request: Request, settings: Settings, email: str) -> Generator[None, None, None]:
     """The same limits for the site and the phone app."""
     ip = client_ip(request, settings)
-    account = f"{ip}|{email.strip().lower()}"
+    address = email.strip().lower()
+    account = f"{ip}|{address}"
     # Count before checking the password so parallel requests cannot slip past the limit.
     request.app.state.login_ip_limiter.hit(ip)
     request.app.state.login_account_limiter.hit(account)
+    # Last: what the limits above already stopped does not count against the owner.
+    request.app.state.login_email_limiter.hit(address)
     missing_code: MfaRequiredError | None = None
     try:
         yield
@@ -103,6 +110,8 @@ def limited_login(request: Request, settings: Settings, email: str) -> Generator
     # Only reached when the password was right.
     request.app.state.login_account_limiter.reset(account)
     request.app.state.login_ip_limiter.forgive(ip)
+    # Only this attempt: clearing the count would let an attack start again after each sign-in.
+    request.app.state.login_email_limiter.forgive(address)
     if missing_code is not None:
         raise missing_code
 
@@ -135,9 +144,32 @@ def _set_session_cookie(response: Response, token: str, settings: Settings) -> N
     _set_cookie(response, settings, key=settings.cookie_name, value=token, seconds=seconds)
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_202_ACCEPTED)
 def register(
     body: RegisterRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
+    tokens: Annotated[JwtTokenService, Depends(get_token_service)],
+    email: Annotated[BrevoEmailSender, Depends(get_email_sender)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> None:
+    """Sends a link to the address, or word that it has an account: the answer is the same."""
+    request.app.state.register_limiter.hit(client_ip(request, settings))
+    # Before looking it up, so the limit says nothing about the address either.
+    request.app.state.signup_email_limiter.hit(str(body.email).strip().lower())
+    # Frees places held by abandoned accounts before checking the cap.
+    PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
+    use_case = RequestSignup(users, tokens, app_url=settings.app_url, max_users=settings.max_users)
+    message = use_case.execute(email=str(body.email), language=body.language)
+    # Sending is slow: it holds no database connection.
+    session.rollback()
+    email.send(to=message.to, subject=message.subject, text=message.text)
+
+
+@router.post("/register/confirm", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def confirm_signup(
+    body: ConfirmSignupRequest,
     request: Request,
     response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -146,17 +178,10 @@ def register(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
 ) -> UserResponse:
-    request.app.state.register_limiter.hit(client_ip(request, settings))
-    # Frees places held by abandoned accounts before checking the cap.
-    PurgeInactiveAccounts(users, inactive_days=settings.inactive_account_days).execute()
-    use_case = RegisterUser(
-        users=users,
-        hasher=hasher,
-        tokens=tokens,
-        sessions=sessions,
-        max_users=settings.max_users,
-    )
-    result = use_case.execute(name=body.name, email=str(body.email), password=body.password)
+    """The link from the e-mail, with the name and password, makes the account and signs in."""
+    request.app.state.signup_confirm_limiter.hit(client_ip(request, settings))
+    use_case = ConfirmSignup(users, hasher, tokens, sessions, max_users=settings.max_users)
+    result = use_case.execute(token=body.token, name=body.name, password=body.password)
     _set_session_cookie(response, result.token, settings)
     return UserResponse.from_domain(result.user)
 
@@ -217,6 +242,7 @@ def forgot_password(
     users: Annotated[SqlAlchemyUserRepository, Depends(get_user_repository)],
     resets: Annotated[SqlAlchemyPasswordResetRepository, Depends(get_password_reset_repository)],
     email: Annotated[BrevoEmailSender, Depends(get_email_sender)],
+    session: Annotated[Session, Depends(get_db_session)],
 ) -> None:
     started = monotonic()
     # Counted before looking the account up, so the limit is the same for any address.
@@ -224,6 +250,8 @@ def forgot_password(
     request.app.state.forgot_account_limiter.hit(str(body.email).strip().lower())
     use_case = RequestPasswordReset(users, resets, email, app_url=settings.app_url)
     use_case.execute(email=str(body.email), language=body.language)
+    # The wait holds no database connection: without an account the lookup left one open.
+    session.rollback()
     # Sending is slow; without this the response time would reveal who has an account.
     sleep(max(0.0, settings.password_reset_min_seconds - (monotonic() - started)))
 
@@ -241,6 +269,7 @@ def reset_password(
     email = ResetPassword(resets, hasher).execute(token=body.token, password=body.password)
     # Whoever was locked out for guessing the old password can sign in right away.
     request.app.state.login_account_limiter.reset(f"{ip}|{email}")
+    request.app.state.login_email_limiter.reset(email)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -291,7 +320,12 @@ def export_me(
     sessions: Annotated[SqlAlchemySessionRepository, Depends(get_session_repository)],
     devices: Annotated[SqlAlchemyDeviceSessionRepository, Depends(get_device_repository)],
     factors: Annotated[SqlAlchemyTwoFactorRepository, Depends(get_two_factor_repository)],
+    notes_as: Annotated[Literal["full", "heads"], Query(alias="notes")] = "full",
 ) -> ExportResponse:
+    """With `notes=heads` the strokes stay out, and each note comes from `GET /notes/{id}`.
+
+    Many full notes pass the largest answer the host sends.
+    """
     request.app.state.export_limiter.hit(str(user_id))
     user = GetProfile(users=users).execute(user_id=user_id)
     factor = factors.get(user_id)
@@ -305,7 +339,11 @@ def export_me(
         ],
         projects=[ProjectResponse.from_domain(p) for p in projects.list_projects(owner_id=user_id)],
         tasks=[TaskResponse.from_domain(task) for task in tasks.list_all(owner_id=user_id)],
-        notes=[NoteResponse.from_domain(note) for note in notes.list_all(owner_id=user_id)],
+        notes=(
+            [NoteHeadResponse.from_domain(head) for head in notes.list_heads(owner_id=user_id)]
+            if notes_as == "heads"
+            else [NoteResponse.from_domain(note) for note in notes.list_all(owner_id=user_id)]
+        ),
         focus_sessions=[
             FocusSessionResponse.from_domain(s) for s in activity.list_focus(owner_id=user_id)
         ],

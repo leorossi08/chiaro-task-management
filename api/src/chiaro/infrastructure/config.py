@@ -42,8 +42,10 @@ class Settings(BaseSettings):
     email_from: str = "chiaro-tasks@protonmail.com"
     # Where the links in e-mails point. Never taken from the request headers.
     app_url: str = "https://chiaro-task-management.vercel.app"
-    # Asking for a link always takes at least this long, with or without an account.
-    password_reset_min_seconds: float = 1.5
+    # Asking for a link always takes at least this long, with or without an account. More than
+    # the e-mail provider's timeout, so a slow send does not reveal the account. Sending after the
+    # answer was left out: Vercel's docs do not say a Python function keeps running after it.
+    password_reset_min_seconds: float = 9.0
 
     # Only true behind a proxy that overwrites X-Forwarded-For. Vercel sets VERCEL=1.
     vercel: bool = False

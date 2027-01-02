@@ -16,7 +16,11 @@ let revoked: number;
 let online: boolean;
 let session: Session;
 
+let requests: { path: string; body: unknown }[];
+
 const send: Send = async (request) => {
+  requests.push({ path: request.path, body: request.body });
+  if (request.path === "/auth/register") return { status: 202, etag: null, data: null as never };
   if (request.path === "/auth/device-sessions" && secondStep) {
     throw new ApiError(401, "mfa_required", "desafio");
   }
@@ -68,6 +72,7 @@ function open() {
 }
 
 beforeEach(() => {
+  requests = [];
   api = new FakeApi();
   saved = null;
   databases = new Map();
@@ -98,6 +103,15 @@ it("opens signed out, signs in and stays signed in", async () => {
   await open();
   expect(session.state.phase).toBe("ready");
   expect(JSON.stringify(saved)).not.toContain("segredo");
+});
+
+it("signing up only asks for the link, and stays signed out until the person signs in", async () => {
+  await open();
+  await session.register(" ana@chiaro.app ", "it-IT");
+  expect(requests).toEqual([
+    { path: "/auth/register", body: { email: "ana@chiaro.app", language: "it-IT" } },
+  ]);
+  expect(session.state.phase).toBe("signedOut");
 });
 
 it("keeps unsent changes when the access ends and sends them after a new sign-in", async () => {

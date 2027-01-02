@@ -41,8 +41,24 @@ const boardCollisionDetection: CollisionDetection = (args) => {
   return closestCorners(args);
 };
 
+type Place = { status: TaskStatus; position: number };
+
+/** The API puts a task sent past the end after the last card of the column. */
+export const COLUMN_END = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Where a dropped card goes. With a filter or another order, a place on screen is not a place
+ * in the column, so the card can only go to the end of another column.
+ */
+export function dropPlace(target: Place, from: TaskStatus, reorderable: boolean): Place | null {
+  if (reorderable) return target;
+  return target.status === from ? null : { status: target.status, position: COLUMN_END };
+}
+
 interface KanbanBoardProps {
   project: Project | null;
+  /** False while a filter or another order shows only part of each column. */
+  reorderable: boolean;
   columns: Record<TaskStatus, ColumnState>;
   activeColumn: TaskStatus;
   onActiveColumnChange: (status: TaskStatus) => void;
@@ -59,6 +75,7 @@ interface KanbanBoardProps {
 
 export function KanbanBoard({
   project,
+  reorderable,
   columns,
   activeColumn,
   onActiveColumnChange,
@@ -194,8 +211,13 @@ export function KanbanBoard({
     }
     const resolved = resolveDropTarget(String(event.over.id));
     setOverColumn(resolved ? resolved.status : null);
-    const elsewhere = resolved && resolved.status !== draggingTask?.status;
-    setSlot(elsewhere ? { status: resolved.status, index: resolved.position } : null);
+    if (!resolved || resolved.status === draggingTask?.status) {
+      setSlot(null);
+      return;
+    }
+    // Without its order, a column only opens a place at the end of what is on screen.
+    const index = reorderable ? resolved.position : columns[resolved.status].items.length;
+    setSlot({ status: resolved.status, index });
   }
 
   function handleDragCancel() {
@@ -206,14 +228,16 @@ export function KanbanBoard({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+    const from = draggingTask?.status;
     setSlot(null);
     setDraggingTask(null);
     setOverColumn(null);
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id || !from) return;
 
     const resolved = resolveDropTarget(String(over.id));
-    if (!resolved) return;
-    onMoveTask(String(active.id), resolved.status, resolved.position);
+    const place = resolved && dropPlace(resolved, from, reorderable);
+    if (!place) return;
+    onMoveTask(String(active.id), place.status, place.position);
   }
 
   return (

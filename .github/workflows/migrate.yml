@@ -12,16 +12,21 @@ concurrency:
 
 jobs:
   migrate:
+    # Só o código revisado da main chega ao banco de produção. A proteção real fica no
+    # environment: restrito à main, com aprovação e com o secret só nele (docs/deploy-vercel.md).
+    if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Pelo SHA: um push na main durante a espera não muda o que será migrado.
+          git clone --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"

@@ -6,8 +6,10 @@ import { AuthPage } from "../AuthPage";
 import { PRIVACY_CONTACT_EMAIL } from "../PrivacySections";
 
 vi.mock("../AuthContext", () => ({
-  useAuth: () => ({ login: vi.fn(), register: vi.fn(), verifyLogin: vi.fn() }),
+  useAuth: () => ({ login: vi.fn(), verifyLogin: vi.fn() }),
 }));
+
+vi.mock("../api", () => ({ register: vi.fn(() => Promise.resolve()), forgotPassword: vi.fn() }));
 
 const password = () => document.querySelector<HTMLInputElement>("#auth-password")!;
 
@@ -36,7 +38,25 @@ describe("AuthPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Mostrar senha" }));
     await user.click(screen.getByRole("tab", { name: "Criar conta" }));
+    await user.click(screen.getByRole("tab", { name: "Entrar" }));
     expect(password()).toHaveAttribute("type", "password");
+  });
+
+  it("asks only for the e-mail to sign up, and says a link is on its way", async () => {
+    const { register } = await import("../api");
+    const user = userEvent.setup();
+    render(<AuthPage />);
+    await user.click(screen.getByRole("tab", { name: "Criar conta" }));
+    expect(password()).toBeNull();
+    expect(document.querySelector("#auth-name")).toBeNull();
+
+    await user.type(screen.getByLabelText("E-mail"), "ana@chiaro.app");
+    await user.click(screen.getByRole("button", { name: "Enviar link" }));
+
+    expect(register).toHaveBeenCalledWith({ email: "ana@chiaro.app", language: "pt-BR" });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      resources["pt-BR"].translation.auth.register.sent,
+    );
   });
 
   it("has tabs that tell which one is selected and answer to the arrows", async () => {

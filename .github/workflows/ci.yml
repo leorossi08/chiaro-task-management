@@ -20,13 +20,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout (full history)
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          # Sem --depth 1 para que o Gitleaks analise o histórico completo de commits.
-          git clone --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Sem --depth para que o Gitleaks analise o histórico completo de commits.
+          # Pelo SHA do evento: num PR é o commit de merge com a base, também vindo de fork.
+          git clone --no-checkout "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Install Gitleaks
         env:
@@ -68,12 +69,13 @@ jobs:
     steps:
       - name: Checkout
         working-directory: .
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Pelo SHA do evento: num PR é o commit de merge com a base, também vindo de fork.
+          git clone --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -108,12 +110,13 @@ jobs:
     steps:
       - name: Checkout
         working-directory: .
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Pelo SHA do evento: num PR é o commit de merge com a base, também vindo de fork.
+          git clone --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - uses: actions/setup-node@v5
         with:
@@ -145,12 +148,13 @@ jobs:
     steps:
       - name: Checkout
         working-directory: .
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Pelo SHA do evento: num PR é o commit de merge com a base, também vindo de fork.
+          git clone --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - uses: actions/setup-node@v5
         with:
@@ -193,12 +197,13 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout
-        env:
-          # Em variável, o nome da branch é tratado como texto e nunca como comando.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           # Não usar actions/checkout: ele falha em repositórios SHA-256.
-          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          # Pelo SHA do evento: num PR é o commit de merge com a base, também vindo de fork.
+          git clone --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -234,7 +239,9 @@ jobs:
           # Verificação em duas etapas. A chave só vale para este banco de teste.
           export MFA_ENCRYPTION_KEY="$(openssl rand -hex 32)"
           (cd api && uv run alembic upgrade head)
-          (cd api && uv run uvicorn chiaro.main:app --host 127.0.0.1 --port 8000) &
+          # Sem BREVO_KEY, a API escreve os e-mails no log; os testes leem dali o link do cadastro.
+          export E2E_API_LOG="$RUNNER_TEMP/api.log"
+          (cd api && uv run uvicorn chiaro.main:app --host 127.0.0.1 --port 8000) > "$E2E_API_LOG" 2>&1 &
           API_PID=$!
           trap 'kill "$API_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
@@ -254,5 +261,6 @@ jobs:
           path: |
             web/playwright-report/
             web/test-results/
+            ${{ runner.temp }}/api.log
           retention-days: 7
           if-no-files-found: ignore

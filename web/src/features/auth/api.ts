@@ -14,12 +14,18 @@ export function getMe(): Promise<User> {
   return apiRequest<User>("/auth/me");
 }
 
-export function register(payload: {
+/** Sends the link to finish signing up. The answer is the same whether or not the address has
+ * an account. */
+export function register(payload: { email: string; language: string }): Promise<void> {
+  return apiRequest<void>("/auth/register", { method: "POST", body: payload });
+}
+
+export function confirmSignup(payload: {
+  token: string;
   name: string;
-  email: string;
   password: string;
 }): Promise<User> {
-  return apiRequest<User>("/auth/register", { method: "POST", body: payload });
+  return apiRequest<User>("/auth/register/confirm", { method: "POST", body: payload });
 }
 
 export function login(payload: { email: string; password: string }): Promise<User> {
@@ -82,8 +88,15 @@ export function resetPassword(payload: { token: string; password: string }): Pro
   return apiRequest<void>("/auth/password/reset", { method: "POST", body: payload });
 }
 
-export function exportData(): Promise<unknown> {
-  return apiRequest<unknown>("/auth/me/export");
+/**
+ * The notes come one at a time: all their strokes in one answer can pass the largest answer
+ * the host sends. The file is the same as the full one from the API.
+ */
+export async function exportData(): Promise<unknown> {
+  const data = await apiRequest<{ notes: { id: string }[] }>("/auth/me/export?notes=heads");
+  const notes: unknown[] = [];
+  for (const { id } of data.notes) notes.push(await apiRequest<unknown>(`/notes/${id}`));
+  return { ...data, notes };
 }
 
 export function deleteAccount(payload: { password: string; code?: string }): Promise<void> {

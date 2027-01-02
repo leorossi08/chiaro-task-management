@@ -36,6 +36,9 @@ class InMemoryUserRepository:
         self._users[stored.id] = stored
         return deepcopy(stored)
 
+    def count(self) -> int:
+        return len(self._users)
+
     def lock_and_count(self) -> int:
         return len(self._users)
 

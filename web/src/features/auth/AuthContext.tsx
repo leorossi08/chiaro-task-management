@@ -18,7 +18,8 @@ interface AuthContextValue {
   /** Rejects with `mfa_required` and a challenge when a code is also needed. */
   login: (email: string, password: string) => Promise<void>;
   verifyLogin: (challenge: string, code: string, trustBrowser: boolean) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  /** Opens the account from the link in the e-mail, and signs in. */
+  confirmSignup: (token: string, name: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateName: (name: string) => Promise<void>;
   setReminders: (reminders: number[]) => Promise<void>;
@@ -76,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const register = useCallback(async (name: string, email: string, password: string) => {
-    const created = await authApi.register({ name, email, password });
+  const confirmSignup = useCallback(async (token: string, name: string, password: string) => {
+    const created = await authApi.confirmSignup({ token, name, password });
     setSessionExpired(false);
     setUser(created);
   }, []);
@@ -116,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionExpired,
         login,
         verifyLogin,
-        register,
+        confirmSignup,
         logout,
         updateName,
         setReminders,

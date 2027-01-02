@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from tests.accounts import sign_up
 
 
 def _register(
     client: TestClient, *, name: str, email: str, password: str = "SenhaSegura123!"
 ) -> str:
-    res = client.post("/auth/register", json={"name": name, "email": email, "password": password})
+    res = sign_up(client, {"name": name, "email": email, "password": password})
     assert res.status_code == 201
     cookie = res.cookies.get("chiaro_session")
     assert cookie is not None

@@ -171,3 +171,7 @@ venv/
 playwright-report/
 test-results/
 
+__pycache__/
+
+# Configurações locais
+.claude/

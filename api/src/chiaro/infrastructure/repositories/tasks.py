@@ -87,6 +87,8 @@ class SqlAlchemyTaskRepository:
 
     def get_for_update(self, *, owner_id: UUID, task_id: UUID) -> Task | None:
         # save() writes every field, so a stale read here would undo a concurrent edit.
+        # The edit may also give the task a new place, so the board is held as well.
+        self._lock_board(owner_id)
         stmt = (
             select(TaskModel)
             .where(TaskModel.id == task_id, TaskModel.owner_id == owner_id)
@@ -152,11 +154,15 @@ class SqlAlchemyTaskRepository:
         return [_to_task(row) for row in self._session.scalars(stmt).all()]
 
     def lock_and_count(self, *, owner_id: UUID) -> int:
+        self._lock_board(owner_id)
+        stmt = select(func.count()).select_from(TaskModel).where(TaskModel.owner_id == owner_id)
+        return self._session.scalar(stmt) or 0
+
+    def _lock_board(self, owner_id: UUID) -> None:
+        """Until the transaction ends. Taken before any row lock, so two writes never deadlock."""
         self._session.execute(
             text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"tasks|{owner_id}"}
         )
-        stmt = select(func.count()).select_from(TaskModel).where(TaskModel.owner_id == owner_id)
-        return self._session.scalar(stmt) or 0
 
     def add(self, task: Task, *, completed_at: datetime | None = None) -> Task:
         model = _to_task_model(task)
@@ -224,6 +230,8 @@ class SqlAlchemyTaskRepository:
         completed_at: datetime | None = None,
         next_due_at: datetime | None = None,
     ) -> Task | None:
+        # Every place in the columns is rewritten from this read: another move must wait.
+        self._lock_board(owner_id)
         moving = self._session.scalar(
             select(TaskModel).where(
                 TaskModel.id == task_id,

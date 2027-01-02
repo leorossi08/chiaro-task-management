@@ -5,6 +5,7 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, update
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 
 from chiaro.domain.entities import utc_now
 from chiaro.http.app import create_app
@@ -26,7 +27,7 @@ def _client(engine: Engine) -> TestClient:
 
 def _register(client: TestClient, email: str) -> int:
     body = {"name": "Pessoa", "email": email, "password": "secret1234"}
-    return int(client.post("/auth/register", json=body).status_code)
+    return int(sign_up(client, body).status_code)
 
 
 def test_account_and_task_limits(pg_engine: Engine, pg_session: Session) -> None:
@@ -55,3 +56,19 @@ def test_inactive_accounts_are_removed(pg_engine: Engine, pg_session: Session) -
     res = client.get("/maintenance/purge", headers={"authorization": "Bearer cron-test-secret"})
     assert res.json() == {"removed_accounts": 1}
     assert _register(client, "b@chiaro.app") == 201
+
+
+def test_the_last_place_goes_to_the_first_link_opened(
+    pg_engine: Engine, pg_session: Session
+) -> None:
+    """Both links were sent while there was room; only one account fits."""
+    del pg_session
+    client = _client(pg_engine)
+    tokens = client.app.state.token_service  # type: ignore[attr-defined]
+    links = [tokens.create_signup_token(email=e) for e in ("a@chiaro.app", "b@chiaro.app")]
+    body = {"name": "Pessoa", "password": "secret1234"}
+    first = client.post("/auth/register/confirm", json={"token": links[0], **body})
+    assert first.status_code == 201
+    second = client.post("/auth/register/confirm", json={"token": links[1], **body})
+    assert second.status_code == 403
+    assert second.json()["error"] == "signups_closed"

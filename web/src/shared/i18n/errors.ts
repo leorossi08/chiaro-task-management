@@ -31,6 +31,7 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "mfa_off",
   "mfa_not_started",
   "reset_link_invalid",
+  "signup_link_invalid",
   "user_not_found",
   "auth_required",
   "session_invalid",

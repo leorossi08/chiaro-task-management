@@ -96,10 +96,10 @@ export class Session {
     await this.start(credentials, previous?.user.id === credentials.user.id ? previous.store : null);
   }
 
-  async register(name: string, email: string, password: string): Promise<void> {
-    const body = { name: name.trim(), email: email.trim(), password };
+  /** Sends the link to finish signing up, on the site. The person signs in here afterwards. */
+  async register(email: string, language: string): Promise<void> {
+    const body = { email: email.trim(), language };
     await this.platform.send({ method: "POST", path: "/auth/register", body });
-    await this.login(email, password);
   }
 
   async forgotPassword(email: string, language: string): Promise<void> {

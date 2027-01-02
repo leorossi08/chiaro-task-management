@@ -453,6 +453,7 @@ export function BoardPage() {
               onActiveColumnChange={setActiveColumn}
               onOpenMobileColors={() => setMobileSheet("colors")}
               onColorChange={(status, color) => void handleColorChange(status, color)}
+              reorderable={!hasActiveBoardFilters}
               onMoveTask={(id, status, position) => void moveTaskOptimistic(id, status, position)}
               onAddClick={openCreateModal}
               onEdit={openEditModal}

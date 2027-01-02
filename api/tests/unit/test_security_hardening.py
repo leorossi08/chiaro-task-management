@@ -155,8 +155,8 @@ def test_validation_error_never_echoes_passwords_or_raw_input() -> None:
 
     # Short password triggers 422 validation error; the typed secret must not be echoed back.
     res = client.post(
-        "/auth/register",
-        json={"name": "Ana", "email": "ana@exemplo.com", "password": "123"},
+        "/auth/register/confirm",
+        json={"token": "link", "name": "Ana", "password": "123"},
     )
     assert res.status_code == 422
     assert "123" not in res.text
@@ -187,3 +187,37 @@ def test_maintenance_purge_requires_valid_cron_secret() -> None:
         ).status_code
         == 401
     )
+
+
+def test_asking_for_a_link_takes_longer_than_the_slowest_send() -> None:
+    """Otherwise a slow provider makes the answer for a real account take longer."""
+    from chiaro.infrastructure.email import SEND_TIMEOUT_SECONDS
+
+    minimum = Settings.model_fields["password_reset_min_seconds"].default
+    assert minimum > SEND_TIMEOUT_SECONDS
+
+
+def test_signup_and_session_tokens_never_stand_for_each_other() -> None:
+    from uuid import uuid4
+
+    from chiaro.domain.errors import UnauthorizedError, ValidationError
+    from chiaro.infrastructure.security import JwtTokenService
+
+    tokens = JwtTokenService(secret="s" * 32, expires_minutes=60)
+    signup = tokens.create_signup_token(email="ana@chiaro.app")
+    assert tokens.read_signup_email(signup) == "ana@chiaro.app"
+    with pytest.raises(UnauthorizedError):
+        tokens.read_session_id(signup)
+    session = tokens.create_token(user_id=uuid4(), session_id=uuid4())
+    with pytest.raises(ValidationError):
+        tokens.read_signup_email(session)
+
+
+def test_an_expired_signup_link_is_refused() -> None:
+    from chiaro.domain.errors import ValidationError
+    from chiaro.infrastructure.security import JwtTokenService
+
+    tokens = JwtTokenService(secret="s" * 32, expires_minutes=60)
+    old = tokens.create_signup_token(email="ana@chiaro.app", minutes=-1)
+    with pytest.raises(ValidationError, match="no longer valid"):
+        tokens.read_signup_email(old)

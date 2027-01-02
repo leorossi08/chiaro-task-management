@@ -56,7 +56,7 @@ Em Configurações: três idiomas e três tons para o tema escuro e para o claro
 
 ## Funcionalidades
 
-- **Contas e isolamento**: cadastro, login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
+- **Contas e isolamento**: cadastro com confirmação por e-mail (o nome e a senha só são escolhidos no link, e a resposta é a mesma para quem já tem conta), login, edição de perfil, senhas com Argon2 e sessão em cookie `HttpOnly`. Todas as consultas filtram pelo dono do recurso (acesso a recurso alheio retorna `404`).
 - **Verificação em duas etapas**: opcional, com qualquer app autenticador (TOTP), 10 códigos de recuperação e navegador de confiança por 30 dias. A chave de cada conta fica criptografada no banco.
 - **Recuperar senha**: link por e-mail (Brevo), válido por 30 minutos e uma vez só; trocar a senha encerra as sessões abertas.
 - **Projetos**: um quadro por projeto, cada um com suas próprias cores de coluna.
@@ -83,9 +83,10 @@ api/
   src/chiaro/
     domain/          entidades, erros com códigos estáveis e regras de filtro sem framework
     application/     casos de uso (uma ação por classe) e ports segregados
-    infrastructure/  SQLAlchemy/PostgreSQL, repositório em memória, Argon2, JWT e logs JSON
+    infrastructure/  SQLAlchemy/PostgreSQL, Argon2, JWT e logs JSON
     http/            rotas FastAPI, schemas Pydantic e middleware de request ID
   tests/
+    fakes.py         repositórios em memória usados pelos testes
     unit/            testes de domínio e casos de uso sem banco
     contract/        testes de contrato (Liskov) rodando em memória e no PostgreSQL real
     integration/     testes HTTP ponta a ponta com PostgreSQL real
@@ -118,9 +119,11 @@ docker compose up --build
 
 O banco tem três usuários: `chiaro_admin` (administração), `chiaro_owner` (migrações) e `chiaro_app` (API, só lê e grava dados). Se você já tinha um volume de uma versão anterior, apague-o com `docker compose down -v` (**isso apaga os dados**).
 
-Para o e-mail de recuperação de senha, preencha `BREVO_KEY` no `.env` (chave da API do Brevo); sem ela, nada é enviado.
+Criar conta e recuperar a senha pedem um link por e-mail. Para enviá-lo, preencha `BREVO_KEY` no `.env` (chave da API do Brevo). Sem ela, e fora da Vercel, a API escreve o e-mail no próprio log, com o link: veja com `docker compose logs api` e abra o link no navegador. Na Vercel, sem a chave, nenhum e-mail sai, e ninguém consegue criar conta.
 
 Os limites de tentativas de login e cadastro são guardados no banco. Para publicar na internet, veja [docs/deploy-vercel.md](docs/deploy-vercel.md).
+
+O Compose é só para uso local, não para produção: o site roda no servidor de desenvolvimento do Vite, o site e a API rodam como root e as portas `5173` e `8000` ficam abertas na rede local (a da API é a que o app Android usa). O banco só aceita conexões desta máquina.
 
 - Web: `http://localhost:5173`
 - API: `http://localhost:8000`
@@ -145,14 +148,18 @@ DATABASE_URL=postgresql+psycopg://chiaro_owner:SENHA@localhost:5432/chiaro uv ru
 uv run uvicorn chiaro.main:app --reload
 ```
 
-Verificações e testes da API (use um banco separado: os testes apagam os dados de `DATABASE_URL`):
+Verificações e testes da API. Os testes apagam os dados do banco de `DATABASE_URL` e recusam qualquer banco cujo nome não termine em `_test`. Crie um só para eles, uma vez:
+
+```bash
+docker compose exec db psql -U chiaro_admin -d chiaro -c "CREATE DATABASE chiaro_test OWNER chiaro_owner"
+```
 
 ```bash
 cd api
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests
-uv run pytest -v
+DATABASE_URL=postgresql+psycopg://chiaro_owner:SENHA@localhost:5432/chiaro_test uv run pytest -v
 ```
 
 #### Web
@@ -171,7 +178,14 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
-npm run test:e2e
+```
+
+O E2E (Playwright) cria contas pela tela e lê o link de cadastro no log da API. Rode a API sem `BREVO_KEY`, com a saída num arquivo, e informe esse arquivo:
+
+```bash
+(cd api && uv run uvicorn chiaro.main:app --port 8000) > /tmp/chiaro-api.log 2>&1 &
+cd web
+E2E_API_LOG=/tmp/chiaro-api.log npm run test:e2e
 ```
 
 #### App Android

@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from tests.accounts import sign_up
 from tests.conftest import seed_pg_user
 
 from chiaro.application.activity_use_cases import GetStats
@@ -15,7 +16,7 @@ from chiaro.infrastructure.repositories import SqlAlchemyActivityRepository
 
 def _register(client: TestClient, email: str) -> None:
     body = {"name": "Pessoa", "email": email, "password": "secret1234"}
-    assert client.post("/auth/register", json=body).status_code == 201
+    assert sign_up(client, body).status_code == 201
 
 
 def _focus(client: TestClient, *, id: str | None = None, **changes: Any) -> int:

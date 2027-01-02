@@ -11,17 +11,16 @@ import { Footer } from "../../shared/layout/Footer";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { PasswordInput } from "../../shared/ui/PasswordInput";
-import { forgotPassword } from "./api";
+import { forgotPassword, register } from "./api";
 import { useAuth } from "./AuthContext";
 import { CodeStep } from "./CodeStep";
 import { PrivacyModal } from "./PrivacyModal";
 
 export function AuthPage({ initialNotice = null }: { initialNotice?: string | null }) {
-  const { login, register } = useAuth();
+  const { login } = useAuth();
   const { t, i18n } = useTranslation();
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [notice, setNotice] = useState(initialNotice);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +60,8 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
       if (mode === "login") {
         await login(email, password);
       } else if (mode === "register") {
-        await register(name, email, password);
+        await register({ email, language: i18n.resolvedLanguage ?? "pt-BR" });
+        setNotice(t("auth.register.sent"));
       } else {
         await forgotPassword({ email, language: i18n.resolvedLanguage ?? "pt-BR" });
         setNotice(t("auth.forgot.sent"));
@@ -140,19 +140,6 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
                     ? {}
                     : { id: "auth-panel", role: "tabpanel", "aria-labelledby": `auth-tab-${mode}` })}
                 >
-                  {mode === "register" ? (
-                    <Input
-                      id="auth-name"
-                      label={t("auth.fields.name")}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder={t("auth.fields.namePlaceholder")}
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      autoComplete="name"
-                    />
-                  ) : null}
 
                   <Input
                     id="auth-email"
@@ -165,24 +152,19 @@ export function AuthPage({ initialNotice = null }: { initialNotice?: string | nu
                     autoComplete="email"
                   />
 
-                  {mode === "forgot" ? (
-                    <p className="text-xs text-muted">{t("auth.forgot.hint")}</p>
+                  {mode !== "login" ? (
+                    <p className="text-xs text-muted">
+                      {mode === "forgot" ? t("auth.forgot.hint") : t("auth.register.hint")}
+                    </p>
                   ) : (
                     <PasswordInput
-                      // Each tab starts with the password hidden again.
-                      key={mode}
                       id="auth-password"
                       label={t("auth.fields.password")}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={
-                        mode === "register"
-                          ? t("auth.register.passwordPlaceholder")
-                          : t("auth.login.passwordPlaceholder")
-                      }
+                      placeholder={t("auth.login.passwordPlaceholder")}
                       required
-                      minLength={mode === "register" ? 8 : 1}
-                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      autoComplete="current-password"
                     />
                   )}
 

@@ -5,6 +5,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.accounts import sign_up
 
 from chiaro.domain.entities import following_id
 
@@ -16,7 +17,7 @@ THIRD = "2027-01-06T12:00:00Z"
 @pytest.fixture(autouse=True)
 def signed_in(api_client: TestClient) -> None:
     body = {"name": "Ana", "email": "ana@chiaro.app", "password": "senha-secreta-1"}
-    assert api_client.post("/auth/register", json=body).status_code == 201
+    assert sign_up(api_client, body).status_code == 201
 
 
 def create(client: TestClient, **fields: Any) -> Any:

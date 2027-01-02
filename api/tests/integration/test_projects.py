@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from tests.accounts import sign_up
 
 
 def _register(client: TestClient, email: str) -> None:
     body = {"name": "Pessoa", "email": email, "password": "secret1234"}
-    assert client.post("/auth/register", json=body).status_code == 201
+    assert sign_up(client, body).status_code == 201
 
 
 def test_each_project_has_its_own_board(api_client: TestClient) -> None:
