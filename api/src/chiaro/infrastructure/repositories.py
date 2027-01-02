@@ -73,12 +73,16 @@ def _translate_status(rule: StatusRule) -> ColumnElement[bool]:
     return TaskModel.status == rule.status.value
 
 
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _translate_search(rule: SearchTextRule) -> ColumnElement[bool]:
-    pattern = f"%{rule.query.strip()}%"
+    pattern = f"%{_escape_like(rule.query.strip())}%"
     return or_(
-        TaskModel.title.ilike(pattern),
-        TaskModel.description.ilike(pattern),
-        func.array_to_string(TaskModel.tags, " ").ilike(pattern),
+        TaskModel.title.ilike(pattern, escape="\\"),
+        TaskModel.description.ilike(pattern, escape="\\"),
+        func.array_to_string(TaskModel.tags, " ").ilike(pattern, escape="\\"),
     )
 
 
