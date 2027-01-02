@@ -7,3 +7,8 @@ if (typeof Range !== "undefined") {
   Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 }
+
+// jsdom does not implement window.scrollTo and logs an error whenever it is called.
+if (typeof window !== "undefined") {
+  window.scrollTo = () => {};
+}
