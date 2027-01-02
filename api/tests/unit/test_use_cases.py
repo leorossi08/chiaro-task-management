@@ -3,6 +3,7 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
+from tests.fakes import InMemoryTaskRepository, InMemoryUserRepository
 
 from chiaro.application.auth_use_cases import (
     GetProfile,
@@ -24,7 +25,6 @@ from chiaro.application.task_use_cases import (
 )
 from chiaro.domain.entities import LoginSession, TaskStatus
 from chiaro.domain.errors import ConflictError, NotFoundError, UnauthorizedError
-from chiaro.infrastructure.in_memory import InMemoryTaskRepository, InMemoryUserRepository
 
 
 class FakeHasher:
