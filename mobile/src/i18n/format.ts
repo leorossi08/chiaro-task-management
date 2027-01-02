@@ -9,11 +9,9 @@ export interface DayNames {
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
-/** The hour the site and the app give to a due date without a time. */
-export const END_OF_DAY = { hours: 23, minutes: 59 };
+import { hasTime } from "@web/shared/lib/dueTime";
 
-export const hasTime = (date: Date) =>
-  date.getHours() !== END_OF_DAY.hours || date.getMinutes() !== END_OF_DAY.minutes;
+export { END_OF_DAY, hasTime } from "@web/shared/lib/dueTime";
 
 export const formatTime = (date: Date, language: AppLanguage) =>
   new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(date);
