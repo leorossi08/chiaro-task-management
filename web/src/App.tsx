@@ -7,7 +7,7 @@ import { clearResetToken, readResetToken } from "./features/auth/resetLink";
 import { BoardPage } from "./features/tasks/BoardPage";
 
 function AppShell() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, sessionExpired, logout } = useAuth();
   const { t } = useTranslation();
   const [resetToken, setResetToken] = useState(readResetToken);
   const [passwordChanged, setPasswordChanged] = useState(false);
@@ -44,11 +44,13 @@ function AppShell() {
     return <ResetPasswordPage token={resetToken} onDone={(changed) => void finishReset(changed)} />;
   }
 
-  return user ? (
-    <BoardPage />
-  ) : (
-    <AuthPage initialNotice={passwordChanged ? t("auth.reset.done") : null} />
-  );
+  const authNotice = passwordChanged
+    ? t("auth.reset.done")
+    : sessionExpired
+      ? t("errors.session_invalid")
+      : null;
+
+  return user ? <BoardPage /> : <AuthPage initialNotice={authNotice} />;
 }
 
 export function App() {

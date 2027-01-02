@@ -26,6 +26,13 @@ const API_BASE_URL =
   // In production the API lives under /api on the same domain (see vercel.json).
   (import.meta.env.PROD ? "/api" : "http://localhost:8000");
 
+const SESSION_EXPIRED_CODES = new Set(["session_invalid", "auth_required"]);
+let onSessionExpired: (() => void) | null = null;
+
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  onSessionExpired = handler;
+}
+
 interface RequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
 }
@@ -70,6 +77,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       challenge = payload.challenge ?? null;
     } catch {
       // Ignore non-JSON error responses
+    }
+    if (response.status === 401 && path !== "/auth/me" && SESSION_EXPIRED_CODES.has(code)) {
+      onSessionExpired?.();
     }
     throw new ApiError(detail, response.status, code, requestId, challenge);
   }

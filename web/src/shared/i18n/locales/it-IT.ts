@@ -559,7 +559,7 @@ export const itIT = {
     mfa_not_started: "Questa attivazione non è più valida. Ricomincia.",
     user_not_found: "Utente non trovato.",
     auth_required: "Autenticazione richiesta.",
-    session_invalid: "La sessione è scaduta. Ricarica la pagina per accedere di nuovo.",
+    session_invalid: "La sessione è scaduta. Accedi di nuovo per continuare.",
     invalid_title: "Il titolo dell'attività deve avere tra 1 e 160 caratteri.",
     invalid_description: "La descrizione può avere al massimo 10000 caratteri.",
     invalid_tag: "Ogni tag può avere al massimo 32 caratteri.",

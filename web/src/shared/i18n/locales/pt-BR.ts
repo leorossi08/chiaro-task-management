@@ -557,7 +557,7 @@ export const ptBR = {
     mfa_not_started: "Esta ativação não vale mais. Comece de novo.",
     user_not_found: "Usuário não encontrado.",
     auth_required: "Autenticação necessária.",
-    session_invalid: "Sua sessão expirou. Recarregue a página para entrar de novo.",
+    session_invalid: "Sua sessão expirou. Entre de novo para continuar.",
     invalid_title: "O título da tarefa deve ter entre 1 e 160 caracteres.",
     invalid_description: "A descrição pode ter no máximo 10000 caracteres.",
     invalid_tag: "Cada tag pode ter no máximo 32 caracteres.",
